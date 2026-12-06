@@ -63,7 +63,8 @@ class PreferenceHelper @Inject constructor(
         private val KEY_SHOW_HOME_CLOCK = booleanPreferencesKey("KEY_SHOW_HOME_CLOCK")
         private val KEY_SHOW_STATUS_BAR = booleanPreferencesKey("KEY_SHOW_STATUS_BAR")
         private val KEY_SHOW_NAVIGATION_BAR = booleanPreferencesKey("KEY_SHOW_NAVIGATION_BAR")
-        private val KEY_HOME_TEXT_SIZE = intPreferencesKey("KEY_HOME_TEXT_SIZE")
+        internal val KEY_HOME_TEXT_SIZE = intPreferencesKey("KEY_HOME_TEXT_SIZE")
+        internal val KEY_DRAWER_TEXT_SIZE = intPreferencesKey("KEY_DRAWER_TEXT_SIZE")
         private val KEY_AUTO_OPEN_KEYBOARD_ALL_APPS =
             booleanPreferencesKey("KEY_AUTO_OPEN_KEYBOARD_ALL_APPS")
         private val KEY_DYNAMIC_THEME = booleanPreferencesKey("KEY_DYNAMIC_THEME")
@@ -82,15 +83,19 @@ class PreferenceHelper @Inject constructor(
             stringPreferencesKey("KEY_HOME_APP_ICON_ALIGNMENT")
         private val KEY_DRAWER_APP_ICON_ALIGNMENT =
             stringPreferencesKey("KEY_DRAWER_APP_ICON_ALIGNMENT")
-        private val KEY_APP_ICON_SIZE_PERCENT =
+
+        // The key predates the drawer icon size, so it keeps its original name for home.
+        internal val KEY_HOME_APP_ICON_SIZE_PERCENT =
             intPreferencesKey("KEY_APP_ICON_SIZE_PERCENT")
-        private val KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS =
-            booleanPreferencesKey("KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS")
+        internal val KEY_DRAWER_APP_ICON_SIZE_PERCENT =
+            intPreferencesKey("KEY_DRAWER_APP_ICON_SIZE_PERCENT")
         private val KEY_BLACK_THEME = booleanPreferencesKey("KEY_BLACK_THEME")
         private val KEY_AUTO_OPEN_APP = booleanPreferencesKey("KEY_AUTO_OPEN_APP")
         private val KEY_NOTIFICATION_DOT = booleanPreferencesKey("KEY_NOTIFICATION_DOT")
-        private val KEY_HOME_APP_VERTICAL_PADDING =
+        internal val KEY_HOME_APP_VERTICAL_PADDING =
             intPreferencesKey("KEY_HOME_APP_VERTICAL_PADDING")
+        internal val KEY_DRAWER_APP_VERTICAL_PADDING =
+            intPreferencesKey("KEY_DRAWER_APP_VERTICAL_PADDING")
         private val KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH =
             stringPreferencesKey("KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH")
         private val KEY_HIDE_APP_DRAWER_SEARCH = booleanPreferencesKey("KEY_HIDE_APP_DRAWER_SEARCH")
@@ -249,6 +254,12 @@ class PreferenceHelper @Inject constructor(
         }
     }
 
+    suspend fun setDrawerTextSize(size: Int) {
+        preferences.edit { preferences ->
+            preferences[KEY_DRAWER_TEXT_SIZE] = size
+        }
+    }
+
     suspend fun setAutoOpenKeyboardAllApps(open: Boolean) {
         preferences.edit {
             it[KEY_AUTO_OPEN_KEYBOARD_ALL_APPS] = open
@@ -319,15 +330,15 @@ class PreferenceHelper @Inject constructor(
         }
     }
 
-    suspend fun setAppIconSizePercent(percent: Int) {
+    suspend fun setHomeAppIconSizePercent(percent: Int) {
         preferences.edit {
-            it[KEY_APP_ICON_SIZE_PERCENT] = percent
+            it[KEY_HOME_APP_ICON_SIZE_PERCENT] = percent
         }
     }
 
-    suspend fun setHomeAppSizeToAllApps(enable: Boolean) {
+    suspend fun setDrawerAppIconSizePercent(percent: Int) {
         preferences.edit {
-            it[KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS] = enable
+            it[KEY_DRAWER_APP_ICON_SIZE_PERCENT] = percent
         }
     }
 
@@ -392,6 +403,12 @@ class PreferenceHelper @Inject constructor(
     suspend fun setHomeAppVerticalPadding(padding: Int) {
         preferences.edit {
             it[KEY_HOME_APP_VERTICAL_PADDING] = padding
+        }
+    }
+
+    suspend fun setDrawerAppVerticalPadding(padding: Int) {
+        preferences.edit {
+            it[KEY_DRAWER_APP_VERTICAL_PADDING] = padding
         }
     }
 
@@ -606,6 +623,7 @@ class PreferenceHelper @Inject constructor(
                 homeTimeFont = prefs[KEY_HOME_TIME_FONT],
                 homeDateFormat = HomeDateFormat.fromPreference(prefs[KEY_HOME_DATE_FORMAT]),
                 homeTextSize = prefs[KEY_HOME_TEXT_SIZE] ?: Constants.DEFAULT_HOME_TEXT_SIZE,
+                drawerTextSize = prefs[KEY_DRAWER_TEXT_SIZE] ?: Constants.DEFAULT_HOME_TEXT_SIZE,
                 autoOpenKeyboardAllApps = prefs[KEY_AUTO_OPEN_KEYBOARD_ALL_APPS] ?: false,
                 homeClockMode = getHomeClockModeFromPref(prefs[KEY_HOME_CLOCK_MODE]),
                 doubleTapToLock = prefs[KEY_DOUBLE_TAP_TO_LOCK] ?: false,
@@ -621,12 +639,15 @@ class PreferenceHelper @Inject constructor(
                 drawerAppIconAlignment = getAppIconAlignmentFromPref(
                     prefs[KEY_DRAWER_APP_ICON_ALIGNMENT]
                 ),
-                appIconSizePercent = prefs[KEY_APP_ICON_SIZE_PERCENT]
+                homeAppIconSizePercent = prefs[KEY_HOME_APP_ICON_SIZE_PERCENT]
+                    ?: Constants.DEFAULT_APP_ICON_SIZE_PERCENT,
+                drawerAppIconSizePercent = prefs[KEY_DRAWER_APP_ICON_SIZE_PERCENT]
                     ?: Constants.DEFAULT_APP_ICON_SIZE_PERCENT,
                 iconPack = prefs[KEY_ICON_PACK] ?: "",
-                applyHomeAppSizeToAllApps = prefs[KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS] ?: false,
                 autoOpenApp = prefs[KEY_AUTO_OPEN_APP] ?: false,
                 homeAppVerticalPadding = prefs[KEY_HOME_APP_VERTICAL_PADDING] ?: Constants.DEFAULT_HOME_VERTICAL_PADDING,
+                drawerAppVerticalPadding = prefs[KEY_DRAWER_APP_VERTICAL_PADDING]
+                    ?: Constants.DEFAULT_HOME_VERTICAL_PADDING,
                 ignoreSpecialCharacters = prefs[KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH] ?: "",
                 searchMode = getSearchModeFromPref(prefs[KEY_SEARCH_MODE]),
                 searchBarBorderPercent = prefs[KEY_SEARCH_BAR_BORDER_PERCENT]
@@ -677,6 +698,7 @@ class PreferenceHelper @Inject constructor(
                 showStatusBar = prefs[KEY_SHOW_STATUS_BAR] ?: true,
                 showNavigationBar = prefs[KEY_SHOW_NAVIGATION_BAR] ?: true,
                 homeTextSize = prefs[KEY_HOME_TEXT_SIZE] ?: Constants.DEFAULT_HOME_TEXT_SIZE,
+                drawerTextSize = prefs[KEY_DRAWER_TEXT_SIZE] ?: Constants.DEFAULT_HOME_TEXT_SIZE,
                 autoOpenKeyboardAllApps = prefs[KEY_AUTO_OPEN_KEYBOARD_ALL_APPS] ?: false,
                 dynamicTheme = prefs[KEY_DYNAMIC_THEME] ?: false,
                 homeClockMode = getHomeClockModeFromPref(prefs[KEY_HOME_CLOCK_MODE]),
@@ -693,10 +715,11 @@ class PreferenceHelper @Inject constructor(
                 drawerAppIconAlignment = getAppIconAlignmentFromPref(
                     prefs[KEY_DRAWER_APP_ICON_ALIGNMENT]
                 ),
-                appIconSizePercent = prefs[KEY_APP_ICON_SIZE_PERCENT]
+                homeAppIconSizePercent = prefs[KEY_HOME_APP_ICON_SIZE_PERCENT]
+                    ?: Constants.DEFAULT_APP_ICON_SIZE_PERCENT,
+                drawerAppIconSizePercent = prefs[KEY_DRAWER_APP_ICON_SIZE_PERCENT]
                     ?: Constants.DEFAULT_APP_ICON_SIZE_PERCENT,
                 iconPack = prefs[KEY_ICON_PACK] ?: "",
-                applyHomeAppSizeToAllApps = prefs[KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS] ?: false,
                 blackTheme = getBlackThemeFromPref(prefs[KEY_BLACK_THEME], prefs[KEY_THEME_MODE]),
                 setWallpaperToThemeColor = prefs[KEY_SET_WALLPAPER_TO_THEME_COLOR] ?: false,
                 enableWallpaper = prefs[KEY_ENABLE_WALLPAPER] ?: false,
@@ -708,6 +731,8 @@ class PreferenceHelper @Inject constructor(
                 autoOpenApp = prefs[KEY_AUTO_OPEN_APP] ?: false,
                 notificationDot = prefs[KEY_NOTIFICATION_DOT] ?: false,
                 homeAppVerticalPadding = prefs[KEY_HOME_APP_VERTICAL_PADDING] ?: Constants.DEFAULT_HOME_VERTICAL_PADDING,
+                drawerAppVerticalPadding = prefs[KEY_DRAWER_APP_VERTICAL_PADDING]
+                    ?: Constants.DEFAULT_HOME_VERTICAL_PADDING,
                 ignoreSpecialCharacters = prefs[KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH] ?: "",
                 searchMode = getSearchModeFromPref(prefs[KEY_SEARCH_MODE]),
                 searchBarBorderPercent = prefs[KEY_SEARCH_BAR_BORDER_PERCENT]

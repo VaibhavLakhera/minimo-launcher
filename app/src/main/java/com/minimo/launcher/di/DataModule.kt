@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.minimo.launcher.data.AppDatabase
 import com.minimo.launcher.data.DatabaseMigrations
+import com.minimo.launcher.data.DrawerAppSizeMigration
 import com.minimo.launcher.data.PreferenceHelper
 import com.minimo.launcher.data.TimeFormatMigration
 import com.minimo.launcher.utils.AppUtils
@@ -55,7 +56,11 @@ class DataModule {
             corruptionHandler = ReplaceFileCorruptionHandler(
                 produceNewData = { emptyPreferences() }
             ),
-            migrations = listOf(drawerAlignmentMigration, TimeFormatMigration),
+            migrations = listOf(
+                drawerAlignmentMigration,
+                TimeFormatMigration,
+                DrawerAppSizeMigration
+            ),
             produceFile = {
                 context.preferencesDataStoreFile(
                     "minimo-launcher-preferences"

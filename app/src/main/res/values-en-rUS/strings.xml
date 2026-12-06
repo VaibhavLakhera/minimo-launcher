@@ -72,11 +72,13 @@
     <string name="dynamic_colours">Dynamic Colors</string>
     <string name="adapt_theme_colours_based_on_system_settings">Adapt theme colors based on system settings</string>
     <string name="home_app_size">Home App Size:</string>
+    <string name="drawer_app_size">Drawer App Size:</string>
     <string name="app_icon_in_home">App Icon on Home</string>
     <string name="app_icon_in_drawer">App Icon in Drawer</string>
     <string name="home_icon_alignment">Home Icon Alignment</string>
     <string name="drawer_icon_alignment">Drawer Icon Alignment</string>
-    <string name="app_icon_size">App Icon Size:</string>
+    <string name="home_app_icon_size">Home Icon Size:</string>
+    <string name="drawer_app_icon_size">Drawer Icon Size:</string>
     <string name="sample_app">Sample App</string>
     <string name="show_home_clock">Show Home Clock</string>
     <string name="enable_device_admin_first">Enable Device Admin First!</string>
@@ -97,8 +99,6 @@
     <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Show hidden apps in the search result of the app drawer</string>
     <string name="search_bar_at_bottom">Search Bar at Bottom</string>
     <string name="change_the_position_of_the_app_drawer_search_bar_to_the_bottom">Change the position of the app drawer search bar to the bottom</string>
-    <string name="apply_to_all_apps">Apply To All Apps</string>
-    <string name="apply_the_home_app_size_to_all_apps_in_the_app_drawer">Apply the home app size to all apps in the app drawer</string>
     <string name="black_theme">Black Theme</string>
     <string name="set_wallpaper_to_theme_color">Set Wallpaper to Theme Color</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Applied only when the app theme is in dark mode</string>
@@ -113,6 +113,7 @@
     <string name="notification_dots">Notification Dots</string>
     <string name="display_a_notification_dot_on_the_home_screen_apps">Display a notification dot on home screen apps</string>
     <string name="home_app_spacing">Home App Spacing:</string>
+    <string name="drawer_app_spacing">Drawer App Spacing:</string>
     <string name="update">Update</string>
     <string name="ignore_special_characters">Ignore Special Characters</string>
     <string name="enter_characters">Enter characters</string>

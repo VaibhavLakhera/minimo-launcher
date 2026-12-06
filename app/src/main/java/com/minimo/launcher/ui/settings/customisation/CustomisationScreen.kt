@@ -64,7 +64,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.settings.app_picker.AppPickerDialog
-import com.minimo.launcher.ui.settings.customisation.components.AppIconSizeSlider
 import com.minimo.launcher.ui.settings.customisation.components.AppSizeSlider
 import com.minimo.launcher.ui.settings.customisation.components.DateFormatDropdown
 import com.minimo.launcher.ui.settings.customisation.components.DimPercentageSlider
@@ -333,6 +332,24 @@ fun CustomisationScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            AppSizeSlider(
+                sizeTitleRes = R.string.home_app_size,
+                textSize = state.homeTextSize,
+                onTextSizeChanged = viewModel::onHomeTextSizeChanged,
+                spacingTitleRes = R.string.home_app_spacing,
+                verticalPadding = state.homeAppVerticalPadding,
+                onVerticalPaddingChanged = viewModel::onHomeVerticalPaddingChanged,
+                showAppIcon = state.showAppIconInHome,
+                iconSizeTitleRes = R.string.home_app_icon_size,
+                iconSizePercent = state.homeAppIconSizePercent,
+                onIconSizePercentChanged = viewModel::onHomeAppIconSizePercentChanged,
+                appIconAlignment = state.homeAppIconAlignment
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+
             ToggleItem(
                 title = stringResource(R.string.app_icon_in_drawer),
                 isChecked = state.showAppIconInDrawer,
@@ -349,36 +366,20 @@ fun CustomisationScreen(
                 )
             }
 
-            if (state.showAppIconInHome || state.showAppIconInDrawer) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                AppIconSizeSlider(
-                    appIconSizePercent = state.appIconSizePercent,
-                    onAppIconSizePercentChanged = viewModel::onAppIconSizePercentChanged
-                )
-            }
-
             Spacer(modifier = Modifier.height(8.dp))
 
             AppSizeSlider(
-                homeTextSize = state.homeTextSize,
-                onHomeTextSizeChanged = viewModel::onHomeTextSizeChanged,
-                homeAppVerticalPadding = state.homeAppVerticalPadding,
-                onHomeVerticalPaddingChanged = viewModel::onHomeVerticalPaddingChanged,
-                showAppIcon = state.showAppIconInHome,
-                appIconSizeScale = state.appIconSizePercent / 100f,
-                appIconAlignment = state.homeAppIconAlignment
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.apply_to_all_apps),
-                subtitle = stringResource(R.string.apply_the_home_app_size_to_all_apps_in_the_app_drawer),
-                isChecked = state.applyHomeAppSizeToAllApps,
-                onToggleClick = viewModel::onToggleApplyHomeAppSizeToAllApps
+                sizeTitleRes = R.string.drawer_app_size,
+                textSize = state.drawerTextSize,
+                onTextSizeChanged = viewModel::onDrawerTextSizeChanged,
+                spacingTitleRes = R.string.drawer_app_spacing,
+                verticalPadding = state.drawerAppVerticalPadding,
+                onVerticalPaddingChanged = viewModel::onDrawerVerticalPaddingChanged,
+                showAppIcon = state.showAppIconInDrawer,
+                iconSizeTitleRes = R.string.drawer_app_icon_size,
+                iconSizePercent = state.drawerAppIconSizePercent,
+                onIconSizePercentChanged = viewModel::onDrawerAppIconSizePercentChanged,
+                appIconAlignment = state.drawerAppIconAlignment
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))

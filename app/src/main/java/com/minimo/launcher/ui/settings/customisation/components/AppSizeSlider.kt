@@ -1,5 +1,6 @@
 package com.minimo.launcher.ui.settings.customisation.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -33,40 +34,28 @@ import kotlin.math.roundToInt
 
 @Composable
 fun AppSizeSlider(
-    homeTextSize: Float,
-    onHomeTextSizeChanged: (Int) -> Unit,
-    homeAppVerticalPadding: Float,
-    onHomeVerticalPaddingChanged: (Int) -> Unit,
+    @StringRes sizeTitleRes: Int,
+    textSize: Float,
+    onTextSizeChanged: (Int) -> Unit,
+    @StringRes spacingTitleRes: Int,
+    verticalPadding: Float,
+    onVerticalPaddingChanged: (Int) -> Unit,
     showAppIcon: Boolean,
-    appIconSizeScale: Float,
+    @StringRes iconSizeTitleRes: Int,
+    iconSizePercent: Float,
+    onIconSizePercentChanged: (Int) -> Unit,
     appIconAlignment: AppIconAlignment,
 ) {
-    Row(
-        modifier = Modifier.padding(
-            horizontal = Dimens.APP_HORIZONTAL_SPACING,
-        )
-    ) {
-        Text(
-            text = stringResource(R.string.home_app_size),
-            fontSize = 20.sp
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Text(
-            text = homeTextSize.roundToInt().toString(),
-            fontSize = 20.sp
-        )
-    }
+    SliderTitle(title = stringResource(sizeTitleRes), value = textSize.roundToInt().toString())
 
     Spacer(modifier = Modifier.height(8.dp))
 
     Slider(
         modifier = Modifier
             .padding(horizontal = Dimens.APP_HORIZONTAL_SPACING),
-        value = homeTextSize,
+        value = textSize,
         onValueChange = {
-            onHomeTextSizeChanged(it.roundToInt())
+            onTextSizeChanged(it.roundToInt())
         },
         valueRange = Constants.HOME_TEXT_SIZE_RANGE,
         steps = 16,
@@ -74,36 +63,44 @@ fun AppSizeSlider(
 
     Spacer(modifier = Modifier.height(12.dp))
 
-    Row(
-        modifier = Modifier.padding(
-            horizontal = Dimens.APP_HORIZONTAL_SPACING,
-        )
-    ) {
-        Text(
-            text = stringResource(R.string.home_app_spacing),
-            fontSize = 20.sp
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Text(
-            text = homeAppVerticalPadding.roundToInt().toString(),
-            fontSize = 20.sp
-        )
-    }
+    SliderTitle(
+        title = stringResource(spacingTitleRes),
+        value = verticalPadding.roundToInt().toString()
+    )
 
     Spacer(modifier = Modifier.height(8.dp))
 
     Slider(
         modifier = Modifier
             .padding(horizontal = Dimens.APP_HORIZONTAL_SPACING),
-        value = homeAppVerticalPadding,
+        value = verticalPadding,
         onValueChange = {
-            onHomeVerticalPaddingChanged(it.roundToInt())
+            onVerticalPaddingChanged(it.roundToInt())
         },
         valueRange = Constants.HOME_VERTICAL_PADDING_RANGE,
         steps = 7,
     )
+
+    if (showAppIcon) {
+        Spacer(modifier = Modifier.height(12.dp))
+
+        SliderTitle(
+            title = stringResource(iconSizeTitleRes),
+            value = "${iconSizePercent.roundToInt()}%"
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Slider(
+            modifier = Modifier.padding(horizontal = Dimens.APP_HORIZONTAL_SPACING),
+            value = iconSizePercent,
+            onValueChange = {
+                onIconSizePercentChanged(it.roundToInt())
+            },
+            valueRange = Constants.APP_ICON_SIZE_PERCENT_RANGE,
+            steps = 5
+        )
+    }
 
     Spacer(modifier = Modifier.height(12.dp))
 
@@ -113,12 +110,12 @@ fun AppSizeSlider(
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
             .padding(
                 horizontal = Dimens.APP_HORIZONTAL_SPACING,
-                vertical = homeAppVerticalPadding.dp
+                vertical = verticalPadding.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val iconSize = with(LocalDensity.current) {
-            (homeTextSize.sp * appIconSizeScale).toDp()
+            (textSize.sp * (iconSizePercent / 100f)).toDp()
         }
 
         if (showAppIcon && appIconAlignment == AppIconAlignment.Left) {
@@ -133,14 +130,35 @@ fun AppSizeSlider(
             } else {
                 Modifier
             },
-            fontSize = homeTextSize.sp,
-            lineHeight = homeTextSize.sp
+            fontSize = textSize.sp,
+            lineHeight = textSize.sp
         )
 
         if (showAppIcon && appIconAlignment == AppIconAlignment.Right) {
             Spacer(modifier = Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
             SampleAppIcon(size = iconSize)
         }
+    }
+}
+
+@Composable
+private fun SliderTitle(title: String, value: String) {
+    Row(
+        modifier = Modifier.padding(
+            horizontal = Dimens.APP_HORIZONTAL_SPACING,
+        )
+    ) {
+        Text(
+            text = title,
+            fontSize = 20.sp
+        )
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Text(
+            text = value,
+            fontSize = 20.sp
+        )
     }
 }
 

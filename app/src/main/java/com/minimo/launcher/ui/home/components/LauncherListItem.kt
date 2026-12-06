@@ -49,19 +49,22 @@ fun LauncherListItem(
     onBeforeInteraction: () -> Unit = {},
     onDeleteShortcut: (AppInfo) -> Unit
 ) {
-    val textSize = if (home || state.applyHomeAppSizeToAllApps) state.homeTextSize.sp else 20.sp
+    val textSize = (if (home) state.homeTextSize else state.drawerTextSize).sp
+    val verticalPadding =
+        (if (home) state.homeAppVerticalPadding else state.drawerAppVerticalPadding).dp
     val showIcon = if (home) state.showAppIconInHome else state.showAppIconInDrawer
     val iconAlignment = if (home) state.homeAppIconAlignment else state.drawerAppIconAlignment
     val arrangement =
         if (home) state.appsArrangementHorizontal else state.drawerAppsArrangementHorizontal
-    val iconScale = state.appIconSizePercent / 100f
+    val iconScale =
+        (if (home) state.homeAppIconSizePercent else state.drawerAppIconSizePercent) / 100f
     when (row) {
         is LauncherRow.Folder -> FolderNameItem(
             modifier = modifier,
             info = row.info,
             appsArrangement = arrangement,
             textSize = textSize,
-            verticalPadding = state.homeAppVerticalPadding.dp,
+            verticalPadding = verticalPadding,
             compactTouchArea = state.compactAppTouchArea,
             showIcon = showIcon,
             iconAlignment = iconAlignment,
@@ -86,7 +89,7 @@ fun LauncherListItem(
                 section = row.section,
                 appsArrangement = arrangement,
                 textSize = textSize,
-                verticalPadding = state.homeAppVerticalPadding.dp,
+                verticalPadding = verticalPadding,
                 compactTouchArea = state.compactAppTouchArea,
                 showIcon = showIcon,
                 iconAlignment = iconAlignment,
@@ -112,7 +115,7 @@ fun LauncherListItem(
                 .fillMaxWidth()
                 .padding(
                     horizontal = Dimens.APP_HORIZONTAL_SPACING + 16.dp,
-                    vertical = state.homeAppVerticalPadding.dp
+                    vertical = verticalPadding
                 ),
             color = textColor,
             fontSize = textSize,
@@ -162,7 +165,7 @@ fun LauncherListItem(
                 appIcon = icon,
                 appIconSizeScale = iconScale,
                 appIconAlignment = iconAlignment,
-                verticalPadding = state.homeAppVerticalPadding.dp,
+                verticalPadding = verticalPadding,
                 textColor = textColor,
                 shadow = textShadow,
                 bottomSheetStatusBarVisible = statusBarVisible,

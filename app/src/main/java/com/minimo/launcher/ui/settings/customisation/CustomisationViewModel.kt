@@ -112,6 +112,7 @@ class CustomisationViewModel @Inject constructor(
                             showStatusBar = prefs.showStatusBar,
                             showNavigationBar = prefs.showNavigationBar,
                             homeTextSize = prefs.homeTextSize.toFloat(),
+                            drawerTextSize = prefs.drawerTextSize.toFloat(),
                             autoOpenKeyboardAllApps = prefs.autoOpenKeyboardAllApps,
                             dynamicTheme = prefs.dynamicTheme,
                             homeClockMode = prefs.homeClockMode,
@@ -124,8 +125,8 @@ class CustomisationViewModel @Inject constructor(
                             showAppIconInDrawer = prefs.showAppIconInDrawer,
                             homeAppIconAlignment = prefs.homeAppIconAlignment,
                             drawerAppIconAlignment = prefs.drawerAppIconAlignment,
-                            appIconSizePercent = prefs.appIconSizePercent.toFloat(),
-                            applyHomeAppSizeToAllApps = prefs.applyHomeAppSizeToAllApps,
+                            homeAppIconSizePercent = prefs.homeAppIconSizePercent.toFloat(),
+                            drawerAppIconSizePercent = prefs.drawerAppIconSizePercent.toFloat(),
                             blackTheme = prefs.blackTheme,
                             setWallpaperToThemeColor = prefs.setWallpaperToThemeColor,
                             enableWallpaper = prefs.enableWallpaper,
@@ -136,6 +137,7 @@ class CustomisationViewModel @Inject constructor(
                             autoOpenApp = prefs.autoOpenApp,
                             notificationDot = prefs.notificationDot,
                             homeAppVerticalPadding = prefs.homeAppVerticalPadding.toFloat(),
+                            drawerAppVerticalPadding = prefs.drawerAppVerticalPadding.toFloat(),
                             ignoreSpecialCharacters = prefs.ignoreSpecialCharacters,
                             searchMode = prefs.searchMode,
                             searchBarBackground = prefs.searchBarBackground,
@@ -367,6 +369,12 @@ class CustomisationViewModel @Inject constructor(
         }
     }
 
+    fun onDrawerTextSizeChanged(size: Int) {
+        viewModelScope.launch {
+            preferenceHelper.setDrawerTextSize(size)
+        }
+    }
+
     fun onToggleAutoOpenKeyboardAllApps() {
         viewModelScope.launch {
             preferenceHelper.setAutoOpenKeyboardAllApps(_state.value.autoOpenKeyboardAllApps.not())
@@ -483,15 +491,15 @@ class CustomisationViewModel @Inject constructor(
         }
     }
 
-    fun onAppIconSizePercentChanged(percent: Int) {
+    fun onHomeAppIconSizePercentChanged(percent: Int) {
         viewModelScope.launch {
-            preferenceHelper.setAppIconSizePercent(percent)
+            preferenceHelper.setHomeAppIconSizePercent(percent)
         }
     }
 
-    fun onToggleApplyHomeAppSizeToAllApps() {
+    fun onDrawerAppIconSizePercentChanged(percent: Int) {
         viewModelScope.launch {
-            preferenceHelper.setHomeAppSizeToAllApps(_state.value.applyHomeAppSizeToAllApps.not())
+            preferenceHelper.setDrawerAppIconSizePercent(percent)
         }
     }
 
@@ -516,6 +524,12 @@ class CustomisationViewModel @Inject constructor(
     fun onHomeVerticalPaddingChanged(padding: Int) {
         viewModelScope.launch {
             preferenceHelper.setHomeAppVerticalPadding(padding)
+        }
+    }
+
+    fun onDrawerVerticalPaddingChanged(padding: Int) {
+        viewModelScope.launch {
+            preferenceHelper.setDrawerAppVerticalPadding(padding)
         }
     }
 

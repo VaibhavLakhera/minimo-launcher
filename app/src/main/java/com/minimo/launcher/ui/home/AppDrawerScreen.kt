@@ -199,13 +199,9 @@ fun AppDrawerScreen(
     } else {
         fastScrollerContentPadding
     }
-    val textSize = if (state.applyHomeAppSizeToAllApps) {
-        state.homeTextSize.sp
-    } else {
-        20.sp
-    }
-    val appIconSizeScale = state.appIconSizePercent / 100f
-    val verticalPadding = state.homeAppVerticalPadding.dp
+    val textSize = state.drawerTextSize.sp
+    val appIconSizeScale = state.drawerAppIconSizePercent / 100f
+    val verticalPadding = state.drawerAppVerticalPadding.dp
     val showAppIcon = state.showAppIconInDrawer
     val appIconAlignment = state.drawerAppIconAlignment
     val appsArrangement = state.drawerAppsArrangementHorizontal
