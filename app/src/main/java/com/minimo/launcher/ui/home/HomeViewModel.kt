@@ -21,6 +21,7 @@ import com.minimo.launcher.data.FolderOperationException
 import com.minimo.launcher.data.FolderRepository
 import com.minimo.launcher.data.FontUse
 import com.minimo.launcher.data.PreferenceHelper
+import com.minimo.launcher.data.Prefs
 import com.minimo.launcher.data.entities.AppItemType
 import com.minimo.launcher.data.entities.FolderEntity
 import com.minimo.launcher.data.usecase.AddUpdateAppsUseCase
@@ -55,7 +56,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -177,7 +177,6 @@ class HomeViewModel @Inject constructor(
 
         viewModelScope.launch {
             preferenceHelper.getHomePreferencesFlow()
-                .distinctUntilChanged()
                 .collect { prefs ->
                     // Load a custom clock font before publishing it so the clock never flashes the default.
                     CustomFonts.activate(applicationContext, FontUse.Clock, prefs.homeTimeFont)
@@ -759,7 +758,7 @@ class HomeViewModel @Inject constructor(
             }
         } else {
             viewModelScope.launch {
-                preferenceHelper.showScreenTimeWidget(false)
+                preferenceHelper.set(Prefs.showScreenTimeWidget, false)
             }
         }
     }

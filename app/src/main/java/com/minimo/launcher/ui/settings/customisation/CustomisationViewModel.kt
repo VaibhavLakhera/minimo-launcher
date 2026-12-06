@@ -9,7 +9,10 @@ import com.minimo.launcher.data.AppInfoDao
 import com.minimo.launcher.data.CustomFont
 import com.minimo.launcher.data.CustomFonts
 import com.minimo.launcher.data.FontImportException
+import com.minimo.launcher.data.HomePreferences
+import com.minimo.launcher.data.Pref
 import com.minimo.launcher.data.PreferenceHelper
+import com.minimo.launcher.data.Prefs
 import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.ui.theme.AvailableFonts
 import com.minimo.launcher.ui.theme.ThemeMode
@@ -22,6 +25,7 @@ import com.minimo.launcher.utils.HomeClockMode
 import com.minimo.launcher.utils.HomeDateFormat
 import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.IconPackRepository
+import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.ScreenOrientation
 import com.minimo.launcher.utils.SearchMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,7 +35,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,120 +56,122 @@ class CustomisationViewModel @Inject constructor(
     val state: StateFlow<CustomisationState> = _state
 
     private var iconPacksJob: Job? = null
+    private var resolvedTargets: Set<String>? = null
+    private var resolvedAppNames: Map<String, String> = emptyMap()
 
     init {
         viewModelScope.launch {
             val fonts = withContext(Dispatchers.IO) { CustomFonts.list(context) }
             _state.update { it.copy(customFonts = fonts) }
-            preferenceHelper.getCustomisationPreferencesFlow()
-                .distinctUntilChanged()
-                .collect { prefs ->
-                    // Resolve custom app names and clear preferences for apps no longer in the DB.
-                    val clockAppName = getAppNameFromPref(prefs.clockAppPreference)
-                    if (prefs.clockAppPreference.isNotBlank() && clockAppName.isEmpty()) {
-                        preferenceHelper.setClockAppPreference("")
-                    }
+            preferenceHelper.getCustomisationPreferencesFlow().collect { prefs ->
+                val main = prefs.main
+                val home = prefs.home
+                val appNames = resolveAppNames(home)
 
-                    val batteryAppName = getAppNameFromPref(prefs.batteryAppPreference)
-                    if (prefs.batteryAppPreference.isNotBlank() && batteryAppName.isEmpty()) {
-                        preferenceHelper.setBatteryAppPreference("")
-                    }
-
-                    val calendarAppName = getAppNameFromPref(prefs.calendarAppPreference)
-                    if (prefs.calendarAppPreference.isNotBlank() && calendarAppName.isEmpty()) {
-                        preferenceHelper.setCalendarAppPreference("")
-                    }
-
-                    val screenTimeAppName = getAppNameFromPref(prefs.screenTimeAppPreference)
-                    if (prefs.screenTimeAppPreference.isNotBlank() && screenTimeAppName.isEmpty()) {
-                        preferenceHelper.setScreenTimeAppPreference("")
-                    }
-
-                    val swipeLeftAppName = getAppNameFromPref(prefs.swipeLeftAppPreference)
-                    if (prefs.swipeLeftAppPreference.isNotBlank() && swipeLeftAppName.isEmpty()) {
-                        preferenceHelper.setSwipeLeftAppPreference("")
-                    }
-
-                    val swipeRightAppName = getAppNameFromPref(prefs.swipeRightAppPreference)
-                    if (prefs.swipeRightAppPreference.isNotBlank() && swipeRightAppName.isEmpty()) {
-                        preferenceHelper.setSwipeRightAppPreference("")
-                    }
-
-                    _state.update { state ->
-                        state.copy(
-                            initialLoaded = true,
-                            themeMode = prefs.themeMode,
-                            fontPreference = prefs.fontPreference,
-                            iconPack = prefs.iconPack,
-                            screenOrientation = prefs.screenOrientation,
-                            homeAppsAlignmentHorizontal = prefs.homeAppsAlignmentHorizontal,
-                            drawerAppsAlignmentHorizontal = prefs.drawerAppsAlignmentHorizontal,
-                            homeAppsAlignmentVertical = prefs.homeAppsAlignmentVertical,
-                            drawerAppsAlignmentVertical = prefs.drawerAppsAlignmentVertical,
-                            homeClockAlignment = prefs.homeClockAlignment,
-                            showHomeClock = prefs.showHomeClock,
-                            homeTimeTextSize = prefs.homeTimeTextSize,
-                            homeDateTextSize = prefs.homeDateTextSize,
-                            homeTimeFont = prefs.homeTimeFont,
-                            homeDateFormat = prefs.homeDateFormat,
-                            showStatusBar = prefs.showStatusBar,
-                            showNavigationBar = prefs.showNavigationBar,
-                            homeTextSize = prefs.homeTextSize.toFloat(),
-                            drawerTextSize = prefs.drawerTextSize.toFloat(),
-                            autoOpenKeyboardAllApps = prefs.autoOpenKeyboardAllApps,
-                            dynamicTheme = prefs.dynamicTheme,
-                            homeClockMode = prefs.homeClockMode,
-                            doubleTapToLock = prefs.doubleTapToLock,
-                            timeFormat = prefs.timeFormat,
-                            showBatteryLevel = prefs.showBatteryLevel,
-                            showHiddenAppsInSearch = prefs.showHiddenAppsInSearch,
-                            drawerSearchBarAtBottom = prefs.drawerSearchBarAtBottom,
-                            showAppIconInHome = prefs.showAppIconInHome,
-                            showAppIconInDrawer = prefs.showAppIconInDrawer,
-                            homeAppIconAlignment = prefs.homeAppIconAlignment,
-                            drawerAppIconAlignment = prefs.drawerAppIconAlignment,
-                            homeAppIconSizePercent = prefs.homeAppIconSizePercent.toFloat(),
-                            drawerAppIconSizePercent = prefs.drawerAppIconSizePercent.toFloat(),
-                            blackTheme = prefs.blackTheme,
-                            setWallpaperToThemeColor = prefs.setWallpaperToThemeColor,
-                            enableWallpaper = prefs.enableWallpaper,
-                            enableWallpaperOnDrawer = prefs.enableWallpaperOnDrawer,
-                            lightTextOnWallpaper = prefs.lightTextOnWallpaper,
-                            dimWallpaper = prefs.dimWallpaper,
-                            dimWallpaperPercentage = prefs.dimWallpaperPercentage.toFloat(),
-                            autoOpenApp = prefs.autoOpenApp,
-                            notificationDot = prefs.notificationDot,
-                            homeAppVerticalPadding = prefs.homeAppVerticalPadding.toFloat(),
-                            drawerAppVerticalPadding = prefs.drawerAppVerticalPadding.toFloat(),
-                            ignoreSpecialCharacters = prefs.ignoreSpecialCharacters,
-                            searchMode = prefs.searchMode,
-                            searchBarBackground = prefs.searchBarBackground,
-                            searchBarBorderPercent = prefs.searchBarBorderPercent.toFloat(),
-                            hideAppDrawerSearch = prefs.hideAppDrawerSearch,
-                            hideSettingsIcon = prefs.hideSettingsIcon,
-                            minimoSettingsPosition = prefs.minimoSettingsPosition,
-                            showScreenTimeWidget = prefs.showScreenTimeWidget,
-                            clockAppPreference = if (clockAppName.isEmpty()) "" else prefs.clockAppPreference,
-                            clockAppName = clockAppName,
-                            batteryAppPreference = if (batteryAppName.isEmpty()) "" else prefs.batteryAppPreference,
-                            batteryAppName = batteryAppName,
-                            calendarAppPreference = if (calendarAppName.isEmpty()) "" else prefs.calendarAppPreference,
-                            calendarAppName = calendarAppName,
-                            screenTimeAppPreference = if (screenTimeAppName.isEmpty()) "" else prefs.screenTimeAppPreference,
-                            screenTimeAppName = screenTimeAppName,
-                            swipeLeftAppPreference = if (swipeLeftAppName.isEmpty()) "" else prefs.swipeLeftAppPreference,
-                            swipeLeftAppName = swipeLeftAppName,
-                            swipeRightAppPreference = if (swipeRightAppName.isEmpty()) "" else prefs.swipeRightAppPreference,
-                            swipeRightAppName = swipeRightAppName,
-                            keyboardOpenDelay = prefs.keyboardOpenDelay,
-                            enableFastScroller = prefs.enableFastScroller,
-                            fastScrollerAlignment = prefs.fastScrollerAlignment,
-                            compactAppTouchArea = prefs.compactAppTouchArea,
-                            keyboardDoneOpensFirstApp = prefs.keyboardDoneOpensFirstApp
-                        )
-                    }
+                // A target is shown only while its app still exists.
+                fun target(value: String) = if (value in appNames) value else ""
+                _state.update { state ->
+                    state.copy(
+                        initialLoaded = true,
+                        themeMode = main.themeMode,
+                        fontPreference = main.fontPreference,
+                        iconPack = home.iconPack,
+                        screenOrientation = main.screenOrientation,
+                        homeAppsAlignmentHorizontal = home.homeAppsAlignmentHorizontal,
+                        drawerAppsAlignmentHorizontal = home.drawerAppsAlignmentHorizontal,
+                        homeAppsAlignmentVertical = home.homeAppsAlignmentVertical,
+                        drawerAppsAlignmentVertical = home.drawerAppsAlignmentVertical,
+                        homeClockAlignment = home.homeClockAlignment,
+                        showHomeClock = home.showHomeClock,
+                        homeTimeTextSize = home.homeTimeTextSize,
+                        homeDateTextSize = home.homeDateTextSize,
+                        homeTimeFont = home.homeTimeFont,
+                        homeDateFormat = home.homeDateFormat,
+                        showStatusBar = main.showStatusBar,
+                        showNavigationBar = main.showNavigationBar,
+                        homeTextSize = home.homeTextSize.toFloat(),
+                        drawerTextSize = home.drawerTextSize.toFloat(),
+                        autoOpenKeyboardAllApps = home.autoOpenKeyboardAllApps,
+                        dynamicTheme = main.dynamicTheme,
+                        homeClockMode = home.homeClockMode,
+                        doubleTapToLock = home.doubleTapToLock,
+                        timeFormat = home.timeFormat,
+                        showBatteryLevel = home.showBatteryLevel,
+                        showHiddenAppsInSearch = home.showHiddenAppsInSearch,
+                        drawerSearchBarAtBottom = home.drawerSearchBarAtBottom,
+                        showAppIconInHome = home.showAppIconInHome,
+                        showAppIconInDrawer = home.showAppIconInDrawer,
+                        homeAppIconAlignment = home.homeAppIconAlignment,
+                        drawerAppIconAlignment = home.drawerAppIconAlignment,
+                        homeAppIconSizePercent = home.homeAppIconSizePercent.toFloat(),
+                        drawerAppIconSizePercent = home.drawerAppIconSizePercent.toFloat(),
+                        blackTheme = main.blackTheme,
+                        setWallpaperToThemeColor = main.setWallpaperToThemeColor,
+                        enableWallpaper = main.enableWallpaper,
+                        enableWallpaperOnDrawer = main.enableWallpaperOnDrawer,
+                        lightTextOnWallpaper = main.lightTextOnWallpaper,
+                        dimWallpaper = main.dimWallpaper,
+                        dimWallpaperPercentage = main.dimWallpaperPercentage.toFloat(),
+                        autoOpenApp = home.autoOpenApp,
+                        notificationDot = prefs.notificationDot,
+                        homeAppVerticalPadding = home.homeAppVerticalPadding.toFloat(),
+                        drawerAppVerticalPadding = home.drawerAppVerticalPadding.toFloat(),
+                        ignoreSpecialCharacters = home.ignoreSpecialCharacters,
+                        searchMode = home.searchMode,
+                        searchBarBackground = home.searchBarBackground,
+                        searchBarBorderPercent = home.searchBarBorderPercent.toFloat(),
+                        hideAppDrawerSearch = home.hideAppDrawerSearch,
+                        hideSettingsIcon = home.hideSettingsIcon,
+                        minimoSettingsPosition = home.minimoSettingsPosition,
+                        showScreenTimeWidget = home.showScreenTimeWidget,
+                        clockAppPreference = target(home.clockAppPreference),
+                        clockAppName = appNames[home.clockAppPreference].orEmpty(),
+                        batteryAppPreference = target(home.batteryAppPreference),
+                        batteryAppName = appNames[home.batteryAppPreference].orEmpty(),
+                        calendarAppPreference = target(home.calendarAppPreference),
+                        calendarAppName = appNames[home.calendarAppPreference].orEmpty(),
+                        screenTimeAppPreference = target(home.screenTimeAppPreference),
+                        screenTimeAppName = appNames[home.screenTimeAppPreference].orEmpty(),
+                        swipeLeftAppPreference = target(home.swipeLeftAppPreference),
+                        swipeLeftAppName = appNames[home.swipeLeftAppPreference].orEmpty(),
+                        swipeRightAppPreference = target(home.swipeRightAppPreference),
+                        swipeRightAppName = appNames[home.swipeRightAppPreference].orEmpty(),
+                        keyboardOpenDelay = home.keyboardOpenDelay,
+                        enableFastScroller = home.enableFastScroller,
+                        fastScrollerAlignment = home.fastScrollerAlignment,
+                        compactAppTouchArea = home.compactAppTouchArea,
+                        keyboardDoneOpensFirstApp = home.keyboardDoneOpensFirstApp
+                    )
                 }
+            }
         }
+    }
+
+    /**
+     * Names of the apps the app-target settings point at, keyed by target, for targets whose app
+     * still exists. Looked up only when a target changes, not on every settings write. Targets
+     * whose app is gone are cleared in one write.
+     */
+    private suspend fun resolveAppNames(home: HomePreferences): Map<String, String> {
+        val targets = listOf(
+            home.clockAppPreference,
+            home.batteryAppPreference,
+            home.calendarAppPreference,
+            home.screenTimeAppPreference,
+            home.swipeLeftAppPreference,
+            home.swipeRightAppPreference
+        ).filterTo(mutableSetOf()) { it.isNotBlank() }
+        if (targets != resolvedTargets) {
+            val names = targets.associateWith { getAppNameFromPref(it) }
+            resolvedTargets = targets
+            resolvedAppNames = names.filterValues { it.isNotEmpty() }
+            preferenceHelper.clearAppTargets(targets - resolvedAppNames.keys)
+        }
+        return resolvedAppNames
+    }
+
+    private fun <T> save(pref: Pref<T, *>, value: T) {
+        viewModelScope.launch { preferenceHelper.set(pref, value) }
     }
 
     private suspend fun getAppNameFromPref(pref: String): String {
@@ -184,17 +189,8 @@ class CustomisationViewModel @Inject constructor(
         return ""
     }
 
-    fun onThemeModeChanged(mode: ThemeMode) {
-        viewModelScope.launch {
-            preferenceHelper.setThemeMode(mode)
-        }
-    }
-
-    fun onFontPreferenceChanged(font: String) {
-        viewModelScope.launch {
-            preferenceHelper.setFontPreference(font)
-        }
-    }
+    fun onThemeModeChanged(mode: ThemeMode) = save(Prefs.themeMode, mode)
+    fun onFontPreferenceChanged(font: String) = save(Prefs.fontPreference, font)
 
     fun refreshIconPacks() {
         // A refresh that is still running lists the same packs, and two could finish out of order.
@@ -216,61 +212,28 @@ class CustomisationViewModel @Inject constructor(
         }
     }
 
-    fun onIconPackChanged(packageName: String) {
-        viewModelScope.launch {
-            preferenceHelper.setIconPack(packageName)
-        }
-    }
+    fun onIconPackChanged(packageName: String) = save(Prefs.iconPack, packageName)
+    fun onScreenOrientationChanged(orientation: ScreenOrientation) =
+        save(Prefs.screenOrientation, orientation)
 
-    fun onScreenOrientationChanged(orientation: ScreenOrientation) {
-        viewModelScope.launch {
-            preferenceHelper.setScreenOrientation(orientation)
-        }
-    }
+    fun onHomeAppsAlignmentHorizontalChanged(alignment: HomeAppsAlignmentHorizontal) =
+        save(Prefs.homeAppsAlignmentHorizontal, alignment)
 
-    fun onHomeAppsAlignmentHorizontalChanged(alignment: HomeAppsAlignmentHorizontal) {
-        viewModelScope.launch {
-            preferenceHelper.setHomeAppsAlignmentHorizontal(alignment)
-        }
-    }
+    fun onDrawerAppsAlignmentHorizontalChanged(alignment: HomeAppsAlignmentHorizontal) =
+        save(Prefs.drawerAppsAlignmentHorizontal, alignment)
 
-    fun onDrawerAppsAlignmentHorizontalChanged(alignment: HomeAppsAlignmentHorizontal) {
-        viewModelScope.launch {
-            preferenceHelper.setDrawerAppsAlignmentHorizontal(alignment)
-        }
-    }
+    fun onHomeAppsAlignmentVerticalChanged(alignment: HomeAppsAlignmentVertical) =
+        save(Prefs.homeAppsAlignmentVertical, alignment)
 
-    fun onHomeAppsAlignmentVerticalChanged(alignment: HomeAppsAlignmentVertical) {
-        viewModelScope.launch {
-            preferenceHelper.setHomeAppsAlignmentVertical(alignment)
-        }
-    }
+    fun onDrawerAppsAlignmentVerticalChanged(alignment: HomeAppsAlignmentVertical) =
+        save(Prefs.drawerAppsAlignmentVertical, alignment)
 
-    fun onDrawerAppsAlignmentVerticalChanged(alignment: HomeAppsAlignmentVertical) {
-        viewModelScope.launch {
-            preferenceHelper.setDrawerAppsAlignmentVertical(alignment)
-        }
-    }
+    fun onHomeClockAlignmentChanged(alignment: HomeClockAlignment) =
+        save(Prefs.homeClockAlignment, alignment)
 
-    fun onHomeClockAlignmentChanged(alignment: HomeClockAlignment) {
-        viewModelScope.launch {
-            preferenceHelper.setHomeClockAlignment(alignment)
-        }
-    }
-
-    fun onHomeClockModeChanged(mode: HomeClockMode) {
-        viewModelScope.launch {
-            preferenceHelper.setHomeClockMode(mode)
-        }
-    }
-
-    fun onHomeTimeTextSizeChanged(size: Int?) {
-        viewModelScope.launch { preferenceHelper.setHomeTimeTextSize(size) }
-    }
-
-    fun onHomeDateTextSizeChanged(size: Int?) {
-        viewModelScope.launch { preferenceHelper.setHomeDateTextSize(size) }
-    }
+    fun onHomeClockModeChanged(mode: HomeClockMode) = save(Prefs.homeClockMode, mode)
+    fun onHomeTimeTextSizeChanged(size: Int?) = save(Prefs.homeTimeTextSize, size)
+    fun onHomeDateTextSizeChanged(size: Int?) = save(Prefs.homeDateTextSize, size)
 
     fun importFont(uri: Uri, forTime: Boolean) {
         if (_state.value.importingFont) return
@@ -287,8 +250,9 @@ class CustomisationViewModel @Inject constructor(
                 }
                 val fonts = withContext(Dispatchers.IO) { CustomFonts.list(context) }
                 _state.update { it.copy(customFonts = fonts) }
-                if (forTime) preferenceHelper.setHomeTimeFont(font.value)
-                else preferenceHelper.setFontPreference(font.value)
+                // Awaited here, so a failed write shows the import error.
+                if (forTime) preferenceHelper.set(Prefs.homeTimeFont, font.value)
+                else preferenceHelper.set(Prefs.fontPreference, font.value)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -327,313 +291,93 @@ class CustomisationViewModel @Inject constructor(
         _state.update { it.copy(fontError = null) }
     }
 
-    fun onHomeTimeFontChanged(font: String?) {
-        viewModelScope.launch { preferenceHelper.setHomeTimeFont(font) }
-    }
+    fun onHomeTimeFontChanged(font: String?) = save(Prefs.homeTimeFont, font)
+    fun onHomeTimeFormatChanged(format: HomeTimeFormat) = save(Prefs.timeFormat, format)
+    fun onHomeDateFormatChanged(format: HomeDateFormat) = save(Prefs.homeDateFormat, format)
+    fun onToggleShowHomeClock() = save(Prefs.showHomeClock, !_state.value.showHomeClock)
+    fun onToggleShowBatteryLevel() = save(Prefs.showBatteryLevel, !_state.value.showBatteryLevel)
+    fun onToggleShowStatusBar() = save(Prefs.showStatusBar, !_state.value.showStatusBar)
+    fun onToggleShowNavigationBar() = save(Prefs.showNavigationBar, !_state.value.showNavigationBar)
+    fun onHomeTextSizeChanged(size: Int) = save(Prefs.homeTextSize, size)
+    fun onDrawerTextSizeChanged(size: Int) = save(Prefs.drawerTextSize, size)
+    fun onToggleAutoOpenKeyboardAllApps() =
+        save(Prefs.autoOpenKeyboardAllApps, !_state.value.autoOpenKeyboardAllApps)
 
-    fun onHomeTimeFormatChanged(format: HomeTimeFormat) {
-        viewModelScope.launch { preferenceHelper.setTimeFormat(format) }
-    }
+    fun onToggleDynamicTheme() = save(Prefs.dynamicTheme, !_state.value.dynamicTheme)
+    fun onToggleBlackTheme() = save(Prefs.blackTheme, !_state.value.blackTheme)
+    fun onToggleSetWallpaperToThemeColor() =
+        save(Prefs.setWallpaperToThemeColor, !_state.value.setWallpaperToThemeColor)
 
-    fun onHomeDateFormatChanged(format: HomeDateFormat) {
-        viewModelScope.launch { preferenceHelper.setHomeDateFormat(format) }
-    }
+    fun onToggleEnableWallpaper() = save(Prefs.enableWallpaper, !_state.value.enableWallpaper)
+    fun onToggleEnableWallpaperOnDrawer() =
+        save(Prefs.enableWallpaperOnDrawer, !_state.value.enableWallpaperOnDrawer)
 
-    fun onToggleShowHomeClock() {
-        viewModelScope.launch {
-            preferenceHelper.setShowHomeClock(_state.value.showHomeClock.not())
-        }
-    }
+    fun onToggleLightTextOnWallpaper() =
+        save(Prefs.lightTextOnWallpaper, !_state.value.lightTextOnWallpaper)
 
-    fun onToggleShowBatteryLevel() {
-        viewModelScope.launch {
-            preferenceHelper.setShowBatteryLevel(_state.value.showBatteryLevel.not())
-        }
-    }
+    fun onToggleDimWallpaper() = save(Prefs.dimWallpaper, !_state.value.dimWallpaper)
+    fun onDimWallpaperPercentageChanged(percentage: Int) =
+        save(Prefs.dimWallpaperPercentage, percentage)
 
-    fun onToggleShowStatusBar() {
-        viewModelScope.launch {
-            preferenceHelper.setShowStatusBar(_state.value.showStatusBar.not())
-        }
-    }
+    fun onDoubleTapToLockChanged(enabled: Boolean) = save(Prefs.doubleTapToLock, enabled)
+    fun onToggleShowHiddenAppsInSearch() =
+        save(Prefs.showHiddenAppsInSearch, !_state.value.showHiddenAppsInSearch)
 
-    fun onToggleShowNavigationBar() {
-        viewModelScope.launch {
-            preferenceHelper.setShowNavigationBar(_state.value.showNavigationBar.not())
-        }
-    }
+    fun onToggleDrawerSearchBarAtBottom() =
+        save(Prefs.drawerSearchBarAtBottom, !_state.value.drawerSearchBarAtBottom)
 
-    fun onHomeTextSizeChanged(size: Int) {
-        viewModelScope.launch {
-            preferenceHelper.setHomeTextSize(size)
-        }
-    }
+    fun onToggleShowAppIconInHome() = save(Prefs.showAppIconInHome, !_state.value.showAppIconInHome)
+    fun onToggleShowAppIconInDrawer() =
+        save(Prefs.showAppIconInDrawer, !_state.value.showAppIconInDrawer)
 
-    fun onDrawerTextSizeChanged(size: Int) {
-        viewModelScope.launch {
-            preferenceHelper.setDrawerTextSize(size)
-        }
-    }
+    fun onHomeAppIconAlignmentChanged(alignment: AppIconAlignment) =
+        save(Prefs.homeAppIconAlignment, alignment)
 
-    fun onToggleAutoOpenKeyboardAllApps() {
-        viewModelScope.launch {
-            preferenceHelper.setAutoOpenKeyboardAllApps(_state.value.autoOpenKeyboardAllApps.not())
-        }
-    }
+    fun onDrawerAppIconAlignmentChanged(alignment: AppIconAlignment) =
+        save(Prefs.drawerAppIconAlignment, alignment)
 
-    fun onToggleDynamicTheme() {
-        viewModelScope.launch {
-            preferenceHelper.setDynamicTheme(_state.value.dynamicTheme.not())
-        }
-    }
+    fun onSearchModeChanged(mode: SearchMode) = save(Prefs.searchMode, mode)
+    fun onToggleSearchBarBackground() =
+        save(Prefs.searchBarBackground, !_state.value.searchBarBackground)
 
-    fun onToggleBlackTheme() {
-        viewModelScope.launch {
-            preferenceHelper.setBlackTheme(_state.value.blackTheme.not())
-        }
-    }
+    fun onSearchBarBorderPercentChanged(percent: Int) = save(Prefs.searchBarBorderPercent, percent)
+    fun onHomeAppIconSizePercentChanged(percent: Int) = save(Prefs.homeAppIconSizePercent, percent)
+    fun onDrawerAppIconSizePercentChanged(percent: Int) =
+        save(Prefs.drawerAppIconSizePercent, percent)
 
-    fun onToggleSetWallpaperToThemeColor() {
-        viewModelScope.launch {
-            preferenceHelper.setSetWallpaperToThemeColor(_state.value.setWallpaperToThemeColor.not())
-        }
-    }
+    fun onToggleAutoOpenApp() = save(Prefs.autoOpenApp, !_state.value.autoOpenApp)
+    fun onToggleNotificationDot() = save(Prefs.notificationDot, !_state.value.notificationDot)
+    fun onNotificationPermissionNotGrantedOnStarted() = save(Prefs.notificationDot, false)
+    fun onHomeVerticalPaddingChanged(padding: Int) = save(Prefs.homeAppVerticalPadding, padding)
+    fun onDrawerVerticalPaddingChanged(padding: Int) = save(Prefs.drawerAppVerticalPadding, padding)
+    fun onUpdateIgnoreSpecialCharacters(characters: String) =
+        save(Prefs.ignoreSpecialCharacters, characters)
 
-    fun onToggleEnableWallpaper() {
-        viewModelScope.launch {
-            preferenceHelper.setEnableWallpaper(_state.value.enableWallpaper.not())
-        }
-    }
+    fun onToggleHideAppDrawerSearch() =
+        save(Prefs.hideAppDrawerSearch, !_state.value.hideAppDrawerSearch)
 
-    fun onToggleEnableWallpaperOnDrawer() {
-        viewModelScope.launch {
-            preferenceHelper.setEnableWallpaperOnDrawer(
-                _state.value.enableWallpaperOnDrawer.not()
-            )
-        }
-    }
+    fun onToggleHideSettingsIcon() = save(Prefs.hideSettingsIcon, !_state.value.hideSettingsIcon)
+    fun onToggleShowScreenTimeWidget() =
+        save(Prefs.showScreenTimeWidget, !_state.value.showScreenTimeWidget)
 
-    fun onToggleLightTextOnWallpaper() {
-        viewModelScope.launch {
-            preferenceHelper.setLightTextOnWallpaper(_state.value.lightTextOnWallpaper.not())
-        }
-    }
+    fun onAppUsagePermissionNotGrantedOnStarted() = save(Prefs.showScreenTimeWidget, false)
+    fun onClockAppChanged(appData: String) = save(Prefs.clockApp, appData)
+    fun onBatteryAppChanged(appData: String) = save(Prefs.batteryApp, appData)
+    fun onCalendarAppChanged(appData: String) = save(Prefs.calendarApp, appData)
+    fun onScreenTimeAppChanged(appData: String) = save(Prefs.screenTimeApp, appData)
+    fun onSwipeLeftAppChanged(appData: String) = save(Prefs.swipeLeftApp, appData)
+    fun onSwipeRightAppChanged(appData: String) = save(Prefs.swipeRightApp, appData)
+    fun onMinimoSettingsPositionChanged(position: MinimoSettingsPosition) =
+        save(Prefs.minimoSettingsPosition, position)
 
-    fun onToggleDimWallpaper() {
-        viewModelScope.launch {
-            preferenceHelper.setDimWallpaper(_state.value.dimWallpaper.not())
-        }
-    }
+    fun onKeyboardOpenDelayChanged(delay: Long) = save(Prefs.keyboardOpenDelay, delay)
+    fun onToggleFastScroller() = save(Prefs.enableFastScroller, !_state.value.enableFastScroller)
+    fun onFastScrollerAlignmentChanged(alignment: FastScrollerAlignment) =
+        save(Prefs.fastScrollerAlignment, alignment)
 
-    fun onDimWallpaperPercentageChanged(percentage: Int) {
-        viewModelScope.launch {
-            preferenceHelper.setDimWallpaperPercentage(percentage)
-        }
-    }
+    fun onToggleCompactAppTouchArea() =
+        save(Prefs.compactAppTouchArea, !_state.value.compactAppTouchArea)
 
-    fun onDoubleTapToLockChanged(enabled: Boolean) {
-        viewModelScope.launch {
-            preferenceHelper.setDoubleTapToLock(enabled)
-        }
-    }
-
-    fun onToggleShowHiddenAppsInSearch() {
-        viewModelScope.launch {
-            preferenceHelper.setShowHiddenAppsInSearch(_state.value.showHiddenAppsInSearch.not())
-        }
-    }
-
-    fun onToggleDrawerSearchBarAtBottom() {
-        viewModelScope.launch {
-            preferenceHelper.setDrawerSearchBarAtBottom(_state.value.drawerSearchBarAtBottom.not())
-        }
-    }
-
-    fun onToggleShowAppIconInHome() {
-        viewModelScope.launch {
-            preferenceHelper.setShowAppIconInHome(_state.value.showAppIconInHome.not())
-        }
-    }
-
-    fun onToggleShowAppIconInDrawer() {
-        viewModelScope.launch {
-            preferenceHelper.setShowAppIconInDrawer(_state.value.showAppIconInDrawer.not())
-        }
-    }
-
-    fun onHomeAppIconAlignmentChanged(alignment: AppIconAlignment) {
-        viewModelScope.launch {
-            preferenceHelper.setHomeAppIconAlignment(alignment)
-        }
-    }
-
-    fun onDrawerAppIconAlignmentChanged(alignment: AppIconAlignment) {
-        viewModelScope.launch {
-            preferenceHelper.setDrawerAppIconAlignment(alignment)
-        }
-    }
-
-    fun onSearchModeChanged(mode: SearchMode) {
-        viewModelScope.launch {
-            preferenceHelper.setSearchMode(mode)
-        }
-    }
-
-    fun onToggleSearchBarBackground() {
-        viewModelScope.launch {
-            preferenceHelper.setSearchBarBackground(_state.value.searchBarBackground.not())
-        }
-    }
-
-    fun onSearchBarBorderPercentChanged(percent: Int) {
-        viewModelScope.launch {
-            preferenceHelper.setSearchBarBorderPercent(percent)
-        }
-    }
-
-    fun onHomeAppIconSizePercentChanged(percent: Int) {
-        viewModelScope.launch {
-            preferenceHelper.setHomeAppIconSizePercent(percent)
-        }
-    }
-
-    fun onDrawerAppIconSizePercentChanged(percent: Int) {
-        viewModelScope.launch {
-            preferenceHelper.setDrawerAppIconSizePercent(percent)
-        }
-    }
-
-    fun onToggleAutoOpenApp() {
-        viewModelScope.launch {
-            preferenceHelper.setAutoOpenApp(_state.value.autoOpenApp.not())
-        }
-    }
-
-    fun onToggleNotificationDot() {
-        viewModelScope.launch {
-            preferenceHelper.setNotificationDot(_state.value.notificationDot.not())
-        }
-    }
-
-    fun onNotificationPermissionNotGrantedOnStarted() {
-        viewModelScope.launch {
-            preferenceHelper.setNotificationDot(false)
-        }
-    }
-
-    fun onHomeVerticalPaddingChanged(padding: Int) {
-        viewModelScope.launch {
-            preferenceHelper.setHomeAppVerticalPadding(padding)
-        }
-    }
-
-    fun onDrawerVerticalPaddingChanged(padding: Int) {
-        viewModelScope.launch {
-            preferenceHelper.setDrawerAppVerticalPadding(padding)
-        }
-    }
-
-    fun onUpdateIgnoreSpecialCharacters(characters: String) {
-        viewModelScope.launch {
-            preferenceHelper.setIgnoreSpecialCharacters(characters)
-        }
-    }
-
-    fun onToggleHideAppDrawerSearch() {
-        viewModelScope.launch {
-            preferenceHelper.hideAppDrawerSearch(_state.value.hideAppDrawerSearch.not())
-        }
-    }
-
-    fun onToggleHideSettingsIcon() {
-        viewModelScope.launch {
-            preferenceHelper.setHideSettingsIcon(_state.value.hideSettingsIcon.not())
-        }
-    }
-
-    fun onToggleShowScreenTimeWidget() {
-        viewModelScope.launch {
-            preferenceHelper.showScreenTimeWidget(_state.value.showScreenTimeWidget.not())
-        }
-    }
-
-    fun onAppUsagePermissionNotGrantedOnStarted() {
-        viewModelScope.launch {
-            preferenceHelper.showScreenTimeWidget(false)
-        }
-    }
-
-    fun onClockAppChanged(appData: String) {
-        viewModelScope.launch {
-            preferenceHelper.setClockAppPreference(appData)
-        }
-    }
-
-    fun onBatteryAppChanged(appData: String) {
-        viewModelScope.launch {
-            preferenceHelper.setBatteryAppPreference(appData)
-        }
-    }
-
-    fun onCalendarAppChanged(appData: String) {
-        viewModelScope.launch {
-            preferenceHelper.setCalendarAppPreference(appData)
-        }
-    }
-
-    fun onScreenTimeAppChanged(appData: String) {
-        viewModelScope.launch {
-            preferenceHelper.setScreenTimeAppPreference(appData)
-        }
-    }
-
-    fun onSwipeLeftAppChanged(appData: String) {
-        viewModelScope.launch {
-            preferenceHelper.setSwipeLeftAppPreference(appData)
-        }
-    }
-
-    fun onSwipeRightAppChanged(appData: String) {
-        viewModelScope.launch {
-            preferenceHelper.setSwipeRightAppPreference(appData)
-        }
-    }
-
-    fun onMinimoSettingsPositionChanged(position: com.minimo.launcher.utils.MinimoSettingsPosition) {
-        viewModelScope.launch {
-            preferenceHelper.setMinimoSettingsPosition(position)
-        }
-    }
-
-    fun onKeyboardOpenDelayChanged(delay: Long) {
-        viewModelScope.launch {
-            preferenceHelper.setKeyboardOpenDelay(delay)
-        }
-    }
-
-    fun onToggleFastScroller() {
-        viewModelScope.launch {
-            preferenceHelper.setEnableFastScroller(_state.value.enableFastScroller.not())
-        }
-    }
-
-    fun onFastScrollerAlignmentChanged(alignment: FastScrollerAlignment) {
-        viewModelScope.launch {
-            preferenceHelper.setFastScrollerAlignment(alignment)
-        }
-    }
-
-    fun onToggleCompactAppTouchArea() {
-        viewModelScope.launch {
-            preferenceHelper.setCompactAppTouchArea(_state.value.compactAppTouchArea.not())
-        }
-    }
-
-    fun onToggleKeyboardDoneOpensFirstApp() {
-        viewModelScope.launch {
-            preferenceHelper.setKeyboardDoneOpensFirstApp(
-                _state.value.keyboardDoneOpensFirstApp.not()
-            )
-        }
-    }
+    fun onToggleKeyboardDoneOpensFirstApp() =
+        save(Prefs.keyboardDoneOpensFirstApp, !_state.value.keyboardDoneOpensFirstApp)
 }

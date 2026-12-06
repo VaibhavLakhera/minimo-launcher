@@ -20,11 +20,6 @@ enum class HomeDateFormat(private val pattern: String) {
 
     fun createFormatter(locale: Locale): DateTimeFormatter =
         DateTimeFormatter.ofPattern(pattern, locale).withDecimalStyle(DecimalStyle.of(locale))
-
-    companion object {
-        fun fromPreference(value: String?): HomeDateFormat =
-            entries.firstOrNull { it.name == value } ?: Default
-    }
 }
 
 fun defaultHomeDateTextSize(showHomeClock: Boolean, clockMode: HomeClockMode?): Int =
