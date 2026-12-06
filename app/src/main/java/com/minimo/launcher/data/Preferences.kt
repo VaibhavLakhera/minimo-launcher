@@ -84,7 +84,6 @@ data class HomePreferences(
     val keyboardOpenDelay: Long = Constants.DEFAULT_KEYBOARD_OPEN_DELAY,
     val enableFastScroller: Boolean = false,
     val fastScrollerAlignment: FastScrollerAlignment = FastScrollerAlignment.Right,
-    val backOpensAppDrawer: Boolean = true,
     val compactAppTouchArea: Boolean = false,
     val keyboardDoneOpensFirstApp: Boolean = false
 )
@@ -148,7 +147,6 @@ data class CustomisationPreferences(
     val keyboardOpenDelay: Long = Constants.DEFAULT_KEYBOARD_OPEN_DELAY,
     val enableFastScroller: Boolean = false,
     val fastScrollerAlignment: FastScrollerAlignment = FastScrollerAlignment.Right,
-    val backOpensAppDrawer: Boolean = true,
     val compactAppTouchArea: Boolean = false,
     val keyboardDoneOpensFirstApp: Boolean = false
 )

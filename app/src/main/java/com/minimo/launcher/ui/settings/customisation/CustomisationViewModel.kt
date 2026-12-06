@@ -159,7 +159,6 @@ class CustomisationViewModel @Inject constructor(
                             keyboardOpenDelay = prefs.keyboardOpenDelay,
                             enableFastScroller = prefs.enableFastScroller,
                             fastScrollerAlignment = prefs.fastScrollerAlignment,
-                            backOpensAppDrawer = prefs.backOpensAppDrawer,
                             compactAppTouchArea = prefs.compactAppTouchArea,
                             keyboardDoneOpensFirstApp = prefs.keyboardDoneOpensFirstApp
                         )
@@ -607,12 +606,6 @@ class CustomisationViewModel @Inject constructor(
     fun onFastScrollerAlignmentChanged(alignment: FastScrollerAlignment) {
         viewModelScope.launch {
             preferenceHelper.setFastScrollerAlignment(alignment)
-        }
-    }
-
-    fun onToggleBackOpensAppDrawer() {
-        viewModelScope.launch {
-            preferenceHelper.setBackOpensAppDrawer(_state.value.backOpensAppDrawer.not())
         }
     }
 

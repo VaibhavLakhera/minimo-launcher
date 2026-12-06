@@ -1,8 +1,6 @@
 package com.minimo.launcher.ui.home
 
 import android.app.Activity
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,22 +21,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Velocity
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
@@ -55,10 +48,12 @@ import com.minimo.launcher.utils.showNotificationDrawer
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    drawerState: LauncherDrawerState,
+    // False while the App Drawer is in front; shared dialogs and system bar colours then belong to it.
+    active: Boolean,
     enableWallpaper: Boolean,
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
-    onOpenAppDrawer: () -> Unit,
     onSettingsClick: () -> Unit,
     onSupporterClick: () -> Unit
 ) {
@@ -67,78 +62,13 @@ fun HomeScreen(
     val homeLazyListState = rememberLazyListState()
     var shortcutToDelete by remember { mutableStateOf<AppInfo?>(null) }
 
-    // Calculate dynamic threshold based on window container height & width.
-    val screenSize = LocalWindowInfo.current.containerSize
-    val swipeVerticalThresholdPx = screenSize.height * 0.8f
-    val swipeHorizontalThresholdPx = screenSize.width * 0.15f
-
-    val swipeUpThreshold = -swipeVerticalThresholdPx
-    val swipeDownThreshold = swipeVerticalThresholdPx
-    val swipeLeftThreshold = -swipeHorizontalThresholdPx
-    val swipeRightThreshold = swipeHorizontalThresholdPx
-
-    fun openAppDrawer() {
-        viewModel.collapseAllFolders()
-        onOpenAppDrawer()
-    }
-
-    BackHandler {
-        if (state.whatsNewDescription == null && state.backOpensAppDrawer) {
-            openAppDrawer()
-        }
-    }
-
-    var swipeYAccumulator by remember { mutableFloatStateOf(0f) }
-    var swipeXAccumulator by remember { mutableFloatStateOf(0f) }
-
-    val nestedScrollConnection = remember(
-        homeLazyListState,
-        swipeVerticalThresholdPx
-    ) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                if (source == NestedScrollSource.UserInput) {
-                    if (available.y > 0 && !homeLazyListState.canScrollBackward) {
-                        swipeYAccumulator += available.y
-                    } else if (available.y < 0 && !homeLazyListState.canScrollForward) {
-                        swipeYAccumulator += available.y
-                    } else {
-                        swipeYAccumulator = 0f
-                    }
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (swipeYAccumulator > swipeDownThreshold) {
-                    context.showNotificationDrawer()
-                } else if (swipeYAccumulator < swipeUpThreshold) {
-                    openAppDrawer()
-                } else {
-                    if (available.y > 1000f && !homeLazyListState.canScrollBackward) {
-                        context.showNotificationDrawer()
-                    } else if (available.y < -1000f && !homeLazyListState.canScrollForward) {
-                        openAppDrawer()
-                    }
-                }
-                swipeYAccumulator = 0f
-                return super.onPreFling(available)
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                swipeYAccumulator = 0f
-                return super.onPostFling(consumed, available)
-            }
-        }
-    }
+    val nestedScrollConnection = rememberHomeSwipeConnection(
+        drawerState = drawerState,
+        listState = homeLazyListState,
+        // Home's folders are closed by the time the drawer is left again.
+        onDrawerOpen = viewModel::collapseAllFolders,
+        onShadeSwipe = context::showNotificationDrawer
+    )
 
     val systemNavigationHeight =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -153,7 +83,9 @@ fun HomeScreen(
         useDarkIconsOnSurface = useDarkIconsOnSurface
     )
 
-    ApplyNavigationBarIconColor(useDarkNavigationIcons)
+    if (active) {
+        ApplyNavigationBarIconColor(useDarkNavigationIcons)
+    }
 
     val useDarkBottomSheetStatusBarIcons =
         shouldUseDarkStatusBarIcons(
@@ -179,22 +111,10 @@ fun HomeScreen(
                     }
                 )
             }
-            .pointerInput(swipeHorizontalThresholdPx) {
-                detectHorizontalDragGestures(
-                    onDragStart = { swipeXAccumulator = 0f },
-                    onDragEnd = {
-                        if (swipeXAccumulator > swipeRightThreshold) {
-                            viewModel.onPreferenceAppLaunchRequest(state.swipeRightAppPreference)
-                        } else if (swipeXAccumulator < swipeLeftThreshold) {
-                            viewModel.onPreferenceAppLaunchRequest(state.swipeLeftAppPreference)
-                        }
-                        swipeXAccumulator = 0f
-                    },
-                    onHorizontalDrag = { _, dragAmount ->
-                        swipeXAccumulator += dragAmount
-                    }
-                )
-            }
+            .horizontalSwipes(
+                windowWidthPx = LocalWindowInfo.current.containerSize.width,
+                onSwipe = viewModel::onHorizontalSwipe
+            )
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -223,6 +143,8 @@ fun HomeScreen(
             }
         }
     }
+
+    if (!active) return
 
     FolderDialogs(
         state, viewModel, statusBarVisible, navigationBarVisible,

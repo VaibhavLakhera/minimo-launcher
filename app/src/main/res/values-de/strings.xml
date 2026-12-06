@@ -169,8 +169,6 @@
     <string name="fast_scroller">Schnellscroller</string>
     <string name="fast_scroller_alignment">Schnellscroller-Ausrichtung</string>
     <string name="fast_scroller_description">Zeige einen A-Z-Schnellscroller in der App-Schublade</string>
-    <string name="back_opens_drawer">Zurück öffnet App-Schublade</string>
-    <string name="back_opens_drawer_description">Auf dem Startbildschirm Zurück drücken, um die App-Schublade zu öffnen</string>
     <string name="hide_settings_icon">Einstellungssymbol ausblenden</string>
     <string name="hide_settings_icon_description">Blendet das Einstellungssymbol im App-Drawer aus. Halte eine freie Stelle auf dem Startbildschirm oder im App-Drawer gedrückt, um die Einstellungen zu öffnen.</string>
     <string name="compact_app_touch_area">Kompakte App-Touchfläche</string>

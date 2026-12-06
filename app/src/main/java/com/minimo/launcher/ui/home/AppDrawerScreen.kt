@@ -1,12 +1,10 @@
 package com.minimo.launcher.ui.home
 
 import android.app.Activity
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -29,31 +26,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -70,71 +57,50 @@ import com.minimo.launcher.ui.home.components.LauncherListItem
 import com.minimo.launcher.ui.home.components.MinimoSettingsItem
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlin.time.Duration.Companion.milliseconds
 
-private const val POINTER_DRAG_CLOSE_GRACE_MILLIS = 150L
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppDrawerScreen(
     viewModel: HomeViewModel,
+    drawerState: LauncherDrawerState,
+    // False while Home is in front; shared dialogs and system bar colours then belong to it.
+    active: Boolean,
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
-    onCloseAppDrawer: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-
     val state by viewModel.state.collectAsStateWithLifecycle()
     val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
-    val focusRequester = remember { FocusRequester() }
     val allAppsLazyListState = rememberLazyListState()
-    val windowInfo = LocalWindowInfo.current
-    val dragDownCloseThresholdPx = windowInfo.containerSize.height * 0.15f
-    var pointerDragCloseEnabled by remember { mutableStateOf(false) }
-    var autoOpenKeyboardHandled by rememberSaveable { mutableStateOf(false) }
     var shortcutToDelete by remember { mutableStateOf<AppInfo?>(null) }
     val searchVisible = state.searchPreferencesLoaded && !state.hideAppDrawerSearch
     val bottomSearchVisible = searchVisible && state.drawerSearchBarAtBottom
 
-    fun hideKeyboardWithClearFocus() {
-        focusManager.clearFocus(force = true)
-        keyboardController?.hide()
-    }
-
-    fun closeAppDrawer() {
-        hideKeyboardWithClearFocus()
-        viewModel.onAppDrawerClosed()
-        onCloseAppDrawer()
-    }
+    val keyboard = rememberDrawerKeyboard(drawerState)
+    AutoOpenDrawerKeyboard(
+        keyboard = keyboard,
+        drawerState = drawerState,
+        searchVisible = searchVisible,
+        autoOpen = state.autoOpenKeyboardAllApps,
+        delayMillis = state.keyboardOpenDelay
+    )
 
     DisposableEffect(Unit) {
         onDispose {
-            hideKeyboardWithClearFocus()
+            keyboard.hideAndClearFocus()
             viewModel.onAppDrawerClosed()
         }
     }
 
-    LaunchedEffect(
-        searchVisible,
-        state.autoOpenKeyboardAllApps
-    ) {
-        if (!searchVisible || autoOpenKeyboardHandled) return@LaunchedEffect
-
-        autoOpenKeyboardHandled = true
-        if (state.autoOpenKeyboardAllApps) {
-            delay(state.keyboardOpenDelay.milliseconds)
-            focusRequester.requestFocus()
-            keyboardController?.show()
-        }
+    LaunchedEffect(viewModel) {
+        // Launching an app also hides the keyboard before dropping focus, so it does not swap to
+        // its plain layout mid-launch (and come back taller the next time search is tapped).
+        viewModel.appLaunchEvent.collect { keyboard.hideThenClearFocus(always = true) }
     }
 
     LaunchedEffect(state.launchConfirmDialog?.deadlineElapsedRealtimeMillis) {
         if (state.launchConfirmDialog != null) {
-            hideKeyboardWithClearFocus()
+            keyboard.hideThenClearFocus()
         }
     }
 
@@ -143,7 +109,7 @@ fun AppDrawerScreen(
             .distinctUntilChanged()
             .collect { isScrolling ->
                 if (isScrolling && allAppsLazyListState.canScrollBackward) {
-                    hideKeyboardWithClearFocus()
+                    keyboard.hideThenClearFocus()
                 }
             }
     }
@@ -158,7 +124,9 @@ fun AppDrawerScreen(
         useDarkIconsOnSurface
     }
 
-    ApplySystemBarIconColor(useDarkSystemBarIcons)
+    if (active) {
+        ApplySystemBarIconColor(useDarkSystemBarIcons)
+    }
 
     val textColor = remember(
         enableWallpaper,
@@ -184,50 +152,16 @@ fun AppDrawerScreen(
     }
     val wallpaperContentColor = if (enableWallpaper) textColor else null
 
-    var swipeYAccumulator by remember { mutableFloatStateOf(0f) }
-    val closeGestureEnabledState = rememberUpdatedState(pointerDragCloseEnabled)
-    val onCloseAppDrawerState = rememberUpdatedState(::closeAppDrawer)
     val onSettingsClickState = rememberUpdatedState {
-        hideKeyboardWithClearFocus()
+        keyboard.hideAndClearFocus()
         onSettingsClick()
     }
-    val nestedScrollConnection = remember(allAppsLazyListState, dragDownCloseThresholdPx) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                if (!closeGestureEnabledState.value || source != NestedScrollSource.UserInput) {
-                    swipeYAccumulator = 0f
-                    return Offset.Zero
-                }
-
-                if (available.y > 0 && !allAppsLazyListState.canScrollBackward) {
-                    swipeYAccumulator += available.y
-                } else {
-                    swipeYAccumulator = 0f
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (closeGestureEnabledState.value &&
-                    !allAppsLazyListState.canScrollBackward &&
-                    (swipeYAccumulator > dragDownCloseThresholdPx || available.y > 1000f)
-                ) {
-                    onCloseAppDrawerState.value()
-                }
-                swipeYAccumulator = 0f
-                return Velocity.Zero
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                swipeYAccumulator = 0f
-                return Velocity.Zero
-            }
-        }
-    }
+    // Only hide here: the drag may still be reversed, and closing drops focus itself.
+    val nestedScrollConnection = rememberDrawerSwipeConnection(
+        drawerState = drawerState,
+        listState = allAppsLazyListState,
+        onCloseDragStart = keyboard::hide
+    )
 
     val drawerRows = remember(
         state.folders,
@@ -278,7 +212,8 @@ fun AppDrawerScreen(
     val showSettingsIcon = !state.hideSettingsIcon
     val onKeyboardDone: (() -> Unit)? = if (state.keyboardDoneOpensFirstApp) {
         {
-            hideKeyboardWithClearFocus()
+            // With nothing to launch, the drawer stays with the keyboard hidden.
+            keyboard.hideThenClearFocus()
             viewModel.onKeyboardDone()
         }
     } else {
@@ -289,9 +224,6 @@ fun AppDrawerScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .markPointerDragForDrawerClose(
-                onPointerDragCloseEnabledChange = { pointerDragCloseEnabled = it }
-            )
             .pointerInput(Unit) {
                 detectTapGestures(
                     onLongPress = { onSettingsClickState.value() }
@@ -313,14 +245,14 @@ fun AppDrawerScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .consumeWindowInsets(paddingValues)
-                .windowInsetsPadding(WindowInsets.imeAnimationTarget)
+                .windowInsetsPadding(keyboard.insets)
         ) {
             // For blank space at the top of the drawer screen.
             Spacer(modifier = Modifier.height(16.dp))
 
             if (searchVisible && !state.drawerSearchBarAtBottom) {
                 AppDrawerSearch(
-                    focusRequester = focusRequester,
+                    focusRequester = keyboard.focusRequester,
                     searchState = viewModel.searchState,
                     searchBarBorderPercent = state.searchBarBorderPercent,
                     searchBarBackground = state.searchBarBackground,
@@ -379,7 +311,7 @@ fun AppDrawerScreen(
                                 navigationBarVisible = navigationBarVisible,
                                 useDarkStatusBarIcons = useDarkIconsOnSurface,
                                 useDarkNavigationBarIcons = useDarkIconsOnSurface,
-                                onBeforeInteraction = ::hideKeyboardWithClearFocus,
+                                onBeforeInteraction = keyboard::hideThenClearFocus,
                                 onDeleteShortcut = { shortcutToDelete = it }
                             )
                         }
@@ -399,7 +331,7 @@ fun AppDrawerScreen(
                             }
                         ),
                         isAtStart = fastScrollerAtStart,
-                        onInteractionStart = ::hideKeyboardWithClearFocus,
+                        onInteractionStart = keyboard::hideThenClearFocus,
                         textColor = textColor,
                         textShadow = textShadow,
                         indicatorColor = if (enableWallpaper) {
@@ -421,7 +353,7 @@ fun AppDrawerScreen(
                     modifier = Modifier
                         .navigationBarsPadding()
                         .padding(bottom = 8.dp),
-                    focusRequester = focusRequester,
+                    focusRequester = keyboard.focusRequester,
                     searchState = viewModel.searchState,
                     searchBarBorderPercent = state.searchBarBorderPercent,
                     searchBarBackground = state.searchBarBackground,
@@ -434,6 +366,8 @@ fun AppDrawerScreen(
             }
         }
     }
+
+    if (!active) return
 
     FolderDialogs(
         state, viewModel, statusBarVisible, navigationBarVisible,
@@ -481,26 +415,6 @@ fun AppDrawerScreen(
             },
             onDismiss = { shortcutToDelete = null }
         )
-    }
-}
-
-private fun Modifier.markPointerDragForDrawerClose(
-    onPointerDragCloseEnabledChange: (Boolean) -> Unit
-): Modifier {
-    return pointerInput(Unit) {
-        while (true) {
-            awaitPointerEventScope {
-                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                onPointerDragCloseEnabledChange(true)
-
-                do {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                } while (event.changes.any { it.pressed })
-            }
-
-            delay(POINTER_DRAG_CLOSE_GRACE_MILLIS.milliseconds)
-            onPointerDragCloseEnabledChange(false)
-        }
     }
 }
 

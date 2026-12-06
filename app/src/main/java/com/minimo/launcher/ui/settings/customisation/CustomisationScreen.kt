@@ -786,15 +786,6 @@ fun CustomisationScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
             ToggleItem(
-                title = stringResource(R.string.back_opens_drawer),
-                subtitle = stringResource(R.string.back_opens_drawer_description),
-                isChecked = state.backOpensAppDrawer,
-                onToggleClick = viewModel::onToggleBackOpensAppDrawer
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
                 title = stringResource(R.string.hide_settings_icon),
                 subtitle = stringResource(R.string.hide_settings_icon_description),
                 isChecked = state.hideSettingsIcon,

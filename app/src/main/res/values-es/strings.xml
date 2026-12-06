@@ -167,8 +167,6 @@
     <string name="fast_scroller">Desplazamiento rápido</string>
     <string name="fast_scroller_alignment">Alineación del desplazamiento rápido</string>
     <string name="fast_scroller_description">Mostrar una barra de desplazamiento rápido A-Z en el cajón de apps</string>
-    <string name="back_opens_drawer">Atrás abre el cajón de apps</string>
-    <string name="back_opens_drawer_description">Pulsa Atrás en la pantalla de inicio para abrir el cajón de apps</string>
     <string name="hide_settings_icon">Ocultar icono de Ajustes</string>
     <string name="hide_settings_icon_description">Oculta el icono de Ajustes del cajón de apps. Mantén pulsado un espacio vacío en Inicio o en el cajón para abrir Ajustes.</string>
     <string name="compact_app_touch_area">Área táctil compacta</string>

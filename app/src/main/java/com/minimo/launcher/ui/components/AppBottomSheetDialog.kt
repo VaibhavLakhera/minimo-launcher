@@ -18,7 +18,9 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -30,6 +32,12 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.minimo.launcher.ui.theme.Dimens
+
+/**
+ * False where sheets may not stay open, such as the launcher layer that has gone behind the other
+ * one (Home or the App Drawer). An [AppBottomSheetDialog] there dismisses itself.
+ */
+val LocalBottomSheetsEnabled = compositionLocalOf { true }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +51,11 @@ fun AppBottomSheetDialog(
     titleAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (!LocalBottomSheetsEnabled.current) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )

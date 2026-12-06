@@ -128,7 +128,6 @@ class PreferenceHelper @Inject constructor(
         private val KEY_ENABLE_FAST_SCROLLER = booleanPreferencesKey("KEY_ENABLE_FAST_SCROLLER")
         private val KEY_FAST_SCROLLER_ALIGNMENT =
             stringPreferencesKey("KEY_FAST_SCROLLER_ALIGNMENT")
-        private val KEY_BACK_OPENS_APP_DRAWER = booleanPreferencesKey("KEY_BACK_OPENS_APP_DRAWER")
         private val KEY_COMPACT_APP_TOUCH_AREA =
             booleanPreferencesKey("KEY_COMPACT_APP_TOUCH_AREA")
         private val KEY_KEYBOARD_DONE_OPENS_FIRST_APP =
@@ -525,12 +524,6 @@ class PreferenceHelper @Inject constructor(
         }
     }
 
-    suspend fun setBackOpensAppDrawer(enable: Boolean) {
-        preferences.edit {
-            it[KEY_BACK_OPENS_APP_DRAWER] = enable
-        }
-    }
-
     suspend fun setCompactAppTouchArea(enable: Boolean) {
         preferences.edit {
             it[KEY_COMPACT_APP_TOUCH_AREA] = enable
@@ -658,7 +651,6 @@ class PreferenceHelper @Inject constructor(
                 fastScrollerAlignment = getFastScrollerAlignmentFromPref(
                     prefs[KEY_FAST_SCROLLER_ALIGNMENT]
                 ),
-                backOpensAppDrawer = prefs[KEY_BACK_OPENS_APP_DRAWER] ?: true,
                 compactAppTouchArea = prefs[KEY_COMPACT_APP_TOUCH_AREA] ?: false,
                 keyboardDoneOpensFirstApp =
                     prefs[KEY_KEYBOARD_DONE_OPENS_FIRST_APP] ?: false
@@ -737,7 +729,6 @@ class PreferenceHelper @Inject constructor(
                 fastScrollerAlignment = getFastScrollerAlignmentFromPref(
                     prefs[KEY_FAST_SCROLLER_ALIGNMENT]
                 ),
-                backOpensAppDrawer = prefs[KEY_BACK_OPENS_APP_DRAWER] ?: true,
                 compactAppTouchArea = prefs[KEY_COMPACT_APP_TOUCH_AREA] ?: false,
                 keyboardDoneOpensFirstApp =
                     prefs[KEY_KEYBOARD_DONE_OPENS_FIRST_APP] ?: false

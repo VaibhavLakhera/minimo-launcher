@@ -169,8 +169,6 @@
     <string name="fast_scroller">Быстрая прокрутка</string>
     <string name="fast_scroller_alignment">Расположение быстрой прокрутки</string>
     <string name="fast_scroller_description">Показывать алфавитную полосу быстрой прокрутки в меню приложений</string>
-    <string name="back_opens_drawer">«Назад» открывает меню приложений</string>
-    <string name="back_opens_drawer_description">Нажмите «Назад» на главном экране, чтобы открыть меню приложений</string>
     <string name="hide_settings_icon">Скрыть значок настроек</string>
     <string name="hide_settings_icon_description">Скрывает значок настроек в меню приложений. Чтобы открыть настройки, нажмите и удерживайте пустое место на главном экране или в меню приложений.</string>
     <string name="compact_app_touch_area">Компактная область касания</string>

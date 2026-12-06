@@ -54,9 +54,9 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun onHomeButtonPressed() {
+    fun onHomeButtonPressed(fromAnotherApp: Boolean) {
         viewModelScope.launch {
-            homePressedNotifier.notifyHomePressed()
+            homePressedNotifier.notifyHomePressed(fromAnotherApp)
         }
     }
 

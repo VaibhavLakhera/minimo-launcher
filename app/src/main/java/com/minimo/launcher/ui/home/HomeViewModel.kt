@@ -49,11 +49,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -81,6 +85,11 @@ class HomeViewModel @Inject constructor(
     val state: StateFlow<HomeScreenState> = _state
     val searchState = TextFieldState()
     val iconCacheRevision = appIconRepository.cacheRevision
+
+    // Launches that start without a tap (auto open, gestures) must still drop the search focus,
+    // otherwise Android restores the keyboard when the launcher regains window focus.
+    private val _appLaunchEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val appLaunchEvent: SharedFlow<Unit> = _appLaunchEvent.asSharedFlow()
 
     private var lastScreenTimeUpdateTime = 0L
 
@@ -302,7 +311,6 @@ class HomeViewModel @Inject constructor(
                             keyboardOpenDelay = prefs.keyboardOpenDelay,
                             enableFastScroller = prefs.enableFastScroller,
                             fastScrollerAlignment = prefs.fastScrollerAlignment,
-                            backOpensAppDrawer = prefs.backOpensAppDrawer,
                             compactAppTouchArea = prefs.compactAppTouchArea,
                             keyboardDoneOpensFirstApp = prefs.keyboardDoneOpensFirstApp,
                             allApps = newAllApps,
@@ -509,7 +517,16 @@ class HomeViewModel @Inject constructor(
         collapseAllFolders()
         expandPrivateSpaceOnUnlock = false
         scrollToPrivateSpaceOnUnlock = false
-        _state.update { it.copy(privateSpaceScrollPending = false) }
+        // Reset the results now rather than when the search flow catches up, so the next drawer
+        // starts from the full list instead of keeping the last result scrolled into view.
+        _state.update {
+            if (it.searchText.isEmpty()) it.copy(privateSpaceScrollPending = false)
+            else it.copy(
+                searchText = "",
+                filteredAllApps = it.searchResults(""),
+                privateSpaceScrollPending = false
+            )
+        }
     }
 
     fun onToggleFavouriteAppClick(app: AppInfo) {
@@ -617,6 +634,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** A left or right swipe on Home launches the app chosen for it. */
+    fun onHorizontalSwipe(toRight: Boolean) {
+        val state = _state.value
+        onPreferenceAppLaunchRequest(
+            if (toRight) state.swipeRightAppPreference else state.swipeLeftAppPreference
+        )
+    }
+
     fun onPreferenceAppLaunchRequest(preference: String): Boolean {
         val target = preference.toAppPreferenceTarget() ?: return false
         val app = _state.value.allApps.find(target::matches) ?: return false
@@ -640,6 +665,7 @@ class HomeViewModel @Inject constructor(
     private fun launchApp(app: AppInfo) {
         // Returning from the app should show the launcher with its folders closed.
         collapseAllFolders()
+        _appLaunchEvent.tryEmit(Unit)
         when (app.itemType) {
             AppItemType.APP -> {
                 val launched = applicationContext.launchApp(
@@ -693,35 +719,23 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    // searchText arrives trimmed from the search flow.
     private fun onSearchTextChange(searchText: String) {
-        val filteredAllApps = filterDrawerApps(
-            searchText = searchText,
-            apps = _state.value.allApps,
-            includeHiddenApps = _state.value.showHiddenAppsInSearch,
-            ignoreSpecialCharacters = _state.value.ignoreSpecialCharacters,
-            searchMode = _state.value.searchMode
-        )
-        _state.update {
-            it.copy(
-                searchText = searchText,
-                filteredAllApps = filteredAllApps,
-            )
+        val state = _state.updateAndGet {
+            it.copy(searchText = searchText, filteredAllApps = it.searchResults(searchText))
         }
-        if (searchText.isNotBlank() && _state.value.autoOpenApp && filteredAllApps.size == 1) {
-            onAppLaunchRequest(filteredAllApps[0])
+        val results = state.filteredAllApps
+        if (state.autoOpenApp && searchText.isNotEmpty() && results.size == 1) {
+            onAppLaunchRequest(results[0])
         }
     }
 
     fun onKeyboardDone() {
-        val state = _state.value
         // The search flow may not have updated screen state before the keyboard action arrives.
         val searchText = searchState.text.toString().trim()
-        if (searchText.isBlank()) return
+        if (searchText.isEmpty()) return
 
-        filterDrawerApps(
-            searchText, state.allApps, state.showHiddenAppsInSearch,
-            state.ignoreSpecialCharacters, state.searchMode
-        ).firstOrNull()?.let(::onAppLaunchRequest)
+        _state.value.searchResults(searchText).firstOrNull()?.let(::onAppLaunchRequest)
     }
 
     fun refreshScreenTime() {
@@ -758,6 +772,11 @@ private fun HomeAppsAlignmentVertical.toArrangement(): Arrangement.Vertical = wh
     HomeAppsAlignmentVertical.Bottom -> Arrangement.Bottom
 }
 
+private fun HomeScreenState.searchResults(searchText: String): List<AppInfo> =
+    filterDrawerApps(
+        searchText, allApps, showHiddenAppsInSearch, ignoreSpecialCharacters, searchMode
+    )
+
 private fun filterDrawerApps(
     searchText: String,
     apps: List<AppInfo>,
@@ -773,7 +792,12 @@ private fun filterDrawerApps(
     }
     val matchesSearch = StringUtils.appSearchMatcher(searchText, searchMode)
     return apps.filter {
-        val name = it.name.filterNot(ignoreSpecialCharacters::contains)
-        (includeHiddenApps || !it.isHidden) && matchesSearch(name)
+        (includeHiddenApps || !it.isHidden) && matchesSearch(
+            if (ignoreSpecialCharacters.isEmpty()) {
+                it.name
+            } else {
+                it.name.filterNot(ignoreSpecialCharacters::contains)
+            }
+        )
     }
 }

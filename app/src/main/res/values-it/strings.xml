@@ -169,8 +169,6 @@
     <string name="fast_scroller">Scorrimento rapido</string>
     <string name="fast_scroller_alignment">Allineamento scorrimento rapido</string>
     <string name="fast_scroller_description">Mostra uno scorrimento rapido A-Z nel drawer</string>
-    <string name="back_opens_drawer">Indietro apre il drawer</string>
-    <string name="back_opens_drawer_description">Premi Indietro nella schermata Home per aprire il drawer</string>
     <string name="hide_settings_icon">Nascondi icona Impostazioni</string>
     <string name="hide_settings_icon_description">Nasconde l\'icona Impostazioni nel drawer. Tieni premuto uno spazio vuoto nella Home o nel drawer per aprire Impostazioni.</string>
     <string name="compact_app_touch_area">Area di tocco compatta</string>

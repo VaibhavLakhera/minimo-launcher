@@ -7,10 +7,11 @@ import javax.inject.Singleton
 
 @Singleton
 class HomePressedNotifier @Inject constructor() {
-    private val _homePressedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    // Each event says whether Home was pressed from another app, with the launcher off screen.
+    private val _homePressedEvent = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
     val homePressedEvent = _homePressedEvent.asSharedFlow()
 
-    fun notifyHomePressed() {
-        _homePressedEvent.tryEmit(Unit)
+    fun notifyHomePressed(fromAnotherApp: Boolean) {
+        _homePressedEvent.tryEmit(fromAnotherApp)
     }
 }
