@@ -18,7 +18,6 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,7 +79,7 @@ fun AppNameItem(
     onRemoveFromFolderClick: (() -> Unit)? = null
 ) {
     var appBottomSheetVisible by remember { mutableStateOf(false) }
-    val lineHeight by remember { derivedStateOf { textSize * 1.2 } }
+    val lineHeight = textSize * 1.2
     val hasBadge = badgeRes != null
 
     val paddingValues = remember(

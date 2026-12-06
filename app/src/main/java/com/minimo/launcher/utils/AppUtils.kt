@@ -115,14 +115,14 @@ class AppUtils @Inject constructor(
         notificationDots: List<NotificationDot> = emptyList(),
         privateSpaceState: PrivateSpaceState = privateSpaceManager.currentState()
     ): List<AppInfo> {
+        // A set, so each app checks its dot in constant time rather than scanning every dot.
+        val dots = notificationDots.toHashSet()
         return entities.map {
             it.toAppInfo(
                 profileType = privateSpaceManager.profileTypeOf(it.userHandle, privateSpaceState),
                 showNotificationDot = it.itemType == AppItemType.APP &&
-                        notificationDots.any { notificationDot ->
-                            notificationDot.packageName == it.packageName &&
-                                    notificationDot.userHandle == it.userHandle
-                        }
+                        dots.isNotEmpty() &&
+                        NotificationDot(it.packageName, it.userHandle) in dots
             )
         }
     }

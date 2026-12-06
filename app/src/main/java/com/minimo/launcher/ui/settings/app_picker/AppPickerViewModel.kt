@@ -9,10 +9,12 @@ import com.minimo.launcher.data.AppInfoDao
 import com.minimo.launcher.data.PreferenceHelper
 import com.minimo.launcher.utils.AppUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -52,7 +54,9 @@ class AppPickerViewModel @Inject constructor(
         viewModelScope.launch {
             appInfoDao.getAllAppsFlow()
                 .collect { appInfoList ->
-                    val allApps = appUtils.mapToMainAppInfo(appInfoList)
+                    val allApps = withContext(Dispatchers.Default) {
+                        appUtils.mapToMainAppInfo(appInfoList)
+                    }
 
                     _state.update {
                         it.copy(

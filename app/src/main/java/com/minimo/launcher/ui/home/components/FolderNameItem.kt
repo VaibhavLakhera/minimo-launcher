@@ -98,7 +98,7 @@ fun FolderNameItem(
         onClick = onToggleExpanded,
         onLongClick = { onLongClick(); showMenu = true }
     ) {
-        FolderChevron(rotation, textColor, textShadow)
+        FolderChevron({ rotation }, textColor, textShadow)
     }
 
     if (showMenu) {
@@ -215,7 +215,12 @@ private val ChevronShape = GenericShape { size, _ ->
 }
 
 @Composable
-internal fun FolderChevron(rotation: Float, textColor: Color, textShadow: Shadow?) {
+internal fun FolderChevron(
+    // Read only while drawing, so the row does not recompose on every frame of the turn.
+    rotation: () -> Float,
+    textColor: Color,
+    textShadow: Shadow?
+) {
     val density = LocalDensity.current
     val chevronShadow = if (textShadow == null) Modifier else Modifier.dropShadow(
         shape = ChevronShape,
@@ -229,7 +234,7 @@ internal fun FolderChevron(rotation: Float, textColor: Color, textShadow: Shadow
     )
     val chevronModifier = Modifier
         .size(24.dp)
-        .graphicsLayer { rotationZ = rotation }
+        .graphicsLayer { rotationZ = rotation() }
         .then(chevronShadow)
     Box(modifier = chevronModifier, contentAlignment = Alignment.Center) {
         Icon(

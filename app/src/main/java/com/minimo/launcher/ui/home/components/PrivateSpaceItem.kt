@@ -83,7 +83,7 @@ fun PrivateSpaceItem(
         onLongClick = { onLongClick(); showMenu = true }
     ) {
         when {
-            !section.isLocked -> FolderChevron(rotation, textColor, textShadow)
+            !section.isLocked -> FolderChevron({ rotation }, textColor, textShadow)
             // With icons on, the leading lock icon already shows the state.
             !showIcon -> ShadowedIcon(
                 iconRes = R.drawable.ic_lock,

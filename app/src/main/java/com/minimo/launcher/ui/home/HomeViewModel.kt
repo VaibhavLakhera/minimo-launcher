@@ -56,6 +56,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -120,6 +122,8 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            // Mapping every app runs on each notification and catalog change, so keep it off Main.
+            // Conflated, so a burst of updates reaches Main as its latest result only.
             combine(
                 folderRepository.observeCatalog(),
                 notificationDotsNotifier.notificationDots,
@@ -130,7 +134,8 @@ class HomeViewModel @Inject constructor(
                     appUtils.mapToAppInfo(catalog.apps, dots, privateSpace),
                     privateSpace
                 )
-            }.collect { (catalog, mappedApps, privateSpace) ->
+            }.flowOn(Dispatchers.Default).conflate()
+                .collect { (catalog, mappedApps, privateSpace) ->
                 // Private apps stay out of Home and folders. They reach search only while unlocked.
                 // Filtering in place keeps the database's name order, so search stays sorted.
                 val unlockedHandle = privateSpace.userHandle.takeIf { privateSpace.isUnlocked }

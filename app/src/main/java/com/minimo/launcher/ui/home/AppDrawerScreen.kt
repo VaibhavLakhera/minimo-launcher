@@ -39,10 +39,10 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
@@ -55,6 +55,7 @@ import com.minimo.launcher.ui.home.components.FolderDialogs
 import com.minimo.launcher.ui.home.components.LaunchDelayDialog
 import com.minimo.launcher.ui.home.components.LauncherListItem
 import com.minimo.launcher.ui.home.components.MinimoSettingsItem
+import com.minimo.launcher.ui.home.components.rememberLauncherItemStyle
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -199,12 +200,6 @@ fun AppDrawerScreen(
     } else {
         fastScrollerContentPadding
     }
-    val textSize = state.drawerTextSize.sp
-    val appIconSizeScale = state.drawerAppIconSizePercent / 100f
-    val verticalPadding = state.drawerAppVerticalPadding.dp
-    val showAppIcon = state.showAppIconInDrawer
-    val appIconAlignment = state.drawerAppIconAlignment
-    val appsArrangement = state.drawerAppsArrangementHorizontal
     val showSettingsIcon = !state.hideSettingsIcon
     val onKeyboardDone: (() -> Unit)? = if (state.keyboardDoneOpensFirstApp) {
         {
@@ -216,6 +211,21 @@ fun AppDrawerScreen(
         null
     }
     val onDrawerSettingsClick = onSettingsClickState.value
+    val itemStyle = rememberLauncherItemStyle(
+        state = state,
+        home = false,
+        textColor = textColor,
+        textShadow = textShadow,
+        statusBarVisible = statusBarVisible,
+        navigationBarVisible = navigationBarVisible,
+        useDarkStatusBarIcons = useDarkIconsOnSurface,
+        useDarkNavigationBarIcons = useDarkIconsOnSurface
+    )
+    val context = LocalContext.current
+    // One instance for every row, so rows can skip when only other state changed.
+    val hideKeyboardBeforeInteraction: () -> Unit = remember(keyboard) {
+        { keyboard.hideThenClearFocus() }
+    }
 
     Scaffold(
         modifier = Modifier
@@ -278,36 +288,35 @@ fun AppDrawerScreen(
                     ),
                     verticalArrangement = state.drawerAppsArrangementVertical
                 ) {
-                    items(items = drawerRows, key = { it.key }) { row ->
+                    items(
+                        items = drawerRows,
+                        key = { it.key },
+                        contentType = { it.contentType }
+                    ) { row ->
                         if (row is LauncherRow.App && row.app.packageName == Constants.MINIMO_SETTINGS_PACKAGE) {
                             MinimoSettingsItem(
                                 modifier = Modifier.animateItem(),
-                                horizontalArrangement = appsArrangement,
-                                textSize = textSize,
+                                horizontalArrangement = itemStyle.arrangement,
+                                textSize = itemStyle.textSize,
                                 onClick = onDrawerSettingsClick,
-                                compactTouchArea = state.compactAppTouchArea,
-                                verticalPadding = verticalPadding,
-                                showAppIcon = showAppIcon,
-                                appIconSizeScale = appIconSizeScale,
-                                appIconAlignment = appIconAlignment,
-                                textColor = textColor,
-                                textShadow = textShadow
+                                compactTouchArea = itemStyle.compactTouchArea,
+                                verticalPadding = itemStyle.verticalPadding,
+                                showAppIcon = itemStyle.showIcon,
+                                appIconSizeScale = itemStyle.iconScale,
+                                appIconAlignment = itemStyle.iconAlignment,
+                                textColor = itemStyle.textColor,
+                                textShadow = itemStyle.textShadow
                             )
                         } else {
                             LauncherListItem(
                                 modifier = Modifier.animateItem(),
                                 row = row,
-                                state = state,
+                                style = itemStyle,
                                 viewModel = viewModel,
+                                context = context,
                                 home = false,
                                 iconCacheRevision = iconCacheRevision,
-                                textColor = textColor,
-                                textShadow = textShadow,
-                                statusBarVisible = statusBarVisible,
-                                navigationBarVisible = navigationBarVisible,
-                                useDarkStatusBarIcons = useDarkIconsOnSurface,
-                                useDarkNavigationBarIcons = useDarkIconsOnSurface,
-                                onBeforeInteraction = keyboard::hideThenClearFocus,
+                                onBeforeInteraction = hideKeyboardBeforeInteraction,
                                 onDeleteShortcut = { shortcutToDelete = it }
                             )
                         }

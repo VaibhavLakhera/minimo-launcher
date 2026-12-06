@@ -82,6 +82,17 @@ fun HomeBody(
         }
     }
 
+    val itemStyle = rememberLauncherItemStyle(
+        state = state,
+        home = true,
+        textColor = textColor,
+        textShadow = textShadow,
+        statusBarVisible = statusBarVisible,
+        navigationBarVisible = navigationBarVisible,
+        useDarkStatusBarIcons = useDarkBottomSheetStatusBarIcons,
+        useDarkNavigationBarIcons = useDarkBottomSheetNavigationBarIcons
+    )
+
     val lazyColumnPadding = remember(systemNavigationHeight, paddingValues) {
         PaddingValues(
             bottom = max(systemNavigationHeight, paddingValues.calculateBottomPadding()) + 16.dp
@@ -161,20 +172,19 @@ fun HomeBody(
             contentPadding = lazyColumnPadding,
             verticalArrangement = state.appsArrangementVertical
         ) {
-            items(items = homeRows, key = { it.key }) { row ->
+            items(
+                items = homeRows,
+                key = { it.key },
+                contentType = { it.contentType }
+            ) { row ->
                 LauncherListItem(
                     modifier = Modifier.animateItem(),
                     row = row,
-                    state = state,
+                    style = itemStyle,
                     viewModel = viewModel,
+                    context = context,
                     home = true,
                     iconCacheRevision = iconCacheRevision,
-                    textColor = textColor,
-                    textShadow = textShadow,
-                    statusBarVisible = statusBarVisible,
-                    navigationBarVisible = navigationBarVisible,
-                    useDarkStatusBarIcons = useDarkBottomSheetStatusBarIcons,
-                    useDarkNavigationBarIcons = useDarkBottomSheetNavigationBarIcons,
                     onDeleteShortcut = onDeleteShortcutClick
                 )
             }
