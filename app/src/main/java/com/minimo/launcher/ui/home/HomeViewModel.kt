@@ -27,6 +27,9 @@ import com.minimo.launcher.data.entities.FolderEntity
 import com.minimo.launcher.data.usecase.AddUpdateAppsUseCase
 import com.minimo.launcher.data.usecase.UpdateAllAppsUseCase
 import com.minimo.launcher.data.usecase.UpdateAllShortcutsUseCase
+import com.minimo.launcher.data.weather.WeatherData
+import com.minimo.launcher.data.weather.WeatherRepository
+import com.minimo.launcher.data.weather.WeatherState
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.utils.AppIconRepository
@@ -53,11 +56,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -81,12 +88,27 @@ class HomeViewModel @Inject constructor(
     private val updateAllShortcutsUseCase: UpdateAllShortcutsUseCase,
     private val shortcutsUtils: ShortcutsUtils,
     private val appIconRepository: AppIconRepository,
-    private val privateSpaceManager: PrivateSpaceManager
+    private val privateSpaceManager: PrivateSpaceManager,
+    private val weatherRepository: WeatherRepository
 ) : ViewModel() {
     private val _state = MutableStateFlow(HomeScreenState())
     val state: StateFlow<HomeScreenState> = _state
     val searchState = TextFieldState()
     val iconCacheRevision = appIconRepository.cacheRevision
+
+    // Kept out of HomeScreenState, so a weather update recomposes only the weather views.
+    val weatherState: StateFlow<WeatherState> = weatherRepository.state
+
+    /** Just the forecast, for Home's line: a refresh that changes nothing else redraws nothing. */
+    val weatherData: StateFlow<WeatherData?> = weatherState
+        .map { it.data }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, weatherState.value.data)
+
+    /** Whether there is weather to show; Home's layout only depends on this. */
+    val hasWeatherData: StateFlow<Boolean> = weatherData
+        .map { it != null }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, weatherData.value != null)
 
     // Launches that start without a tap (auto open, gestures) must still drop the search focus,
     // otherwise Android restores the keyboard when the launcher regains window focus.
@@ -199,6 +221,10 @@ class HomeViewModel @Inject constructor(
                         appIconRepository.onIconPackSelected(prefs.iconPack)
                     }
 
+                    // Outside the update below: its lambda may run more than once.
+                    val screenTimeTurnedOn =
+                        prefs.showScreenTimeWidget && !_state.value.showScreenTimeWidget
+
                     _state.update { state ->
                         val homeAppsArrangementHorizontal =
                             when (prefs.homeAppsAlignmentHorizontal) {
@@ -261,11 +287,6 @@ class HomeViewModel @Inject constructor(
                             )
                         }
 
-                        // Refresh screen time when the preference flag is enabled
-                        if (prefs.showScreenTimeWidget && !state.showScreenTimeWidget) {
-                            refreshScreenTime()
-                        }
-
                         state.copy(
                             searchPreferencesLoaded = true,
                             appsArrangementHorizontal = homeAppsArrangementHorizontal,
@@ -307,6 +328,7 @@ class HomeViewModel @Inject constructor(
                             enableWallpaper = prefs.enableWallpaper,
                             enableWallpaperOnDrawer = prefs.enableWallpaperOnDrawer,
                             showScreenTimeWidget = prefs.showScreenTimeWidget,
+                            showWeatherWidget = prefs.showWeatherWidget,
                             lightTextOnWallpaper = prefs.lightTextOnWallpaper,
                             clockAppPreference = prefs.clockAppPreference,
                             batteryAppPreference = prefs.batteryAppPreference,
@@ -324,9 +346,16 @@ class HomeViewModel @Inject constructor(
                             searchText = clearSearchText
                         )
                     }
+
+                    if (screenTimeTurnedOn) refreshScreenTime()
                 }
         }
     }
+
+    /** Refreshes the weather if due, then suspends until cancelled. Run it while Home is resumed. */
+    suspend fun refreshWeatherWhileShown() = weatherRepository.refreshWhileHomeShown()
+
+    fun onRefreshWeather() = weatherRepository.refreshNow()
 
     fun toggleFolderExpanded(id: String) {
         _state.update { state ->

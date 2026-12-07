@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.minimo.launcher.BuildConfig
+import com.minimo.launcher.data.weather.WeatherSettings
+import com.minimo.launcher.data.weather.WeatherUnit
 import com.minimo.launcher.ui.entities.AppPreferenceTarget
 import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.ui.theme.ThemeMode
@@ -49,11 +51,43 @@ class PreferenceHelper @Inject constructor(
 
     fun getSearchPreferencesFlow(): Flow<SearchPreferences> = observe { it.toSearch() }
 
+    fun getWeatherSettingsFlow(): Flow<WeatherSettings> = observe { it.toWeatherSettings() }
+
+    /**
+     * Turns the weather on or off. The first time it is turned on without a chosen unit, the unit
+     * of the device's region is saved, and from then on only the user changes it.
+     */
+    suspend fun setWeatherEnabled(enabled: Boolean) {
+        preferences.edit {
+            Prefs.showWeatherWidget.write(it, enabled)
+            if (enabled && it[Prefs.weatherUnit] == null) {
+                Prefs.weatherUnit.write(it, WeatherUnit.forCurrentLocale())
+            }
+        }
+    }
+
+    /**
+     * Saves both coordinates in one write, so observers never see half of a location. Coordinates
+     * the user typed also turn off [Prefs.weatherUseDeviceLocation], which would replace them.
+     */
+    suspend fun setWeatherLocation(
+        latitude: String?,
+        longitude: String?,
+        stopUsingDeviceLocation: Boolean = false
+    ) {
+        preferences.edit {
+            Prefs.weatherLatitude.write(it, latitude)
+            Prefs.weatherLongitude.write(it, longitude)
+            if (stopUsingDeviceLocation) Prefs.weatherUseDeviceLocation.write(it, false)
+        }
+    }
+
     fun getCustomisationPreferencesFlow(): Flow<CustomisationPreferences> = observe {
         CustomisationPreferences(
             main = it.toMain(),
             home = it.toHome(),
-            notificationDot = it[Prefs.notificationDot]
+            notificationDot = it[Prefs.notificationDot],
+            weatherHasLocation = it.toWeatherSettings().hasLocation
         )
     }
 
@@ -193,6 +227,7 @@ class PreferenceHelper @Inject constructor(
         enableWallpaper = this[Prefs.enableWallpaper],
         enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
         showScreenTimeWidget = this[Prefs.showScreenTimeWidget],
+        showWeatherWidget = this[Prefs.showWeatherWidget],
         lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper],
         clockAppPreference = this[Prefs.clockApp],
         batteryAppPreference = this[Prefs.batteryApp],
@@ -244,8 +279,29 @@ private fun stringPref(name: String, default: String = "") =
 private fun optionalIntPref(name: String): Pref<Int?, Int> =
     Pref(intPreferencesKey(name), null, { it }, { it })
 
+private fun Preferences.toWeatherSettings() = WeatherSettings(
+    enabled = this[Prefs.showWeatherWidget],
+    latitude = this[Prefs.weatherLatitude]?.toDoubleOrNull(),
+    longitude = this[Prefs.weatherLongitude]?.toDoubleOrNull(),
+    useDeviceLocation = this[Prefs.weatherUseDeviceLocation],
+    // Saved when the weather is first turned on; the region's unit only stands in until then.
+    unit = this[Prefs.weatherUnit] ?: WeatherUnit.forCurrentLocale(),
+    // Only the offered intervals are valid; anything else falls back to the default.
+    refreshIntervalMinutes = this[Prefs.weatherRefreshIntervalMinutes]
+        .takeIf { it in WeatherSettings.REFRESH_INTERVAL_OPTIONS_MINUTES }
+        ?: WeatherSettings.DEFAULT_REFRESH_INTERVAL_MINUTES
+)
+
 private fun optionalStringPref(name: String): Pref<String?, String> =
     Pref(stringPreferencesKey(name), null, { it }, { it })
+
+/** Unset (null) by default; writing null removes the key. */
+private inline fun <reified E : Enum<E>> optionalEnumPref(name: String): Pref<E?, String> = Pref(
+    key = stringPreferencesKey(name),
+    default = null,
+    decode = { stored -> enumEntries<E>().firstOrNull { it.name == stored } },
+    encode = { it?.name }
+)
 
 /** Stored as [storedAs], the entry name unless the enum persists something else. */
 private inline fun <reified E : Enum<E>> enumPref(
@@ -326,6 +382,28 @@ object Prefs {
     val homeTimeFont = optionalStringPref("KEY_HOME_TIME_FONT")
     val showBatteryLevel = boolPref("KEY_SHOW_BATTERY_LEVEL", false)
     val showScreenTimeWidget = boolPref("KEY_SHOW_SCREEN_TIME_WIDGET", false)
+
+    // Weather. Coordinates are decimal strings, so "not set" stays distinct from 0.0.
+    val showWeatherWidget = boolPref("KEY_SHOW_WEATHER_WIDGET", false)
+    val weatherLatitude = optionalStringPref("KEY_WEATHER_LATITUDE")
+    val weatherLongitude = optionalStringPref("KEY_WEATHER_LONGITUDE")
+    val weatherUseDeviceLocation = boolPref("KEY_WEATHER_USE_DEVICE_LOCATION", false)
+
+    /** Whether location permission was ever requested, to tell a dismissed prompt from a denial. */
+    val locationPermissionRequested = boolPref("KEY_LOCATION_PERMISSION_REQUESTED", false)
+
+    /** Unset until the weather is first turned on, which saves the unit of the device's region. */
+    val weatherUnit = optionalEnumPref<WeatherUnit>("KEY_WEATHER_UNIT")
+    val weatherRefreshIntervalMinutes = intPref(
+        "KEY_WEATHER_REFRESH_INTERVAL_MINUTES",
+        WeatherSettings.DEFAULT_REFRESH_INTERVAL_MINUTES
+    )
+
+    /**
+     * The last weather fetched, as WeatherData JSON. A cache, not a setting: it is not part of
+     * any screen's preferences, and a settings export or backup must leave it out.
+     */
+    val weatherCache = optionalStringPref("KEY_WEATHER_CACHE")
 
     // Gestures and behaviour
     val doubleTapToLock = boolPref("KEY_DOUBLE_TAP_TO_LOCK", false)

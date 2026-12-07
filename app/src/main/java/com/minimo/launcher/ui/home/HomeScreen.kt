@@ -20,9 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,7 +35,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.RenameDialog
 import com.minimo.launcher.ui.entities.AppInfo
@@ -41,6 +46,7 @@ import com.minimo.launcher.ui.home.components.AppLaunchConfirmationDialog
 import com.minimo.launcher.ui.home.components.FolderDialogs
 import com.minimo.launcher.ui.home.components.HomeBody
 import com.minimo.launcher.ui.home.components.LaunchDelayDialog
+import com.minimo.launcher.ui.home.components.WeatherDetailSheet
 import com.minimo.launcher.ui.home.components.WhatsNewDialog
 import com.minimo.launcher.utils.lockScreen
 import com.minimo.launcher.utils.showNotificationDrawer
@@ -55,12 +61,24 @@ fun HomeScreen(
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
     onSettingsClick: () -> Unit,
-    onSupporterClick: () -> Unit
+    onSupporterClick: () -> Unit,
+    onWeatherSettingsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val homeLazyListState = rememberLazyListState()
     var shortcutToDelete by remember { mutableStateOf<AppInfo?>(null) }
+    var showWeatherSheet by rememberSaveable { mutableStateOf(false) }
+
+    // The weather is checked each time Home is resumed, and fetched if due: no background work.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(state.showWeatherWidget, lifecycleOwner) {
+        if (state.showWeatherWidget) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.refreshWeatherWhileShown()
+            }
+        }
+    }
 
     val nestedScrollConnection = rememberHomeSwipeConnection(
         drawerState = drawerState,
@@ -138,7 +156,8 @@ fun HomeScreen(
                     navigationBarVisible = navigationBarVisible,
                     useDarkBottomSheetStatusBarIcons = useDarkBottomSheetStatusBarIcons,
                     useDarkBottomSheetNavigationBarIcons = useDarkIconsOnSurface,
-                    onDeleteShortcutClick = { shortcutToDelete = it }
+                    onDeleteShortcutClick = { shortcutToDelete = it },
+                    onWeatherClick = { showWeatherSheet = true }
                 )
             }
         }
@@ -181,6 +200,22 @@ fun HomeScreen(
             deadlineElapsedRealtimeMillis = pendingLaunch.deadlineElapsedRealtimeMillis,
             onLaunch = viewModel::onConfirmAppLaunch,
             onDismiss = viewModel::onDismissAppLaunch
+        )
+    }
+
+    if (showWeatherSheet && state.showWeatherWidget) {
+        WeatherDetailSheet(
+            weatherState = viewModel.weatherState,
+            statusBarVisible = statusBarVisible,
+            navigationBarVisible = navigationBarVisible,
+            useDarkStatusBarIcons = useDarkBottomSheetStatusBarIcons,
+            useDarkNavigationBarIcons = useDarkIconsOnSurface,
+            onRefresh = viewModel::onRefreshWeather,
+            onSettingsClick = {
+                showWeatherSheet = false
+                onWeatherSettingsClick()
+            },
+            onDismiss = { showWeatherSheet = false }
         )
     }
 

@@ -1,10 +1,8 @@
 package com.minimo.launcher.ui.settings.about
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minimo.launcher.BuildConfig
 import com.minimo.launcher.R
+import com.minimo.launcher.ui.settings.customisation.components.SettingsItem
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.isInstalledFromPlayStore
 import com.minimo.launcher.utils.openDiscordLink
@@ -147,15 +146,7 @@ fun AboutAppScreen(
     }
 }
 
+// Slightly smaller than the Settings rows: this screen also shows the app's name and version.
 @Composable
-private fun AboutItem(name: String, onClick: () -> Unit) {
-    Text(
-        text = name,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 18.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = Dimens.APP_HORIZONTAL_SPACING, vertical = 16.dp),
-    )
-}
+private fun AboutItem(name: String, onClick: () -> Unit) =
+    SettingsItem(name = name, onClick = onClick, fontSize = 18.sp)

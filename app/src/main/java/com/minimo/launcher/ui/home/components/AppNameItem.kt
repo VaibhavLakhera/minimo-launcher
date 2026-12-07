@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.minimo.launcher.ui.components.ShadowedIcon
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.AppIconAlignment
 import com.minimo.launcher.utils.Constants

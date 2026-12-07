@@ -77,6 +77,7 @@ import com.minimo.launcher.ui.settings.customisation.components.IconPackDropdown
 import com.minimo.launcher.ui.settings.customisation.components.IgnoreSpecialCharacters
 import com.minimo.launcher.ui.settings.customisation.components.SearchBarBorderSlider
 import com.minimo.launcher.ui.settings.customisation.components.SettingsDropdownRow
+import com.minimo.launcher.ui.settings.customisation.components.SettingsItem
 import com.minimo.launcher.ui.settings.customisation.components.ThemeDropdown
 import com.minimo.launcher.ui.settings.customisation.components.TimeFormatDropdown
 import com.minimo.launcher.ui.settings.customisation.components.ToggleItem
@@ -108,7 +109,8 @@ import kotlinx.coroutines.android.awaitFrame
 @Composable
 fun CustomisationScreen(
     viewModel: CustomisationViewModel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onWeatherSettingsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -769,6 +771,34 @@ fun CustomisationScreen(
             HorizontalDivider(
                 modifier = Modifier.padding(
                     top = if (screenTimeAppShown) 8.dp else 16.dp,
+                    bottom = 16.dp
+                )
+            )
+
+            ToggleItem(
+                title = stringResource(R.string.show_weather),
+                subtitle = stringResource(R.string.show_weather_description),
+                isChecked = state.showWeatherWidget,
+                onToggleClick = {
+                    val turningOn = !state.showWeatherWidget
+                    viewModel.onToggleShowWeatherWidget()
+                    // Without a location there is no weather: open Weather settings to set one.
+                    if (turningOn && !state.weatherHasLocation) onWeatherSettingsClick()
+                }
+            )
+
+            if (state.showWeatherWidget) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                SettingsItem(
+                    name = stringResource(R.string.weather_settings),
+                    onClick = onWeatherSettingsClick
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(
+                    top = if (state.showWeatherWidget) 8.dp else 16.dp,
                     bottom = 8.dp
                 )
             )

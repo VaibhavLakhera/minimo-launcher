@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.minimo.launcher.ui.components.ScreenTimeView
 import com.minimo.launcher.ui.components.TimeAndDateView
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.HomeScreenState
@@ -48,10 +47,12 @@ fun HomeBody(
     navigationBarVisible: Boolean,
     useDarkBottomSheetStatusBarIcons: Boolean,
     useDarkBottomSheetNavigationBarIcons: Boolean,
-    onDeleteShortcutClick: (AppInfo) -> Unit
+    onDeleteShortcutClick: (AppInfo) -> Unit,
+    onWeatherClick: () -> Unit
 ) {
     val context = LocalContext.current
     val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
+    val hasWeatherData by viewModel.hasWeatherData.collectAsStateWithLifecycle()
 
     fun launchPreferredApp(preference: String, fallback: () -> Unit) {
         if (!viewModel.onPreferenceAppLaunchRequest(preference)) {
@@ -104,7 +105,15 @@ fun HomeBody(
             .fillMaxSize()
             .consumeWindowInsets(paddingValues)
     ) {
-        if (state.showHomeClock || state.showBatteryLevel || state.showScreenTimeWidget) {
+        val showScreenTime = state.showScreenTimeWidget && state.screenTime.isNotEmpty()
+        val showWeather = state.showWeatherWidget && hasWeatherData
+        if (
+            state.showHomeClock ||
+            state.showBatteryLevel ||
+            state.showScreenTimeWidget ||
+            // No empty header while the weather has not loaded yet.
+            showWeather
+        ) {
             Column(
                 modifier = Modifier.padding(
                     horizontal = Dimens.APP_HORIZONTAL_SPACING,
@@ -142,20 +151,22 @@ fun HomeBody(
                     )
                 }
 
-                if (state.showScreenTimeWidget && state.screenTime.isNotEmpty()) {
+                if (showScreenTime || showWeather) {
                     if (state.showHomeClock || state.showBatteryLevel) {
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    ScreenTimeView(
+                    HomeInfoLine(
                         horizontalAlignment = state.homeClockAlignment,
-                        screenTime = state.screenTime,
+                        screenTime = state.screenTime.takeIf { showScreenTime },
                         refreshScreenTime = viewModel::refreshScreenTime,
-                        onClick = {
+                        onScreenTimeClick = {
                             launchPreferredApp(state.screenTimeAppPreference) {
                                 context.openDigitalWellbeing()
                             }
                         },
+                        weatherData = viewModel.weatherData.takeIf { showWeather },
+                        onWeatherClick = onWeatherClick,
                         textColor = textColor,
                         textShadow = textShadow
                     )

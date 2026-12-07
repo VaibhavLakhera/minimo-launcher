@@ -246,4 +246,59 @@
     <string name="private_space_locked">Locked</string>
     <string name="private_space_no_app_store">No app store found.</string>
     <string name="app_launch_failed">Couldn\'t open this app.</string>
+    <!-- Weather -->
+    <string name="weather_temperature_value" translatable="false">%1$d°</string>
+    <string name="weather_humidity_value" translatable="false">%1$d%%</string>
+    <string name="weather_high_low_value" translatable="false">%1$s / %2$s</string>
+    <string name="show_weather">Show Weather</string>
+    <string name="show_weather_description">Show the current temperature on the home screen</string>
+    <string name="weather_settings">Weather Settings</string>
+    <string name="weather">Weather</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="latitude_error">Must be between −90 and 90</string>
+    <string name="longitude_error">Must be between −180 and 180</string>
+    <string name="coordinate_required">Required</string>
+    <string name="use_current_location">Use current location</string>
+    <string name="location_unavailable">Couldn\'t get your location</string>
+    <string name="location_off">Location Is Off</string>
+    <string name="location_off_description">Turn on location to use your current location for the weather.</string>
+    <string name="turn_on">Turn On</string>
+    <string name="update_location_on_refresh">Update Location on Refresh</string>
+    <string name="update_location_on_refresh_description">Gets your current location each time the weather refreshes.</string>
+    <string name="temperature_unit">Temperature Unit</string>
+    <string name="celsius">Celsius (°C)</string>
+    <string name="fahrenheit">Fahrenheit (°F)</string>
+    <string name="refresh_interval">Refresh Interval</string>
+    <string name="location_access">Location Access</string>
+    <string name="location_access_description">Location access is turned off for Minimo. To use your current location for the weather, allow it in the app settings.</string>
+    <string name="weather_feels_like">Feels like</string>
+    <string name="weather_high_low">High / Low</string>
+    <string name="weather_humidity">Humidity</string>
+    <string name="weather_wind">Wind</string>
+    <string name="weather_wind_kmh">%1$d km/h</string>
+    <string name="weather_wind_mph">%1$d mph</string>
+    <string name="weather_updated">Updated %1$s</string>
+    <string name="weather_updated_just_now">Updated just now</string>
+    <string name="weather_refresh_failed">Couldn\'t refresh · %1$s</string>
+    <string name="refresh">Refresh</string>
+    <string name="refreshing">Refreshing…</string>
+    <string name="weather_attribution">Weather data by Open-Meteo.com</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_mainly_clear">Mainly clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+    <plurals name="weather_interval_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d mins</item>
+    </plurals>
+    <plurals name="weather_interval_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
 </resources>

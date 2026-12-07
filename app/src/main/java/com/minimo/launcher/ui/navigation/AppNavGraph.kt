@@ -22,6 +22,7 @@ import com.minimo.launcher.ui.settings.SettingsScreen
 import com.minimo.launcher.ui.settings.SupporterScreen
 import com.minimo.launcher.ui.settings.about.AboutAppScreen
 import com.minimo.launcher.ui.settings.customisation.CustomisationScreen
+import com.minimo.launcher.ui.settings.weather.WeatherSettingsScreen
 
 object Routes {
     const val LAUNCH = "LAUNCH"
@@ -29,6 +30,7 @@ object Routes {
     const val HOME = "HOME"
     const val SETTINGS = "SETTINGS"
     const val SETTINGS_CUSTOMISATION = "SETTINGS_CUSTOMISATION"
+    const val SETTINGS_WEATHER = "SETTINGS_WEATHER"
     const val HIDDEN_APPS = "HIDDEN_APPS"
     const val FAVOURITE_APPS = "FAVOURITE_APPS"
     const val SETTINGS_REORDER_APPS = "SETTINGS_REORDER_APPS"
@@ -48,6 +50,13 @@ fun AppNavGraph(
     navigationBarVisible: Boolean,
     onBackPressed: () -> Unit
 ) {
+    // Opened from Home's weather sheet and from Customisation.
+    val openWeatherSettings = {
+        navController.navigate(Routes.SETTINGS_WEATHER) {
+            launchSingleTop = true
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = Routes.LAUNCH,
@@ -100,7 +109,8 @@ fun AppNavGraph(
                     navController.navigate(Routes.SUPPORTER) {
                         launchSingleTop = true
                     }
-                }
+                },
+                onWeatherSettingsClick = openWeatherSettings
             )
         }
         composable(route = Routes.SETTINGS) {
@@ -156,6 +166,13 @@ fun AppNavGraph(
         }
         composable(route = Routes.SETTINGS_CUSTOMISATION) {
             CustomisationScreen(
+                viewModel = hiltViewModel(it),
+                onBackClick = onBackPressed,
+                onWeatherSettingsClick = openWeatherSettings
+            )
+        }
+        composable(route = Routes.SETTINGS_WEATHER) {
+            WeatherSettingsScreen(
                 viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed
             )

@@ -70,6 +70,8 @@ data class CustomisationState(
     val hideAppDrawerSearch: Boolean = false,
     val hideSettingsIcon: Boolean = false,
     val showScreenTimeWidget: Boolean = false,
+    val showWeatherWidget: Boolean = false,
+    val weatherHasLocation: Boolean = false,
     val lightTextOnWallpaper: Boolean = true,
     val dimWallpaper: Boolean = false,
     val dimWallpaperPercentage: Float = Constants.DEFAULT_DIM_WALLPAPER_PERCENTAGE.toFloat(),

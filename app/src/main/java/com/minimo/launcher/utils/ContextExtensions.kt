@@ -425,6 +425,26 @@ fun Context.openDigitalWellbeing() {
     }
 }
 
+/** This app's page in the system settings, where a permanently denied permission is allowed. */
+fun Context.openAppDetailsSettings() {
+    try {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
+        )
+    } catch (exception: Exception) {
+        Timber.e(exception)
+    }
+}
+
+/** The system's location setting, to turn location on. */
+fun Context.openLocationSettings() {
+    try {
+        startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+    } catch (exception: Exception) {
+        Timber.e(exception)
+    }
+}
+
 fun Context.openUsageAccessSettings() {
     try {
         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))

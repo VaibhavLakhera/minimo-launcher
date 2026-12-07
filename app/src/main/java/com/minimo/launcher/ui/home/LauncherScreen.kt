@@ -42,7 +42,8 @@ fun LauncherScreen(
     homeBackground: Color,
     drawerBackground: Color,
     onSettingsClick: () -> Unit,
-    onSupporterClick: () -> Unit
+    onSupporterClick: () -> Unit,
+    onWeatherSettingsClick: () -> Unit
 ) {
     val showsDrawer = drawerState.showsDrawer
 
@@ -103,7 +104,8 @@ fun LauncherScreen(
                     statusBarVisible = statusBarVisible,
                     navigationBarVisible = navigationBarVisible,
                     onSettingsClick = onSettingsClick,
-                    onSupporterClick = onSupporterClick
+                    onSupporterClick = onSupporterClick,
+                    onWeatherSettingsClick = onWeatherSettingsClick
                 )
             }
         }

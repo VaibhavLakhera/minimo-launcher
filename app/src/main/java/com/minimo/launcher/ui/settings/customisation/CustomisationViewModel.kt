@@ -114,6 +114,7 @@ class CustomisationViewModel @Inject constructor(
                         dimWallpaperPercentage = main.dimWallpaperPercentage.toFloat(),
                         autoOpenApp = home.autoOpenApp,
                         notificationDot = prefs.notificationDot,
+                        weatherHasLocation = prefs.weatherHasLocation,
                         homeAppVerticalPadding = home.homeAppVerticalPadding.toFloat(),
                         drawerAppVerticalPadding = home.drawerAppVerticalPadding.toFloat(),
                         ignoreSpecialCharacters = home.ignoreSpecialCharacters,
@@ -124,6 +125,7 @@ class CustomisationViewModel @Inject constructor(
                         hideSettingsIcon = home.hideSettingsIcon,
                         minimoSettingsPosition = home.minimoSettingsPosition,
                         showScreenTimeWidget = home.showScreenTimeWidget,
+                        showWeatherWidget = home.showWeatherWidget,
                         clockAppPreference = target(home.clockAppPreference),
                         clockAppName = appNames[home.clockAppPreference].orEmpty(),
                         batteryAppPreference = target(home.batteryAppPreference),
@@ -361,6 +363,12 @@ class CustomisationViewModel @Inject constructor(
         save(Prefs.showScreenTimeWidget, !_state.value.showScreenTimeWidget)
 
     fun onAppUsagePermissionNotGrantedOnStarted() = save(Prefs.showScreenTimeWidget, false)
+
+    fun onToggleShowWeatherWidget() {
+        val enable = !_state.value.showWeatherWidget
+        viewModelScope.launch { preferenceHelper.setWeatherEnabled(enable) }
+    }
+
     fun onClockAppChanged(appData: String) = save(Prefs.clockApp, appData)
     fun onBatteryAppChanged(appData: String) = save(Prefs.batteryApp, appData)
     fun onCalendarAppChanged(appData: String) = save(Prefs.calendarApp, appData)
