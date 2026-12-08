@@ -301,4 +301,29 @@
         <item quantity="many">%1$d часов</item>
         <item quantity="other">%1$d часа</item>
     </plurals>
+    <string name="screen_time">Экранное время</string>
+    <string name="today">Сегодня</string>
+    <string name="yesterday">Вчера</string>
+    <string name="previous_day">Предыдущий день</string>
+    <string name="next_day">Следующий день</string>
+    <string name="other_apps">Другие приложения</string>
+    <string name="screen_time_no_data">Нет экранного времени за этот день</string>
+    <plurals name="screen_time_unlocks">
+        <item quantity="one">%1$d разблокировка</item>
+        <item quantity="few">%1$d разблокировки</item>
+        <item quantity="many">%1$d разблокировок</item>
+        <item quantity="other">%1$d разблокировки</item>
+    </plurals>
+    <plurals name="screen_time_app_opens">
+        <item quantity="one">%1$d открытие приложений</item>
+        <item quantity="few">%1$d открытия приложений</item>
+        <item quantity="many">%1$d открытий приложений</item>
+        <item quantity="other">%1$d открытия приложений</item>
+    </plurals>
+    <plurals name="screen_time_opens_count">
+        <item quantity="one">%1$d открытие</item>
+        <item quantity="few">%1$d открытия</item>
+        <item quantity="many">%1$d открытий</item>
+        <item quantity="other">%1$d открытия</item>
+    </plurals>
 </resources>

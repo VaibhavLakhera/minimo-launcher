@@ -24,8 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 @Composable
 fun HomeInfoLine(
     horizontalAlignment: Alignment.Horizontal,
-    screenTime: String?,
-    refreshScreenTime: () -> Unit,
+    screenTimeMinutes: Long?,
     onScreenTimeClick: () -> Unit,
     weatherData: StateFlow<WeatherData?>?,
     onWeatherClick: () -> Unit,
@@ -41,10 +40,9 @@ fun HomeInfoLine(
             .wrapContentWidth(horizontalAlignment),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (screenTime != null) {
+        if (screenTimeMinutes != null) {
             ScreenTimeView(
-                screenTime = screenTime,
-                refreshScreenTime = refreshScreenTime,
+                minutes = screenTimeMinutes,
                 onClick = onScreenTimeClick,
                 textColor = textColor,
                 textShadow = textShadow
@@ -52,7 +50,7 @@ fun HomeInfoLine(
         }
 
         if (weather != null) {
-            if (screenTime != null) {
+            if (screenTimeMinutes != null) {
                 // Matches the separator between the date and the battery level.
                 Text(
                     text = "  |  ",

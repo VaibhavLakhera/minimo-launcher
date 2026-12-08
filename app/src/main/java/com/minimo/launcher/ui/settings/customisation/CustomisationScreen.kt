@@ -755,11 +755,18 @@ fun CustomisationScreen(
                 if (state.showScreenTimeWidget) {
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    val screenTimeDetailsName = stringResource(R.string.screen_time_details_option)
                     AppSelectionItem(
                         title = stringResource(R.string.screen_time_app),
-                        selectedAppName = state.screenTimeAppName,
+                        selectedAppName = if (state.screenTimeOpensDetails) {
+                            screenTimeDetailsName
+                        } else {
+                            state.screenTimeAppName
+                        },
                         onDefaultClick = { viewModel.onScreenTimeAppChanged("") },
-                        onChooseClick = { showScreenTimeAppPicker = true }
+                        onChooseClick = { showScreenTimeAppPicker = true },
+                        extraOption = screenTimeDetailsName,
+                        onExtraOptionClick = viewModel::onScreenTimeDetailsSelected
                     )
                 }
             }
@@ -1010,7 +1017,10 @@ fun AppSelectionItem(
     selectedAppName: String,
     defaultText: String = stringResource(R.string.default_app),
     onDefaultClick: () -> Unit,
-    onChooseClick: () -> Unit
+    onChooseClick: () -> Unit,
+    // A third choice after Choose, such as Minimo's own screen.
+    extraOption: String? = null,
+    onExtraOptionClick: () -> Unit = {}
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -1059,6 +1069,15 @@ fun AppSelectionItem(
                             onChooseClick()
                         }
                     )
+                    if (extraOption != null) {
+                        DropdownMenuItem(
+                            text = { Text(extraOption) },
+                            onClick = {
+                                showMenu = false
+                                onExtraOptionClick()
+                            }
+                        )
+                    }
                 }
             }
         }

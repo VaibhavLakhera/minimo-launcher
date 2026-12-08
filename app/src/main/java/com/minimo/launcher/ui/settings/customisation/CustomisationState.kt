@@ -83,6 +83,8 @@ data class CustomisationState(
     val calendarAppName: String = "",
     val screenTimeAppPreference: String = "",
     val screenTimeAppName: String = "",
+    // Tapping the screen time on Home opens Minimo's screen time details.
+    val screenTimeOpensDetails: Boolean = false,
     val swipeLeftAppPreference: String = "",
     val swipeLeftAppName: String = "",
     val swipeRightAppPreference: String = "",

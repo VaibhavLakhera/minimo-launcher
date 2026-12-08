@@ -30,6 +30,7 @@ import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.HomeScreenState
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.theme.Dimens
+import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.openDefaultCalendarApp
 import com.minimo.launcher.utils.openDefaultClockApp
 import com.minimo.launcher.utils.openDigitalWellbeing
@@ -48,7 +49,8 @@ fun HomeBody(
     useDarkBottomSheetStatusBarIcons: Boolean,
     useDarkBottomSheetNavigationBarIcons: Boolean,
     onDeleteShortcutClick: (AppInfo) -> Unit,
-    onWeatherClick: () -> Unit
+    onWeatherClick: () -> Unit,
+    onScreenTimeDetailsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
@@ -105,7 +107,7 @@ fun HomeBody(
             .fillMaxSize()
             .consumeWindowInsets(paddingValues)
     ) {
-        val showScreenTime = state.showScreenTimeWidget && state.screenTime.isNotEmpty()
+        val showScreenTime = state.showScreenTimeWidget && state.screenTimeMinutes != null
         val showWeather = state.showWeatherWidget && hasWeatherData
         if (
             state.showHomeClock ||
@@ -158,11 +160,17 @@ fun HomeBody(
 
                     HomeInfoLine(
                         horizontalAlignment = state.homeClockAlignment,
-                        screenTime = state.screenTime.takeIf { showScreenTime },
-                        refreshScreenTime = viewModel::refreshScreenTime,
+                        screenTimeMinutes = state.screenTimeMinutes.takeIf { showScreenTime },
                         onScreenTimeClick = {
-                            launchPreferredApp(state.screenTimeAppPreference) {
-                                context.openDigitalWellbeing()
+                            if (state.screenTimeAppPreference ==
+                                Constants.SCREEN_TIME_DETAILS_TARGET
+                            ) {
+                                onScreenTimeDetailsClick()
+                            } else {
+                                // Without the chosen app or a Digital Wellbeing, Minimo's own.
+                                launchPreferredApp(state.screenTimeAppPreference) {
+                                    if (!context.openDigitalWellbeing()) onScreenTimeDetailsClick()
+                                }
                             }
                         },
                         weatherData = viewModel.weatherData.takeIf { showWeather },

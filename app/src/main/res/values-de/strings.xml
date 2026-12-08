@@ -295,4 +295,23 @@
         <item quantity="one">%1$d Stunde</item>
         <item quantity="other">%1$d Stunden</item>
     </plurals>
+    <string name="screen_time">Bildschirmzeit</string>
+    <string name="today">Heute</string>
+    <string name="yesterday">Gestern</string>
+    <string name="previous_day">Vorheriger Tag</string>
+    <string name="next_day">Nächster Tag</string>
+    <string name="other_apps">Andere Apps</string>
+    <string name="screen_time_no_data">Keine Bildschirmzeit an diesem Tag</string>
+    <plurals name="screen_time_unlocks">
+        <item quantity="one">%1$d Entsperrung</item>
+        <item quantity="other">%1$d Entsperrungen</item>
+    </plurals>
+    <plurals name="screen_time_app_opens">
+        <item quantity="one">%1$d App-Öffnung</item>
+        <item quantity="other">%1$d App-Öffnungen</item>
+    </plurals>
+    <plurals name="screen_time_opens_count">
+        <item quantity="one">%1$d Öffnung</item>
+        <item quantity="other">%1$d Öffnungen</item>
+    </plurals>
 </resources>

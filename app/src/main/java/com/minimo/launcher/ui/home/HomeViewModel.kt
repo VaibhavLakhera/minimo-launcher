@@ -42,6 +42,7 @@ import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.NotificationDotsNotifier
 import com.minimo.launcher.utils.PrivateSpaceManager
 import com.minimo.launcher.utils.ProfileType
+import com.minimo.launcher.utils.ScreenTime
 import com.minimo.launcher.utils.ScreenTimeHelper
 import com.minimo.launcher.utils.SearchMode
 import com.minimo.launcher.utils.ShortcutsUtils
@@ -53,6 +54,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -72,6 +75,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -115,7 +119,12 @@ class HomeViewModel @Inject constructor(
     private val _appLaunchEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val appLaunchEvent: SharedFlow<Unit> = _appLaunchEvent.asSharedFlow()
 
-    private var lastScreenTimeUpdateTime = 0L
+    // The screen time on Home, kept so a lower count for the same day never replaces it.
+    private var shownScreenTime: ScreenTime? = null
+
+    // When shownScreenTime was last counted, in SystemClock.elapsedRealtime().
+    private var screenTimeCountedAt = 0L
+    private var screenTimeJob: Job? = null
 
     // Set when the user asks to open the locked private space, so it opens once Android unlocks it.
     private var expandPrivateSpaceOnUnlock = false
@@ -126,6 +135,15 @@ class HomeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             snapshotFlow { searchState.text.toString().trim() }.collect(::onSearchTextChange)
+        }
+
+        // Counts made elsewhere, such as on the details screen, so the two agree.
+        viewModelScope.launch {
+            screenTimeHelper.todayCounts.collect { screenTime ->
+                if (_state.value.showScreenTimeWidget && screenTime.isToday()) {
+                    showScreenTime(screenTime)
+                }
+            }
         }
 
         viewModelScope.launch {
@@ -222,8 +240,10 @@ class HomeViewModel @Inject constructor(
                     }
 
                     // Outside the update below: its lambda may run more than once.
-                    val screenTimeTurnedOn =
-                        prefs.showScreenTimeWidget && !_state.value.showScreenTimeWidget
+                    if (!prefs.showScreenTimeWidget) {
+                        screenTimeJob?.cancel()
+                        shownScreenTime = null
+                    }
 
                     _state.update { state ->
                         val homeAppsArrangementHorizontal =
@@ -328,6 +348,9 @@ class HomeViewModel @Inject constructor(
                             enableWallpaper = prefs.enableWallpaper,
                             enableWallpaperOnDrawer = prefs.enableWallpaperOnDrawer,
                             showScreenTimeWidget = prefs.showScreenTimeWidget,
+                            // Turned back on, it shows nothing until counted again.
+                            screenTimeMinutes = state.screenTimeMinutes
+                                .takeIf { prefs.showScreenTimeWidget },
                             showWeatherWidget = prefs.showWeatherWidget,
                             lightTextOnWallpaper = prefs.lightTextOnWallpaper,
                             clockAppPreference = prefs.clockAppPreference,
@@ -346,8 +369,6 @@ class HomeViewModel @Inject constructor(
                             searchText = clearSearchText
                         )
                     }
-
-                    if (screenTimeTurnedOn) refreshScreenTime()
                 }
         }
     }
@@ -774,26 +795,70 @@ class HomeViewModel @Inject constructor(
         _state.value.searchResults(searchText).firstOrNull()?.let(::onAppLaunchRequest)
     }
 
+    /**
+     * Counts today's screen time, at most once a minute within a day. Run it each time Home is
+     * resumed, and when the day changes.
+     */
     fun refreshScreenTime() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && applicationContext.isAppUsagePermissionGranted()) {
-            // Only continue if 1 minute has been passed since last update
-            if (System.currentTimeMillis() - lastScreenTimeUpdateTime < 60_000) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            !applicationContext.isAppUsagePermissionGranted()
+        ) {
+            viewModelScope.launch { preferenceHelper.set(Prefs.showScreenTimeWidget, false) }
+            return
+        }
 
-            viewModelScope.launch(Dispatchers.IO) {
-                val totalMillis = screenTimeHelper.getTodayScreenTimeMillis()
+        // It is shown in whole minutes: counted less than a minute ago, it is a minute behind at
+        // most. Both triggers fire on the first resume of a day; the second one finds the first.
+        val shown = shownScreenTime
+        if (screenTimeJob?.isActive == true || shown != null && shown.isToday() &&
+            SystemClock.elapsedRealtime() - screenTimeCountedAt < SCREEN_TIME_MIN_INTERVAL_MILLIS
+        ) {
+            return
+        }
 
-                val hours = TimeUnit.MILLISECONDS.toHours(totalMillis)
-                val minutes = TimeUnit.MILLISECONDS.toMinutes(totalMillis) % 60
-                val formattedTime = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+        screenTimeJob = viewModelScope.launch {
+            val screenTime = withContext(Dispatchers.IO) { screenTimeHelper.today() }
+                ?: run {
+                    // Just after a restart, Android may not have taken the unlock in yet.
+                    delay(SCREEN_TIME_RETRY_DELAY)
+                    withContext(Dispatchers.IO) { screenTimeHelper.today() }
+                }
+            when {
+                screenTime != null -> showScreenTime(screenTime)
 
-                _state.update { it.copy(screenTime = formattedTime) }
-
-                lastScreenTimeUpdateTime = System.currentTimeMillis()
+                // Without data, what is shown stays, as no data is not the same as no use; but
+                // not another day's count.
+                shownScreenTime?.isToday() == false -> {
+                    shownScreenTime = null
+                    _state.update { it.copy(screenTimeMinutes = null) }
+                }
             }
+        }
+    }
+
+    private fun showScreenTime(screenTime: ScreenTime) {
+        val shown = shownScreenTime
+        // A day's screen time only grows, so a lower count for the same day means data went
+        // missing: keep what is shown rather than drop back, possibly to 0.
+        val kept = if (
+            shown != null && shown.dayStart == screenTime.dayStart &&
+            screenTime.millis < shown.millis
+        ) {
+            // A few milliseconds come and go as the last events arrive; only a real drop is news.
+            if (shown.millis - screenTime.millis >= TimeUnit.MINUTES.toMillis(1)) {
+                Timber.w(
+                    "Screen time since %s went down from %d to %d ms; keeping the higher",
+                    screenTime.dayStart, shown.millis, screenTime.millis
+                )
+            }
+            shown
         } else {
-            viewModelScope.launch {
-                preferenceHelper.set(Prefs.showScreenTimeWidget, false)
-            }
+            screenTime
+        }
+        shownScreenTime = kept
+        screenTimeCountedAt = SystemClock.elapsedRealtime()
+        _state.update {
+            it.copy(screenTimeMinutes = TimeUnit.MILLISECONDS.toMinutes(kept.millis))
         }
     }
 
@@ -801,6 +866,9 @@ class HomeViewModel @Inject constructor(
         _state.update { it.copy(whatsNewDescription = null) }
     }
 }
+
+private val SCREEN_TIME_RETRY_DELAY = 2.seconds
+private val SCREEN_TIME_MIN_INTERVAL_MILLIS = TimeUnit.MINUTES.toMillis(1)
 
 private fun HomeAppsAlignmentVertical.toArrangement(): Arrangement.Vertical = when (this) {
     HomeAppsAlignmentVertical.Top -> Arrangement.Top

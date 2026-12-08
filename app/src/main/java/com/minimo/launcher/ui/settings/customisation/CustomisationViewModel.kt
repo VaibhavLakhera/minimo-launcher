@@ -17,6 +17,7 @@ import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.ui.theme.AvailableFonts
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.AppIconAlignment
+import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import com.minimo.launcher.utils.HomeAppsAlignmentHorizontal
 import com.minimo.launcher.utils.HomeAppsAlignmentVertical
@@ -134,6 +135,8 @@ class CustomisationViewModel @Inject constructor(
                         calendarAppName = appNames[home.calendarAppPreference].orEmpty(),
                         screenTimeAppPreference = target(home.screenTimeAppPreference),
                         screenTimeAppName = appNames[home.screenTimeAppPreference].orEmpty(),
+                        screenTimeOpensDetails =
+                            home.screenTimeAppPreference == Constants.SCREEN_TIME_DETAILS_TARGET,
                         swipeLeftAppPreference = target(home.swipeLeftAppPreference),
                         swipeLeftAppName = appNames[home.swipeLeftAppPreference].orEmpty(),
                         swipeRightAppPreference = target(home.swipeRightAppPreference),
@@ -162,7 +165,9 @@ class CustomisationViewModel @Inject constructor(
             home.screenTimeAppPreference,
             home.swipeLeftAppPreference,
             home.swipeRightAppPreference
-        ).filterTo(mutableSetOf()) { it.isNotBlank() }
+        ).filterTo(mutableSetOf()) {
+            it.isNotBlank() && it != Constants.SCREEN_TIME_DETAILS_TARGET
+        }
         if (targets != resolvedTargets) {
             val names = targets.associateWith { getAppNameFromPref(it) }
             resolvedTargets = targets
@@ -373,6 +378,8 @@ class CustomisationViewModel @Inject constructor(
     fun onBatteryAppChanged(appData: String) = save(Prefs.batteryApp, appData)
     fun onCalendarAppChanged(appData: String) = save(Prefs.calendarApp, appData)
     fun onScreenTimeAppChanged(appData: String) = save(Prefs.screenTimeApp, appData)
+    fun onScreenTimeDetailsSelected() =
+        save(Prefs.screenTimeApp, Constants.SCREEN_TIME_DETAILS_TARGET)
     fun onSwipeLeftAppChanged(appData: String) = save(Prefs.swipeLeftApp, appData)
     fun onSwipeRightAppChanged(appData: String) = save(Prefs.swipeRightApp, appData)
     fun onMinimoSettingsPositionChanged(position: MinimoSettingsPosition) =

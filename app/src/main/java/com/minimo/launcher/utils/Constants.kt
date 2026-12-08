@@ -31,6 +31,10 @@ object Constants {
 
     // A dummy package used to show "Minimo Settings" in the app drawer when "Hide App Drawer Search" toggle is on.
     const val MINIMO_SETTINGS_PACKAGE = "APP::com.minimo.launcher.settings"
+
+    // The screen time app setting's value for Minimo's own screen time details, kept apart from
+    // app targets: no app is resolved or cleared for it.
+    const val SCREEN_TIME_DETAILS_TARGET = "minimo:screen_time"
 }
 
 enum class HomeAppsAlignmentHorizontal {

@@ -297,4 +297,26 @@
         <item quantity="many">%1$d ore</item>
         <item quantity="other">%1$d ore</item>
     </plurals>
+    <string name="screen_time">Tempo di utilizzo</string>
+    <string name="today">Oggi</string>
+    <string name="yesterday">Ieri</string>
+    <string name="previous_day">Giorno precedente</string>
+    <string name="next_day">Giorno successivo</string>
+    <string name="other_apps">Altre app</string>
+    <string name="screen_time_no_data">Nessun tempo di utilizzo in questo giorno</string>
+    <plurals name="screen_time_unlocks">
+        <item quantity="one">%1$d sblocco</item>
+        <item quantity="many">%1$d sblocchi</item>
+        <item quantity="other">%1$d sblocchi</item>
+    </plurals>
+    <plurals name="screen_time_app_opens">
+        <item quantity="one">%1$d apertura di app</item>
+        <item quantity="many">%1$d aperture di app</item>
+        <item quantity="other">%1$d aperture di app</item>
+    </plurals>
+    <plurals name="screen_time_opens_count">
+        <item quantity="one">%1$d apertura</item>
+        <item quantity="many">%1$d aperture</item>
+        <item quantity="other">%1$d aperture</item>
+    </plurals>
 </resources>

@@ -77,7 +77,8 @@ data class HomeScreenState(
     val hideAppDrawerSearch: Boolean = false,
     val hideSettingsIcon: Boolean = false,
     val showScreenTimeWidget: Boolean = false,
-    val screenTime: String = "",
+    // Today's screen time; null until counted.
+    val screenTimeMinutes: Long? = null,
     val showWeatherWidget: Boolean = false,
     val enableWallpaper: Boolean = false,
     val enableWallpaperOnDrawer: Boolean = false,

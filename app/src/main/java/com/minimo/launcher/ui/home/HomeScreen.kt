@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.RenameDialog
+import com.minimo.launcher.ui.components.rememberCurrentDateTime
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.AppLaunchConfirmationDialog
 import com.minimo.launcher.ui.home.components.FolderDialogs
@@ -62,7 +63,8 @@ fun HomeScreen(
     navigationBarVisible: Boolean,
     onSettingsClick: () -> Unit,
     onSupporterClick: () -> Unit,
-    onWeatherSettingsClick: () -> Unit
+    onWeatherSettingsClick: () -> Unit,
+    onScreenTimeDetailsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -76,6 +78,20 @@ fun HomeScreen(
         if (state.showWeatherWidget) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 viewModel.refreshWeatherWhileShown()
+            }
+        }
+    }
+
+    // Screen time is counted each time Home is resumed, and again when the day changes while it
+    // stays shown, so it starts from 0 at midnight.
+    val today = rememberCurrentDateTime(
+        enabled = state.showScreenTimeWidget,
+        updateEveryMinute = false
+    )
+    LaunchedEffect(state.showScreenTimeWidget, lifecycleOwner, today) {
+        if (state.showScreenTimeWidget) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.refreshScreenTime()
             }
         }
     }
@@ -157,7 +173,8 @@ fun HomeScreen(
                     useDarkBottomSheetStatusBarIcons = useDarkBottomSheetStatusBarIcons,
                     useDarkBottomSheetNavigationBarIcons = useDarkIconsOnSurface,
                     onDeleteShortcutClick = { shortcutToDelete = it },
-                    onWeatherClick = { showWeatherSheet = true }
+                    onWeatherClick = { showWeatherSheet = true },
+                    onScreenTimeDetailsClick = onScreenTimeDetailsClick
                 )
             }
         }

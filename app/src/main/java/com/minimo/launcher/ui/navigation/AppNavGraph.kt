@@ -18,6 +18,7 @@ import com.minimo.launcher.ui.home.LauncherDrawerState
 import com.minimo.launcher.ui.home.LauncherScreen
 import com.minimo.launcher.ui.intro.IntroScreen
 import com.minimo.launcher.ui.launch.LaunchScreen
+import com.minimo.launcher.ui.screen_time.ScreenTimeScreen
 import com.minimo.launcher.ui.settings.SettingsScreen
 import com.minimo.launcher.ui.settings.SupporterScreen
 import com.minimo.launcher.ui.settings.about.AboutAppScreen
@@ -36,6 +37,7 @@ object Routes {
     const val SETTINGS_REORDER_APPS = "SETTINGS_REORDER_APPS"
     const val SUPPORTER = "SUPPORTER"
     const val ABOUT_APP = "ABOUT_APP"
+    const val SCREEN_TIME = "SCREEN_TIME"
 }
 
 @Composable
@@ -110,7 +112,18 @@ fun AppNavGraph(
                         launchSingleTop = true
                     }
                 },
-                onWeatherSettingsClick = openWeatherSettings
+                onWeatherSettingsClick = openWeatherSettings,
+                onScreenTimeDetailsClick = {
+                    navController.navigate(Routes.SCREEN_TIME) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+        composable(route = Routes.SCREEN_TIME) {
+            ScreenTimeScreen(
+                viewModel = hiltViewModel(it),
+                onBackClick = onBackPressed
             )
         }
         composable(route = Routes.SETTINGS) {

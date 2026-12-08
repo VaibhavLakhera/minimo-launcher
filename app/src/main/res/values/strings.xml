@@ -301,4 +301,24 @@
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
+    <string name="screen_time_details_option" translatable="false">Minimo</string>
+    <string name="screen_time">Screen Time</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="previous_day">Previous day</string>
+    <string name="next_day">Next day</string>
+    <string name="other_apps">Other apps</string>
+    <string name="screen_time_no_data">No screen time for this day</string>
+    <plurals name="screen_time_unlocks">
+        <item quantity="one">%1$d unlock</item>
+        <item quantity="other">%1$d unlocks</item>
+    </plurals>
+    <plurals name="screen_time_app_opens">
+        <item quantity="one">%1$d app open</item>
+        <item quantity="other">%1$d app opens</item>
+    </plurals>
+    <plurals name="screen_time_opens_count">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d opens</item>
+    </plurals>
 </resources>
