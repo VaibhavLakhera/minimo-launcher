@@ -1,0 +1,7 @@
+• Added a Weather widget for the home screen.
+• Added a screen time details view. To open it, set Screen Time App to Minimo.
+• The app drawer now has its own app size, spacing and icon size settings.
+• Smoother swiping between Home and the app drawer.
+• Minimo Settings Position now has a Hidden option, available when Hide App Drawer Search is on.
+• Removed the "Back Opens Drawer" option.
+• Added Afrikaans, Dutch and Arabic translations.

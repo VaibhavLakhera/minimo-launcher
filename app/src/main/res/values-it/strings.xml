@@ -205,7 +205,7 @@
 
     <!-- Current release notes. Update for each release, or leave blank to skip the dialog. -->
     <string name="whats_new_title">Novità</string>
-    <string name="whats_new_description">• Aggiunto il supporto per lo spazio privato.\n• Aggiunta l\'opzione Formato ora.\n• Aggiunto l\'allineamento verticale per le app nel drawer.\n• Le cartelle ora si chiudono quando avvii un\'app.\n• «Disinstalla» ora appare solo per le app che possono essere disinstallate.\n• Corretto l\'effetto al tocco nel tema scuro.\n• Aggiunta la traduzione in russo.\n• Unisciti alla community di Reddit su /r/MinimoLauncher</string>
+    <string name="whats_new_description">• Aggiunto il widget meteo per la schermata Home.\n• Aggiunta la vista dettagliata del tempo di utilizzo. Per aprirla, imposta «App tempo di utilizzo» su «Minimo».\n• Il drawer ora ha impostazioni proprie per dimensione app, spaziatura e dimensione icone.\n• Scorrimento più fluido tra la schermata Home e il drawer.\n• «Posizione Impostazioni Minimo» ora include l\'opzione «Nascosto», disponibile quando «Nascondi ricerca nel drawer» è attivo.\n• Rimossa l\'opzione «Indietro apre il drawer».\n• Aggiunte le traduzioni in afrikaans, olandese e arabo.\n• Unisciti alla community di Reddit su /r/MinimoLauncher</string>
     <string name="time_size">Dimensione ora</string>
     <string name="date_battery_size">Dimensione data e batteria</string>
     <string name="time_font">Carattere ora</string>

@@ -28,7 +28,7 @@ class ScreenTimeFormatTest {
 
     @Test
     fun otherLanguages_showBothNumbers() {
-        for (locale in listOf("de", "es", "it", "ru")) {
+        for (locale in listOf("af", "ar", "de", "es", "it", "nl", "ru")) {
             val text = formatScreenTime(format(locale), 125)
             // The units come from the device's ICU version, so log them rather than pin them.
             Log.i("ScreenTimeFormatTest", "$locale: $text")

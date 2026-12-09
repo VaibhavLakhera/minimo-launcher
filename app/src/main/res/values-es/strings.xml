@@ -205,7 +205,7 @@
 
     <!-- Current release notes. Update for each release, or leave blank to skip the dialog. -->
     <string name="whats_new_title">Novedades</string>
-    <string name="whats_new_description">• Se añadió compatibilidad con el espacio privado.\n• Se añadió la opción Formato de hora.\n• Se añadió la alineación vertical para las apps del cajón.\n• Las carpetas ahora se cierran al abrir una app.\n• «Desinstalar» ahora solo aparece en las apps que se pueden desinstalar.\n• Se corrigió el efecto táctil en el tema oscuro.\n• Se añadió la traducción al ruso.\n• Únete a la comunidad de Reddit en /r/MinimoLauncher</string>
+    <string name="whats_new_description">• Se añadió un widget del tiempo para la pantalla de inicio.\n• Se añadió una vista detallada del tiempo de uso. Para abrirla, establece «App de tiempo de uso» en «Minimo».\n• El cajón de apps ahora tiene sus propios ajustes de tamaño de apps, espaciado y tamaño de iconos.\n• Deslizamiento más fluido entre la pantalla de inicio y el cajón de apps.\n• «Posición de Ajustes de Minimo» ahora tiene la opción «Oculto», disponible cuando «Ocultar búsqueda del cajón de apps» está activado.\n• Se eliminó la opción «Atrás abre el cajón de apps».\n• Se añadieron las traducciones al afrikáans, neerlandés y árabe.\n• Únete a la comunidad de Reddit en /r/MinimoLauncher</string>
     <string name="time_size">Tamaño de hora</string>
     <string name="date_battery_size">Tamaño de fecha y batería</string>
     <string name="time_font">Fuente de hora</string>
