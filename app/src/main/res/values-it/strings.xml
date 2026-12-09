@@ -72,11 +72,13 @@
     <string name="dynamic_colours">Colori dinamici</string>
     <string name="adapt_theme_colours_based_on_system_settings">Adatta i colori del tema in base alle impostazioni di sistema</string>
     <string name="home_app_size">Dimensione app nella home:</string>
+    <string name="drawer_app_size">Dimensione app nel drawer:</string>
     <string name="app_icon_in_home">Icona app nella Home</string>
     <string name="app_icon_in_drawer">Icona app nel drawer</string>
     <string name="home_icon_alignment">Allineamento icone Home</string>
     <string name="drawer_icon_alignment">Allineamento icone drawer</string>
-    <string name="app_icon_size">Dimensione icona app:</string>
+    <string name="home_app_icon_size">Dimensione icone nella home:</string>
+    <string name="drawer_app_icon_size">Dimensione icone nel drawer:</string>
     <string name="sample_app">App di esempio</string>
     <string name="show_home_clock">Mostra orologio nella home</string>
     <string name="enable_device_admin_first">Abilita prima l\'amministratore del dispositivo!</string>
@@ -97,8 +99,6 @@
     <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Mostra le app nascoste nei risultati di ricerca del drawer</string>
     <string name="search_bar_at_bottom">Barra di ricerca in basso</string>
     <string name="change_the_position_of_the_app_drawer_search_bar_to_the_bottom">Sposta la barra di ricerca del drawer nella parte inferiore</string>
-    <string name="apply_to_all_apps">Applica a tutte le app</string>
-    <string name="apply_the_home_app_size_to_all_apps_in_the_app_drawer">Applica la dimensione delle app della home a tutte le app nel drawer</string>
     <string name="black_theme">Tema nero</string>
     <string name="set_wallpaper_to_theme_color">Imposta sfondo al colore del tema</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Applicato solo quando il tema dell\'app è in modalità scura</string>
@@ -113,6 +113,7 @@
     <string name="notification_dots">Pallini di notifica</string>
     <string name="display_a_notification_dot_on_the_home_screen_apps">Mostra un pallino di notifica sulle app nella schermata home</string>
     <string name="home_app_spacing">Spaziatura app nella home:</string>
+    <string name="drawer_app_spacing">Spaziatura app nel drawer:</string>
     <string name="update">Aggiorna</string>
     <string name="ignore_special_characters">Ignora caratteri speciali</string>
     <string name="enter_characters">Inserisci caratteri</string>
@@ -170,8 +171,6 @@
     <string name="fast_scroller">Scorrimento rapido</string>
     <string name="fast_scroller_alignment">Allineamento scorrimento rapido</string>
     <string name="fast_scroller_description">Mostra uno scorrimento rapido A-Z nel drawer</string>
-    <string name="back_opens_drawer">Indietro apre il drawer</string>
-    <string name="back_opens_drawer_description">Premi Indietro nella schermata Home per aprire il drawer</string>
     <string name="hide_settings_icon">Nascondi icona Impostazioni</string>
     <string name="hide_settings_icon_description">Nasconde l\'icona Impostazioni nel drawer. Tieni premuto uno spazio vuoto nella Home o nel drawer per aprire Impostazioni.</string>
     <string name="compact_app_touch_area">Area di tocco compatta</string>
@@ -206,7 +205,7 @@
 
     <!-- Current release notes. Update for each release, or leave blank to skip the dialog. -->
     <string name="whats_new_title">Novità</string>
-    <string name="whats_new_description">• Aggiunto il supporto per lo spazio privato.\n• Aggiunta l\'opzione Formato ora.\n• Aggiunto l\'allineamento verticale per le app nel drawer.\n• Le cartelle ora si chiudono quando avvii un\'app.\n• «Disinstalla» ora appare solo per le app che possono essere disinstallate.\n• Corretto l\'effetto al tocco nel tema scuro.\n• Aggiunta la traduzione in russo.\n• Unisciti alla community di Reddit su /r/MinimoLauncher</string>
+    <string name="whats_new_description">• Aggiunto il widget meteo per la schermata Home.\n• Aggiunta la vista dettagliata del tempo di utilizzo. Per aprirla, imposta «App tempo di utilizzo» su «Minimo».\n• Il drawer ora ha impostazioni proprie per dimensione app, spaziatura e dimensione icone.\n• Scorrimento più fluido tra la schermata Home e il drawer.\n• «Posizione Impostazioni Minimo» ora include l\'opzione «Nascosto», disponibile quando «Nascondi ricerca nel drawer» è attivo.\n• Rimossa l\'opzione «Indietro apre il drawer».\n• Aggiunte le traduzioni in afrikaans, olandese e arabo.\n• Unisciti alla community di Reddit su /r/MinimoLauncher</string>
     <string name="time_size">Dimensione ora</string>
     <string name="date_battery_size">Dimensione data e batteria</string>
     <string name="time_font">Carattere ora</string>
@@ -244,4 +243,80 @@
     <string name="private_space_locked">Bloccato</string>
     <string name="private_space_no_app_store">Nessuno store di app trovato.</string>
     <string name="app_launch_failed">Impossibile aprire questa app.</string>
+    <!-- Weather -->
+    <string name="show_weather">Mostra meteo</string>
+    <string name="show_weather_description">Mostra la temperatura attuale nella schermata Home</string>
+    <string name="weather_settings">Impostazioni meteo</string>
+    <string name="weather">Meteo</string>
+    <string name="latitude">Latitudine</string>
+    <string name="longitude">Longitudine</string>
+    <string name="latitude_error">Deve essere tra −90 e 90</string>
+    <string name="longitude_error">Deve essere tra −180 e 180</string>
+    <string name="coordinate_required">Obbligatorio</string>
+    <string name="use_current_location">Usa la posizione attuale</string>
+    <string name="location_unavailable">Impossibile ottenere la tua posizione</string>
+    <string name="location_off">La posizione è disattivata</string>
+    <string name="location_off_description">Attiva la posizione per usare la tua posizione attuale per il meteo.</string>
+    <string name="turn_on">Attiva</string>
+    <string name="update_location_on_refresh">Aggiorna posizione con il meteo</string>
+    <string name="update_location_on_refresh_description">Rileva la tua posizione attuale a ogni aggiornamento del meteo.</string>
+    <string name="temperature_unit">Unità di temperatura</string>
+    <string name="celsius">Celsius (°C)</string>
+    <string name="fahrenheit">Fahrenheit (°F)</string>
+    <string name="refresh_interval">Intervallo di aggiornamento</string>
+    <string name="location_access">Accesso alla posizione</string>
+    <string name="location_access_description">L’accesso alla posizione è disattivato per Minimo. Per usare la tua posizione attuale per il meteo, consentilo nelle impostazioni dell’app.</string>
+    <string name="weather_feels_like">Percepita</string>
+    <string name="weather_high_low">Max / Min</string>
+    <string name="weather_humidity">Umidità</string>
+    <string name="weather_wind">Vento</string>
+    <string name="weather_wind_kmh">%1$d km/h</string>
+    <string name="weather_wind_mph">%1$d mph</string>
+    <string name="weather_updated">Aggiornato %1$s</string>
+    <string name="weather_updated_just_now">Aggiornato ora</string>
+    <string name="weather_refresh_failed">Aggiornamento non riuscito · %1$s</string>
+    <string name="refresh">Aggiorna</string>
+    <string name="refreshing">Aggiornamento…</string>
+    <string name="weather_attribution">Dati meteo di Open-Meteo.com</string>
+    <string name="weather_clear">Sereno</string>
+    <string name="weather_mainly_clear">Prevalentemente sereno</string>
+    <string name="weather_partly_cloudy">Parzialmente nuvoloso</string>
+    <string name="weather_cloudy">Nuvoloso</string>
+    <string name="weather_fog">Nebbia</string>
+    <string name="weather_drizzle">Pioggerella</string>
+    <string name="weather_rain">Pioggia</string>
+    <string name="weather_snow">Neve</string>
+    <string name="weather_thunderstorm">Temporale</string>
+    <plurals name="weather_interval_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="many">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="weather_interval_hours">
+        <item quantity="one">%1$d ora</item>
+        <item quantity="many">%1$d ore</item>
+        <item quantity="other">%1$d ore</item>
+    </plurals>
+    <string name="screen_time">Tempo di utilizzo</string>
+    <string name="today">Oggi</string>
+    <string name="yesterday">Ieri</string>
+    <string name="previous_day">Giorno precedente</string>
+    <string name="next_day">Giorno successivo</string>
+    <string name="other_apps">Altre app</string>
+    <string name="screen_time_no_data">Nessun tempo di utilizzo in questo giorno</string>
+    <plurals name="screen_time_unlocks">
+        <item quantity="one">%1$d sblocco</item>
+        <item quantity="many">%1$d sblocchi</item>
+        <item quantity="other">%1$d sblocchi</item>
+    </plurals>
+    <plurals name="screen_time_app_opens">
+        <item quantity="one">%1$d apertura di app</item>
+        <item quantity="many">%1$d aperture di app</item>
+        <item quantity="other">%1$d aperture di app</item>
+    </plurals>
+    <plurals name="screen_time_opens_count">
+        <item quantity="one">%1$d apertura</item>
+        <item quantity="many">%1$d aperture</item>
+        <item quantity="other">%1$d aperture</item>
+    </plurals>
 </resources>

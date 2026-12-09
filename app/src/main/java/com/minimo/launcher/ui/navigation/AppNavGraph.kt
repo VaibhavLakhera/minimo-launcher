@@ -1,73 +1,73 @@
 package com.minimo.launcher.ui.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.minimo.launcher.ui.favourite_apps.FavouriteAppsScreen
 import com.minimo.launcher.ui.favourite_apps.reorder_apps.ReorderAppsScreen
 import com.minimo.launcher.ui.hidden_apps.HiddenAppsScreen
-import com.minimo.launcher.ui.home.AppDrawerScreen
-import com.minimo.launcher.ui.home.HomeScreen
 import com.minimo.launcher.ui.home.HomeViewModel
+import com.minimo.launcher.ui.home.LauncherDrawerState
+import com.minimo.launcher.ui.home.LauncherScreen
 import com.minimo.launcher.ui.intro.IntroScreen
 import com.minimo.launcher.ui.launch.LaunchScreen
+import com.minimo.launcher.ui.screen_time.ScreenTimeScreen
 import com.minimo.launcher.ui.settings.SettingsScreen
 import com.minimo.launcher.ui.settings.SupporterScreen
 import com.minimo.launcher.ui.settings.about.AboutAppScreen
 import com.minimo.launcher.ui.settings.customisation.CustomisationScreen
-
-private const val DRAWER_TRANSITION_DURATION_MILLIS = 300
-private const val OUTGOING_SCREEN_FADE_DURATION_MILLIS = 50
-private const val INCOMING_SCREEN_FADE_DELAY_MILLIS = 50
+import com.minimo.launcher.ui.settings.weather.WeatherSettingsScreen
 
 object Routes {
     const val LAUNCH = "LAUNCH"
     const val INTRO = "INTRO"
     const val HOME = "HOME"
-    const val APP_DRAWER = "APP_DRAWER"
     const val SETTINGS = "SETTINGS"
     const val SETTINGS_CUSTOMISATION = "SETTINGS_CUSTOMISATION"
+    const val SETTINGS_WEATHER = "SETTINGS_WEATHER"
     const val HIDDEN_APPS = "HIDDEN_APPS"
     const val FAVOURITE_APPS = "FAVOURITE_APPS"
     const val SETTINGS_REORDER_APPS = "SETTINGS_REORDER_APPS"
     const val SUPPORTER = "SUPPORTER"
     const val ABOUT_APP = "ABOUT_APP"
+    const val SCREEN_TIME = "SCREEN_TIME"
 }
 
 @Composable
 fun AppNavGraph(
     navController: NavHostController,
     homeViewModel: HomeViewModel,
+    drawerState: LauncherDrawerState,
     enableWallpaper: Boolean,
+    homeBackground: Color,
+    drawerBackground: Color,
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
     onBackPressed: () -> Unit
 ) {
+    // Opened from Home's weather sheet and from Customisation.
+    val openWeatherSettings = {
+        navController.navigate(Routes.SETTINGS_WEATHER) {
+            launchSingleTop = true
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = Routes.LAUNCH,
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
-        popEnterTransition = { launcherPopEnterTransition() },
-        popExitTransition = { launcherPopExitTransition() },
-        // Navigation 2.10 defaults predictive Back to scaleOut; match toolbar Back instead.
-        predictivePopEnterTransition = { launcherPopEnterTransition() },
-        predictivePopExitTransition = { launcherPopExitTransition() }
+        // Pop transitions default to the ones above, but Navigation 2.10 defaults predictive
+        // Back to scaleOut; match toolbar Back instead.
+        predictivePopEnterTransition = { EnterTransition.None },
+        predictivePopExitTransition = { ExitTransition.None }
     ) {
         composable(route = Routes.LAUNCH) {
             LaunchScreen(
@@ -93,36 +93,15 @@ fun AppNavGraph(
                 }
             )
         }
-        composable(
-            route = Routes.HOME,
-            exitTransition = {
-                if (targetState.destination.route == Routes.APP_DRAWER) {
-                    fadeOut(
-                        animationSpec = tween(
-                            durationMillis = OUTGOING_SCREEN_FADE_DURATION_MILLIS
-                        )
-                    ) +
-                            slideOutVertically(
-                                animationSpec = tween(
-                                    durationMillis = DRAWER_TRANSITION_DURATION_MILLIS
-                                ),
-                                targetOffsetY = { -it / 8 }
-                            )
-                } else {
-                    ExitTransition.None
-                }
-            }
-        ) {
-            HomeScreen(
+        composable(route = Routes.HOME) {
+            LauncherScreen(
+                drawerState = drawerState,
                 viewModel = homeViewModel,
                 enableWallpaper = enableWallpaper,
                 statusBarVisible = statusBarVisible,
                 navigationBarVisible = navigationBarVisible,
-                onOpenAppDrawer = {
-                    navController.navigate(Routes.APP_DRAWER) {
-                        launchSingleTop = true
-                    }
-                },
+                homeBackground = homeBackground,
+                drawerBackground = drawerBackground,
                 onSettingsClick = {
                     navController.navigate(Routes.SETTINGS) {
                         launchSingleTop = true
@@ -132,42 +111,19 @@ fun AppNavGraph(
                     navController.navigate(Routes.SUPPORTER) {
                         launchSingleTop = true
                     }
+                },
+                onWeatherSettingsClick = openWeatherSettings,
+                onScreenTimeDetailsClick = {
+                    navController.navigate(Routes.SCREEN_TIME) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
-        composable(
-            route = Routes.APP_DRAWER,
-            enterTransition = {
-                fadeIn(
-                    animationSpec = keyframes {
-                        durationMillis = DRAWER_TRANSITION_DURATION_MILLIS
-                        // Keep Drawer invisible until Home is fully faded out.
-                        0f at INCOMING_SCREEN_FADE_DELAY_MILLIS using FastOutSlowInEasing
-                    }
-                ) +
-                        slideInVertically(
-                            animationSpec = tween(
-                                durationMillis = DRAWER_TRANSITION_DURATION_MILLIS
-                            ),
-                            initialOffsetY = { it / 8 }
-                        )
-            },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { launcherPopExitTransition() }
-        ) {
-            AppDrawerScreen(
-                viewModel = homeViewModel,
-                statusBarVisible = statusBarVisible,
-                navigationBarVisible = navigationBarVisible,
-                onCloseAppDrawer = {
-                    if (navController.currentDestination?.route == Routes.APP_DRAWER) {
-                        navController.popBackStack(Routes.HOME, inclusive = false)
-                    }
-                },
-                onSettingsClick = {
-                    navController.navigate(Routes.SETTINGS)
-                }
+        composable(route = Routes.SCREEN_TIME) {
+            ScreenTimeScreen(
+                viewModel = hiltViewModel(it),
+                onBackClick = onBackPressed
             )
         }
         composable(route = Routes.SETTINGS) {
@@ -185,15 +141,10 @@ fun AppNavGraph(
                 onPrivateSpaceClick = {
                     homeViewModel.openPrivateSpace()
                     // Return to the drawer Settings was opened from, as Back would, so it does not
-                    // play its opening animation again. From Home there is no drawer to return to.
-                    val returnedToDrawer =
-                        navController.popBackStack(Routes.APP_DRAWER, inclusive = false)
-                    if (!returnedToDrawer) {
-                        navController.navigate(Routes.APP_DRAWER) {
-                            popUpTo(Routes.HOME)
-                            launchSingleTop = true
-                        }
-                    }
+                    // play its opening animation again. From Home, open the drawer.
+                    val openedFromDrawer = drawerState.isOpen
+                    navController.popBackStack(Routes.HOME, inclusive = false)
+                    if (openedFromDrawer) drawerState.snapOpen() else drawerState.open()
                 },
                 onCustomisationClick = {
                     navController.navigate(Routes.SETTINGS_CUSTOMISATION)
@@ -229,6 +180,13 @@ fun AppNavGraph(
         composable(route = Routes.SETTINGS_CUSTOMISATION) {
             CustomisationScreen(
                 viewModel = hiltViewModel(it),
+                onBackClick = onBackPressed,
+                onWeatherSettingsClick = openWeatherSettings
+            )
+        }
+        composable(route = Routes.SETTINGS_WEATHER) {
+            WeatherSettingsScreen(
+                viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed
             )
         }
@@ -248,32 +206,4 @@ fun AppNavGraph(
             )
         }
     }
-}
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.launcherPopEnterTransition(): EnterTransition {
-    if (initialState.destination.route != Routes.APP_DRAWER ||
-        targetState.destination.route != Routes.HOME
-    ) return EnterTransition.None
-
-    return fadeIn(
-        animationSpec = keyframes {
-            durationMillis = DRAWER_TRANSITION_DURATION_MILLIS
-            // Keep Home invisible until Drawer is fully faded out.
-            0f at INCOMING_SCREEN_FADE_DELAY_MILLIS using FastOutSlowInEasing
-        }
-    ) + slideInVertically(
-        animationSpec = tween(durationMillis = DRAWER_TRANSITION_DURATION_MILLIS),
-        initialOffsetY = { -it / 8 }
-    )
-}
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.launcherPopExitTransition(): ExitTransition {
-    if (initialState.destination.route != Routes.APP_DRAWER) return ExitTransition.None
-
-    return fadeOut(
-        animationSpec = tween(durationMillis = OUTGOING_SCREEN_FADE_DURATION_MILLIS)
-    ) + slideOutVertically(
-        animationSpec = tween(durationMillis = DRAWER_TRANSITION_DURATION_MILLIS),
-        targetOffsetY = { it / 8 }
-    )
 }

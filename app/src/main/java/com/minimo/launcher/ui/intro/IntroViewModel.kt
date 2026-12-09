@@ -12,10 +12,12 @@ import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.utils.AppUtils
 import com.minimo.launcher.utils.Constants.INTRO_MINIMUM_FAVOURITE_COUNT
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -65,7 +67,9 @@ class IntroViewModel @Inject constructor(
         viewModelScope.launch {
             appInfoDao.getAllNonHiddenAppsFlow()
                 .collect { appInfoList ->
-                    val allApps = appUtils.mapToMainAppInfo(appInfoList)
+                    val allApps = withContext(Dispatchers.Default) {
+                        appUtils.mapToMainAppInfo(appInfoList)
+                    }
                     val minimumFavouriteAdded =
                         allApps.count { it.isFavourite } >= INTRO_MINIMUM_FAVOURITE_COUNT
 

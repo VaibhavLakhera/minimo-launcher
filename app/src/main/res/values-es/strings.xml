@@ -70,11 +70,13 @@
     <string name="dynamic_colours">Colores dinámicos</string>
     <string name="adapt_theme_colours_based_on_system_settings">Adaptar los colores del tema según los ajustes del sistema</string>
     <string name="home_app_size">Tamaño de apps en inicio:</string>
+    <string name="drawer_app_size">Tamaño de apps en el cajón:</string>
     <string name="app_icon_in_home">Icono de app en Inicio</string>
     <string name="app_icon_in_drawer">Icono de app en el cajón</string>
     <string name="home_icon_alignment">Alineación de iconos en Inicio</string>
     <string name="drawer_icon_alignment">Alineación de iconos en el cajón</string>
-    <string name="app_icon_size">Tamaño del icono de la app:</string>
+    <string name="home_app_icon_size">Tamaño de iconos en inicio:</string>
+    <string name="drawer_app_icon_size">Tamaño de iconos en el cajón:</string>
     <string name="sample_app">App de ejemplo</string>
     <string name="show_home_clock">Mostrar reloj en inicio</string>
     <string name="enable_device_admin_first">¡Activa primero el administrador del dispositivo!</string>
@@ -95,8 +97,6 @@
     <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Mostrar apps ocultas en los resultados de búsqueda del cajón de apps</string>
     <string name="search_bar_at_bottom">Barra de búsqueda abajo</string>
     <string name="change_the_position_of_the_app_drawer_search_bar_to_the_bottom">Mover la barra de búsqueda del cajón de apps a la parte inferior</string>
-    <string name="apply_to_all_apps">Aplicar a todas las apps</string>
-    <string name="apply_the_home_app_size_to_all_apps_in_the_app_drawer">Aplicar el tamaño de apps en inicio a todas las apps del cajón</string>
     <string name="black_theme">Tema negro</string>
     <string name="set_wallpaper_to_theme_color">Establecer fondo con el color del tema</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Se aplica solo cuando el tema de la app está en modo oscuro</string>
@@ -111,6 +111,7 @@
     <string name="notification_dots">Puntos de notificación</string>
     <string name="display_a_notification_dot_on_the_home_screen_apps">Mostrar un punto de notificación en las apps de la pantalla de inicio</string>
     <string name="home_app_spacing">Espaciado de apps en inicio:</string>
+    <string name="drawer_app_spacing">Espaciado de apps en el cajón:</string>
     <string name="update">Actualizar</string>
     <string name="ignore_special_characters">Ignorar caracteres especiales</string>
     <string name="enter_characters">Introduce caracteres</string>
@@ -168,8 +169,6 @@
     <string name="fast_scroller">Desplazamiento rápido</string>
     <string name="fast_scroller_alignment">Alineación del desplazamiento rápido</string>
     <string name="fast_scroller_description">Mostrar una barra de desplazamiento rápido A-Z en el cajón de apps</string>
-    <string name="back_opens_drawer">Atrás abre el cajón de apps</string>
-    <string name="back_opens_drawer_description">Pulsa Atrás en la pantalla de inicio para abrir el cajón de apps</string>
     <string name="hide_settings_icon">Ocultar icono de Ajustes</string>
     <string name="hide_settings_icon_description">Oculta el icono de Ajustes del cajón de apps. Mantén pulsado un espacio vacío en Inicio o en el cajón para abrir Ajustes.</string>
     <string name="compact_app_touch_area">Área táctil compacta</string>
@@ -206,7 +205,7 @@
 
     <!-- Current release notes. Update for each release, or leave blank to skip the dialog. -->
     <string name="whats_new_title">Novedades</string>
-    <string name="whats_new_description">• Se añadió compatibilidad con el espacio privado.\n• Se añadió la opción Formato de hora.\n• Se añadió la alineación vertical para las apps del cajón.\n• Las carpetas ahora se cierran al abrir una app.\n• «Desinstalar» ahora solo aparece en las apps que se pueden desinstalar.\n• Se corrigió el efecto táctil en el tema oscuro.\n• Se añadió la traducción al ruso.\n• Únete a la comunidad de Reddit en /r/MinimoLauncher</string>
+    <string name="whats_new_description">• Se añadió un widget del tiempo para la pantalla de inicio.\n• Se añadió una vista detallada del tiempo de uso. Para abrirla, establece «App de tiempo de uso» en «Minimo».\n• El cajón de apps ahora tiene sus propios ajustes de tamaño de apps, espaciado y tamaño de iconos.\n• Deslizamiento más fluido entre la pantalla de inicio y el cajón de apps.\n• «Posición de Ajustes de Minimo» ahora tiene la opción «Oculto», disponible cuando «Ocultar búsqueda del cajón de apps» está activado.\n• Se eliminó la opción «Atrás abre el cajón de apps».\n• Se añadieron las traducciones al afrikáans, neerlandés y árabe.\n• Únete a la comunidad de Reddit en /r/MinimoLauncher</string>
     <string name="time_size">Tamaño de hora</string>
     <string name="date_battery_size">Tamaño de fecha y batería</string>
     <string name="time_font">Fuente de hora</string>
@@ -244,4 +243,80 @@
     <string name="private_space_locked">Bloqueado</string>
     <string name="private_space_no_app_store">No se ha encontrado ninguna tienda de aplicaciones.</string>
     <string name="app_launch_failed">No se ha podido abrir esta aplicación.</string>
+    <!-- Weather -->
+    <string name="show_weather">Mostrar el tiempo</string>
+    <string name="show_weather_description">Muestra la temperatura actual en la pantalla de inicio</string>
+    <string name="weather_settings">Ajustes del tiempo</string>
+    <string name="weather">Tiempo</string>
+    <string name="latitude">Latitud</string>
+    <string name="longitude">Longitud</string>
+    <string name="latitude_error">Debe estar entre −90 y 90</string>
+    <string name="longitude_error">Debe estar entre −180 y 180</string>
+    <string name="coordinate_required">Obligatorio</string>
+    <string name="use_current_location">Usar la ubicación actual</string>
+    <string name="location_unavailable">No se ha podido obtener tu ubicación</string>
+    <string name="location_off">La ubicación está desactivada</string>
+    <string name="location_off_description">Activa la ubicación para usar tu ubicación actual para el tiempo.</string>
+    <string name="turn_on">Activar</string>
+    <string name="update_location_on_refresh">Actualizar ubicación al actualizar</string>
+    <string name="update_location_on_refresh_description">Obtiene tu ubicación actual cada vez que se actualiza el tiempo.</string>
+    <string name="temperature_unit">Unidad de temperatura</string>
+    <string name="celsius">Celsius (°C)</string>
+    <string name="fahrenheit">Fahrenheit (°F)</string>
+    <string name="refresh_interval">Intervalo de actualización</string>
+    <string name="location_access">Acceso a la ubicación</string>
+    <string name="location_access_description">El acceso a la ubicación está desactivado para Minimo. Para usar tu ubicación actual para el tiempo, permítelo en los ajustes de la aplicación.</string>
+    <string name="weather_feels_like">Sensación</string>
+    <string name="weather_high_low">Máx. / Mín.</string>
+    <string name="weather_humidity">Humedad</string>
+    <string name="weather_wind">Viento</string>
+    <string name="weather_wind_kmh">%1$d km/h</string>
+    <string name="weather_wind_mph">%1$d mph</string>
+    <string name="weather_updated">Actualizado %1$s</string>
+    <string name="weather_updated_just_now">Actualizado ahora mismo</string>
+    <string name="weather_refresh_failed">No se ha podido actualizar · %1$s</string>
+    <string name="refresh">Actualizar</string>
+    <string name="refreshing">Actualizando…</string>
+    <string name="weather_attribution">Datos meteorológicos de Open-Meteo.com</string>
+    <string name="weather_clear">Despejado</string>
+    <string name="weather_mainly_clear">Mayormente despejado</string>
+    <string name="weather_partly_cloudy">Parcialmente nublado</string>
+    <string name="weather_cloudy">Nublado</string>
+    <string name="weather_fog">Niebla</string>
+    <string name="weather_drizzle">Llovizna</string>
+    <string name="weather_rain">Lluvia</string>
+    <string name="weather_snow">Nieve</string>
+    <string name="weather_thunderstorm">Tormenta</string>
+    <plurals name="weather_interval_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="many">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="weather_interval_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <string name="screen_time">Tiempo de uso</string>
+    <string name="today">Hoy</string>
+    <string name="yesterday">Ayer</string>
+    <string name="previous_day">Día anterior</string>
+    <string name="next_day">Día siguiente</string>
+    <string name="other_apps">Otras apps</string>
+    <string name="screen_time_no_data">Sin tiempo de uso este día</string>
+    <plurals name="screen_time_unlocks">
+        <item quantity="one">%1$d desbloqueo</item>
+        <item quantity="many">%1$d desbloqueos</item>
+        <item quantity="other">%1$d desbloqueos</item>
+    </plurals>
+    <plurals name="screen_time_app_opens">
+        <item quantity="one">%1$d apertura de apps</item>
+        <item quantity="many">%1$d aperturas de apps</item>
+        <item quantity="other">%1$d aperturas de apps</item>
+    </plurals>
+    <plurals name="screen_time_opens_count">
+        <item quantity="one">%1$d apertura</item>
+        <item quantity="many">%1$d aperturas</item>
+        <item quantity="other">%1$d aperturas</item>
+    </plurals>
 </resources>

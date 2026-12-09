@@ -1,5 +1,6 @@
 package com.minimo.launcher.ui.home.components
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,17 +13,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.entities.AppInfo
-import com.minimo.launcher.ui.home.HomeScreenState
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.home.LauncherRow
 import com.minimo.launcher.ui.home.PRIVATE_SPACE_ROW_ID
@@ -36,33 +31,35 @@ import com.minimo.launcher.utils.uninstallApp
 fun LauncherListItem(
     modifier: Modifier,
     row: LauncherRow,
-    state: HomeScreenState,
+    style: LauncherItemStyle,
     viewModel: HomeViewModel,
+    // Resolved once by the list, so rows do not each look it up.
+    context: Context,
     home: Boolean,
     iconCacheRevision: Int,
-    textColor: Color,
-    textShadow: Shadow?,
-    statusBarVisible: Boolean,
-    navigationBarVisible: Boolean,
-    useDarkStatusBarIcons: Boolean,
-    useDarkNavigationBarIcons: Boolean,
     onBeforeInteraction: () -> Unit = {},
     onDeleteShortcut: (AppInfo) -> Unit
 ) {
-    val textSize = if (home || state.applyHomeAppSizeToAllApps) state.homeTextSize.sp else 20.sp
-    val showIcon = if (home) state.showAppIconInHome else state.showAppIconInDrawer
-    val iconAlignment = if (home) state.homeAppIconAlignment else state.drawerAppIconAlignment
-    val arrangement =
-        if (home) state.appsArrangementHorizontal else state.drawerAppsArrangementHorizontal
-    val iconScale = state.appIconSizePercent / 100f
+    val textSize = style.textSize
+    val verticalPadding = style.verticalPadding
+    val showIcon = style.showIcon
+    val iconAlignment = style.iconAlignment
+    val arrangement = style.arrangement
+    val iconScale = style.iconScale
+    val textColor = style.textColor
+    val textShadow = style.textShadow
+    val statusBarVisible = style.statusBarVisible
+    val navigationBarVisible = style.navigationBarVisible
+    val useDarkStatusBarIcons = style.useDarkStatusBarIcons
+    val useDarkNavigationBarIcons = style.useDarkNavigationBarIcons
     when (row) {
         is LauncherRow.Folder -> FolderNameItem(
             modifier = modifier,
             info = row.info,
             appsArrangement = arrangement,
             textSize = textSize,
-            verticalPadding = state.homeAppVerticalPadding.dp,
-            compactTouchArea = state.compactAppTouchArea,
+            verticalPadding = verticalPadding,
+            compactTouchArea = style.compactTouchArea,
             showIcon = showIcon,
             iconAlignment = iconAlignment,
             iconSizeScale = iconScale,
@@ -80,14 +77,14 @@ fun LauncherListItem(
         )
 
         is LauncherRow.PrivateSpace -> {
-            val activity = LocalContext.current.findActivity()
+            val activity = context.findActivity()
             PrivateSpaceItem(
                 modifier = modifier,
                 section = row.section,
                 appsArrangement = arrangement,
                 textSize = textSize,
-                verticalPadding = state.homeAppVerticalPadding.dp,
-                compactTouchArea = state.compactAppTouchArea,
+                verticalPadding = verticalPadding,
+                compactTouchArea = style.compactTouchArea,
                 showIcon = showIcon,
                 iconAlignment = iconAlignment,
                 iconSizeScale = iconScale,
@@ -112,7 +109,7 @@ fun LauncherListItem(
                 .fillMaxWidth()
                 .padding(
                     horizontal = Dimens.APP_HORIZONTAL_SPACING + 16.dp,
-                    vertical = state.homeAppVerticalPadding.dp
+                    vertical = verticalPadding
                 ),
             color = textColor,
             fontSize = textSize,
@@ -125,20 +122,18 @@ fun LauncherListItem(
         )
 
         is LauncherRow.App -> {
-            val context = LocalContext.current
             val app = row.app
-            val iconSizePx =
-                with(LocalDensity.current) { appIconSizeFor(textSize, iconScale).roundToPx() }
+            val iconSizePx = style.iconSizePx
             // Start from the cache so a row scrolling into view shows its icon in the first frame,
             // not an empty placeholder.
             var icon by remember {
                 mutableStateOf(
-                    if (showIcon) viewModel.cachedAppIcon(app, state.iconPack, iconSizePx) else null
+                    if (showIcon) viewModel.cachedAppIcon(app, style.iconPack, iconSizePx) else null
                 )
             }
-            LaunchedEffect(showIcon, app.id, state.iconPack, iconSizePx, iconCacheRevision) {
+            LaunchedEffect(showIcon, app.id, style.iconPack, iconSizePx, iconCacheRevision) {
                 icon =
-                    if (showIcon) viewModel.loadAppIcon(app, state.iconPack, iconSizePx) else null
+                    if (showIcon) viewModel.loadAppIcon(app, style.iconPack, iconSizePx) else null
             }
             AppNameItem(
                 modifier = modifier.padding(horizontal = if (row.parentFolderId != null) 16.dp else 0.dp),
@@ -157,12 +152,12 @@ fun LauncherListItem(
                 appsArrangement = arrangement,
                 textSize = textSize,
                 showNotificationDot = app.showNotificationDot,
-                compactTouchArea = state.compactAppTouchArea,
+                compactTouchArea = style.compactTouchArea,
                 showAppIcon = showIcon,
                 appIcon = icon,
                 appIconSizeScale = iconScale,
                 appIconAlignment = iconAlignment,
-                verticalPadding = state.homeAppVerticalPadding.dp,
+                verticalPadding = verticalPadding,
                 textColor = textColor,
                 shadow = textShadow,
                 bottomSheetStatusBarVisible = statusBarVisible,

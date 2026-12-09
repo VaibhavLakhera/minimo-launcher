@@ -1,6 +1,7 @@
 package com.minimo.launcher.utils
 
 import com.minimo.launcher.data.PreferenceHelper
+import com.minimo.launcher.data.Prefs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -15,7 +16,7 @@ class NotificationDotsNotifier @Inject constructor(
     private val _notificationDots = MutableStateFlow<List<NotificationDot>>(emptyList())
     val notificationDots: Flow<List<NotificationDot>> = combine(
         _notificationDots,
-        preferenceHelper.getNotificationDot().distinctUntilChanged()
+        preferenceHelper.observe(Prefs.notificationDot)
     ) { notificationDots, enable ->
         if (enable) notificationDots else emptyList()
     }.distinctUntilChanged()

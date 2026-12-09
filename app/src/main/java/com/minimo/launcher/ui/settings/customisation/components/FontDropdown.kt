@@ -30,7 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -111,7 +111,7 @@ fun FontDropdown(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
-                    modifier = Modifier.rotate(rotationAngle),
+                    modifier = Modifier.graphicsLayer { rotationZ = rotationAngle },
                     painter = painterResource(R.drawable.ic_keyboard_arrow_down),
                     contentDescription = "Dropdown arrow"
                 )

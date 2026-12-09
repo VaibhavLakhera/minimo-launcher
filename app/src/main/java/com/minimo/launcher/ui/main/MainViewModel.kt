@@ -11,7 +11,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -28,7 +27,6 @@ class MainViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             preferenceHelper.getMainPreferencesFlow()
-                .distinctUntilChanged()
                 .collect { prefs ->
                     // Load a custom font before publishing it so the first frame already uses it.
                     CustomFonts.activate(context, FontUse.App, prefs.fontPreference)
@@ -54,9 +52,9 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun onHomeButtonPressed() {
+    fun onHomeButtonPressed(fromAnotherApp: Boolean) {
         viewModelScope.launch {
-            homePressedNotifier.notifyHomePressed()
+            homePressedNotifier.notifyHomePressed(fromAnotherApp)
         }
     }
 

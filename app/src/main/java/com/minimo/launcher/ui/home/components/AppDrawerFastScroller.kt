@@ -38,7 +38,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -159,7 +159,8 @@ fun AppDrawerFastScroller(
                 .wrapContentHeight()
                 .width(width)
                 .padding(vertical = verticalPadding)
-                .onGloballyPositioned { layoutCoordinates ->
+                // Relative to the parent only, so the drawer's slide does not call it every frame.
+                .onPlaced { layoutCoordinates ->
                     lettersColumnTop = layoutCoordinates.positionInParent().y
                     lettersColumnHeight = layoutCoordinates.size.height
                 },
@@ -220,11 +221,12 @@ fun AppDrawerFastScroller(
                             shadow = textShadow
                         ),
                         color = textColor,
-                        modifier = Modifier.graphicsLayer(
-                            scaleX = scale,
-                            scaleY = scale,
-                            alpha = alpha
-                        )
+                        // Read in the draw phase, so animation frames skip composition.
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            this.alpha = alpha
+                        }
                     )
                 }
             }
@@ -233,7 +235,7 @@ fun AppDrawerFastScroller(
         if (isInteracting && currentSelectedLetter.isNotEmpty()) {
             FloatingLetterIndicator(
                 letter = currentSelectedLetter,
-                yPosition = currentDragPosition,
+                yPosition = { currentDragPosition },
                 isAtStart = isAtStart,
                 indicatorColor = indicatorColor,
                 indicatorTextColor = indicatorTextColor
@@ -255,7 +257,8 @@ private fun drawerLetterIndices(apps: List<AppInfo>, itemIndexOffset: Int): Map<
 @Composable
 private fun FloatingLetterIndicator(
     letter: String,
-    yPosition: Float,
+    // Read only when placing, so dragging moves the indicator without recomposing it.
+    yPosition: () -> Float,
     isAtStart: Boolean,
     indicatorColor: Color,
     indicatorTextColor: Color,
@@ -272,7 +275,7 @@ private fun FloatingLetterIndicator(
             .offset {
                 IntOffset(
                     x = with(density) { horizontalOffset.roundToPx() },
-                    y = (yPosition - with(density) { (indicatorSize / 2).toPx() }).toInt()
+                    y = (yPosition() - with(density) { (indicatorSize / 2).toPx() }).toInt()
                 )
             },
         shape = RoundedCornerShape(12.dp),

@@ -15,11 +15,13 @@ import com.minimo.launcher.utils.AppUtils
 import com.minimo.launcher.utils.PrivateSpaceManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -66,9 +68,10 @@ class HiddenAppsViewModel @Inject constructor(
             ) { appInfoList, privateSpace -> appInfoList to privateSpace }
                 .collect { (appInfoList, privateSpace) ->
                     // Private space apps can only be hidden or unhidden while it is unlocked.
-                    val allApps =
+                    val allApps = withContext(Dispatchers.Default) {
                         appUtils.mapToAppInfo(appInfoList, privateSpaceState = privateSpace)
                             .filter { !it.isPrivateSpace || privateSpace.isUnlocked }
+                    }
                     val hiddenApps = allApps.filter { it.isHidden }
                     val currentAllApps = if (_state.value.showHiddenOnly) {
                         hiddenApps

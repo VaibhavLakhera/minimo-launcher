@@ -72,11 +72,13 @@
     <string name="dynamic_colours">Dynamische Farben</string>
     <string name="adapt_theme_colours_based_on_system_settings">Designfarben basierend auf den Systemeinstellungen anpassen</string>
     <string name="home_app_size">Größe der Start-Apps:</string>
+    <string name="drawer_app_size">Größe der App-Drawer-Apps:</string>
     <string name="app_icon_in_home">App-Symbol auf dem Startbildschirm</string>
     <string name="app_icon_in_drawer">App-Symbol im App-Drawer</string>
     <string name="home_icon_alignment">Ausrichtung der Startbildschirm-Symbole</string>
     <string name="drawer_icon_alignment">Ausrichtung der App-Drawer-Symbole</string>
-    <string name="app_icon_size">App-Symbolgröße:</string>
+    <string name="home_app_icon_size">Größe der Start-Symbole:</string>
+    <string name="drawer_app_icon_size">Größe der App-Drawer-Symbole:</string>
     <string name="sample_app">Beispiel-App</string>
     <string name="show_home_clock">Uhr auf dem Startbildschirm anzeigen</string>
     <string name="enable_device_admin_first">Zuerst Geräteadministrator aktivieren!</string>
@@ -97,8 +99,6 @@
     <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Ausgeblendete Apps in den Suchergebnissen der App-Schublade anzeigen</string>
     <string name="search_bar_at_bottom">Suchleiste unten</string>
     <string name="change_the_position_of_the_app_drawer_search_bar_to_the_bottom">Position der Suchleiste in der App-Schublade nach unten verschieben</string>
-    <string name="apply_to_all_apps">Auf alle Apps anwenden</string>
-    <string name="apply_the_home_app_size_to_all_apps_in_the_app_drawer">Die Größe der Start-Apps auf alle Apps in der App-Schublade anwenden</string>
     <string name="black_theme">Schwarzes Design</string>
     <string name="set_wallpaper_to_theme_color">Hintergrundbild auf Designfarbe setzen</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Wird nur angewendet, wenn das App-Design im Dunkelmodus ist</string>
@@ -113,6 +113,7 @@
     <string name="notification_dots">Benachrichtigungspunkte</string>
     <string name="display_a_notification_dot_on_the_home_screen_apps">Einen Benachrichtigungspunkt auf den Start-Apps anzeigen</string>
     <string name="home_app_spacing">Abstand der Start-Apps:</string>
+    <string name="drawer_app_spacing">Abstand der App-Drawer-Apps:</string>
     <string name="update">Aktualisieren</string>
     <string name="ignore_special_characters">Sonderzeichen ignorieren</string>
     <string name="enter_characters">Zeichen eingeben</string>
@@ -170,8 +171,6 @@
     <string name="fast_scroller">Schnellscroller</string>
     <string name="fast_scroller_alignment">Schnellscroller-Ausrichtung</string>
     <string name="fast_scroller_description">Zeige einen A-Z-Schnellscroller in der App-Schublade</string>
-    <string name="back_opens_drawer">Zurück öffnet App-Schublade</string>
-    <string name="back_opens_drawer_description">Auf dem Startbildschirm Zurück drücken, um die App-Schublade zu öffnen</string>
     <string name="hide_settings_icon">Einstellungssymbol ausblenden</string>
     <string name="hide_settings_icon_description">Blendet das Einstellungssymbol im App-Drawer aus. Halte eine freie Stelle auf dem Startbildschirm oder im App-Drawer gedrückt, um die Einstellungen zu öffnen.</string>
     <string name="compact_app_touch_area">Kompakte App-Touchfläche</string>
@@ -206,7 +205,7 @@
 
     <!-- Current release notes. Update for each release, or leave blank to skip the dialog. -->
     <string name="whats_new_title">Was ist neu?</string>
-    <string name="whats_new_description">• Unterstützung für den privaten Bereich hinzugefügt.\n• Option „Zeitformat“ hinzugefügt.\n• Vertikale Ausrichtung für Apps in der App-Schublade hinzugefügt.\n• Ordner schließen sich jetzt, wenn du eine App startest.\n• „Deinstallieren“ wird jetzt nur bei Apps angezeigt, die deinstalliert werden können.\n• Berührungseffekt im dunklen Design behoben.\n• Russische Übersetzung hinzugefügt.\n• Tritt der Reddit-Community unter /r/MinimoLauncher bei</string>
+    <string name="whats_new_description">• Wetter-Widget für den Startbildschirm hinzugefügt.\n• Detailansicht der Bildschirmzeit hinzugefügt. Zum Öffnen „Bildschirmzeit-App“ auf „Minimo“ setzen.\n• Die App-Schublade hat jetzt eigene Einstellungen für App-Größe, Abstand und Symbolgröße.\n• Flüssigeres Wischen zwischen Startbildschirm und App-Schublade.\n• „Minimo-Einstellungen Position“ hat jetzt die Option „Ausgeblendet“, verfügbar, wenn „App-Schubladensuche ausblenden“ aktiviert ist.\n• Option „Zurück öffnet App-Schublade“ entfernt.\n• Übersetzungen für Afrikaans, Niederländisch und Arabisch hinzugefügt.\n• Tritt der Reddit-Community unter /r/MinimoLauncher bei</string>
     <string name="time_size">Uhrzeitgröße</string>
     <string name="date_battery_size">Größe von Datum und Akku</string>
     <string name="time_font">Uhrzeitschrift</string>
@@ -244,4 +243,75 @@
     <string name="private_space_locked">Gesperrt</string>
     <string name="private_space_no_app_store">Kein App-Store gefunden.</string>
     <string name="app_launch_failed">App konnte nicht geöffnet werden.</string>
+    <!-- Weather -->
+    <string name="show_weather">Wetter anzeigen</string>
+    <string name="show_weather_description">Aktuelle Temperatur auf dem Startbildschirm anzeigen</string>
+    <string name="weather_settings">Wettereinstellungen</string>
+    <string name="weather">Wetter</string>
+    <string name="latitude">Breitengrad</string>
+    <string name="longitude">Längengrad</string>
+    <string name="latitude_error">Muss zwischen −90 und 90 liegen</string>
+    <string name="longitude_error">Muss zwischen −180 und 180 liegen</string>
+    <string name="coordinate_required">Erforderlich</string>
+    <string name="use_current_location">Aktuellen Standort verwenden</string>
+    <string name="location_unavailable">Standort konnte nicht ermittelt werden</string>
+    <string name="location_off">Standort ist deaktiviert</string>
+    <string name="location_off_description">Aktiviere den Standort, um deinen aktuellen Standort für das Wetter zu verwenden.</string>
+    <string name="turn_on">Aktivieren</string>
+    <string name="update_location_on_refresh">Standort beim Aktualisieren abrufen</string>
+    <string name="update_location_on_refresh_description">Ruft bei jeder Wetteraktualisierung deinen aktuellen Standort ab.</string>
+    <string name="temperature_unit">Temperatureinheit</string>
+    <string name="celsius">Celsius (°C)</string>
+    <string name="fahrenheit">Fahrenheit (°F)</string>
+    <string name="refresh_interval">Aktualisierungsintervall</string>
+    <string name="location_access">Standortzugriff</string>
+    <string name="location_access_description">Der Standortzugriff ist für Minimo deaktiviert. Um deinen aktuellen Standort für das Wetter zu verwenden, erlaube ihn in den App-Einstellungen.</string>
+    <string name="weather_feels_like">Gefühlt</string>
+    <string name="weather_high_low">Max. / Min.</string>
+    <string name="weather_humidity">Luftfeuchtigkeit</string>
+    <string name="weather_wind">Wind</string>
+    <string name="weather_wind_kmh">%1$d km/h</string>
+    <string name="weather_wind_mph">%1$d mph</string>
+    <string name="weather_updated">Aktualisiert %1$s</string>
+    <string name="weather_updated_just_now">Gerade aktualisiert</string>
+    <string name="weather_refresh_failed">Aktualisierung fehlgeschlagen · %1$s</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="refreshing">Wird aktualisiert…</string>
+    <string name="weather_attribution">Wetterdaten von Open-Meteo.com</string>
+    <string name="weather_clear">Klar</string>
+    <string name="weather_mainly_clear">Überwiegend klar</string>
+    <string name="weather_partly_cloudy">Teilweise bewölkt</string>
+    <string name="weather_cloudy">Bewölkt</string>
+    <string name="weather_fog">Nebel</string>
+    <string name="weather_drizzle">Nieselregen</string>
+    <string name="weather_rain">Regen</string>
+    <string name="weather_snow">Schnee</string>
+    <string name="weather_thunderstorm">Gewitter</string>
+    <plurals name="weather_interval_minutes">
+        <item quantity="one">%1$d Min.</item>
+        <item quantity="other">%1$d Min.</item>
+    </plurals>
+    <plurals name="weather_interval_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <string name="screen_time">Bildschirmzeit</string>
+    <string name="today">Heute</string>
+    <string name="yesterday">Gestern</string>
+    <string name="previous_day">Vorheriger Tag</string>
+    <string name="next_day">Nächster Tag</string>
+    <string name="other_apps">Andere Apps</string>
+    <string name="screen_time_no_data">Keine Bildschirmzeit an diesem Tag</string>
+    <plurals name="screen_time_unlocks">
+        <item quantity="one">%1$d Entsperrung</item>
+        <item quantity="other">%1$d Entsperrungen</item>
+    </plurals>
+    <plurals name="screen_time_app_opens">
+        <item quantity="one">%1$d App-Öffnung</item>
+        <item quantity="other">%1$d App-Öffnungen</item>
+    </plurals>
+    <plurals name="screen_time_opens_count">
+        <item quantity="one">%1$d Öffnung</item>
+        <item quantity="other">%1$d Öffnungen</item>
+    </plurals>
 </resources>

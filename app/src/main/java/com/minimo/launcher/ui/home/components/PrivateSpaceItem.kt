@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.AppBottomSheetDialog
 import com.minimo.launcher.ui.components.AppBottomSheetText
+import com.minimo.launcher.ui.components.ShadowedIcon
 import com.minimo.launcher.ui.home.PrivateSpaceSection
 import com.minimo.launcher.utils.AppIconAlignment
 
@@ -83,7 +84,7 @@ fun PrivateSpaceItem(
         onLongClick = { onLongClick(); showMenu = true }
     ) {
         when {
-            !section.isLocked -> FolderChevron(rotation, textColor, textShadow)
+            !section.isLocked -> FolderChevron({ rotation }, textColor, textShadow)
             // With icons on, the leading lock icon already shows the state.
             !showIcon -> ShadowedIcon(
                 iconRes = R.drawable.ic_lock,

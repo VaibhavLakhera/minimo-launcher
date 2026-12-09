@@ -1,5 +1,6 @@
 package com.minimo.launcher.utils
 
+import android.Manifest
 import android.app.Activity
 import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
@@ -9,6 +10,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -399,18 +401,26 @@ fun Context.isAppUsagePermissionGranted(): Boolean {
         Process.myUid(),
         packageName
     )
-    return mode == AppOpsManager.MODE_ALLOWED
+    // Default leaves it to the permission, as when granted with adb or by a device admin.
+    return if (mode == AppOpsManager.MODE_DEFAULT) {
+        checkSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) ==
+                PackageManager.PERMISSION_GRANTED
+    } else {
+        mode == AppOpsManager.MODE_ALLOWED
+    }
 }
 
 // Thanks to Olauncher -> https://github.com/tanujnotes/Olauncher
-fun Context.openDigitalWellbeing() {
+/** Opens Digital Wellbeing, or Samsung's; false when the device has neither. */
+fun Context.openDigitalWellbeing(): Boolean {
     val intent = Intent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
+    return try {
         intent.setClassName(
             "com.google.android.apps.wellbeing",
             "com.google.android.apps.wellbeing.settings.TopLevelSettingsActivity"
         )
         startActivity(intent)
+        true
     } catch (e: Exception) {
         Timber.e(e)
         try {
@@ -419,9 +429,31 @@ fun Context.openDigitalWellbeing() {
                 "com.samsung.android.forest.launcher.LauncherActivity"
             )
             startActivity(intent)
+            true
         } catch (e: Exception) {
             Timber.e(e)
+            false
         }
+    }
+}
+
+/** This app's page in the system settings, where a permanently denied permission is allowed. */
+fun Context.openAppDetailsSettings() {
+    try {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
+        )
+    } catch (exception: Exception) {
+        Timber.e(exception)
+    }
+}
+
+/** The system's location setting, to turn location on. */
+fun Context.openLocationSettings() {
+    try {
+        startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+    } catch (exception: Exception) {
+        Timber.e(exception)
     }
 }
 

@@ -1,4 +1,4 @@
-package com.minimo.launcher.ui.home.components
+package com.minimo.launcher.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
@@ -16,16 +16,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 
 /**
- * A small glyph drawn beside app and folder names, with the same shadow as the text so it stays
- * readable on a wallpaper. [modifier] sizes or pads the slot; the glyph is centred in it.
+ * A glyph with the same shadow as the text beside it, so it stays readable on a wallpaper. Every
+ * icon drawn over the wallpaper uses this, so their shadows all match. [modifier] sizes or pads
+ * the slot; the glyph is centred in it.
  */
 @Composable
-internal fun ShadowedIcon(
+fun ShadowedIcon(
     @DrawableRes iconRes: Int,
     size: Dp,
     tint: Color,
     shadow: Shadow?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null
 ) {
     val painter = painterResource(iconRes)
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -46,7 +48,7 @@ internal fun ShadowedIcon(
         }
         Icon(
             painter = painter,
-            contentDescription = null,
+            contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(size)
         )

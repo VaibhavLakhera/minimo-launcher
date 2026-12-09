@@ -3,11 +3,11 @@ package com.minimo.launcher.ui.launch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.minimo.launcher.data.PreferenceHelper
+import com.minimo.launcher.data.Prefs
 import com.minimo.launcher.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -21,9 +21,7 @@ class LaunchViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            preferenceHelper.getIsIntroCompletedFlow()
-                .distinctUntilChanged()
-                .collect { isIntroCompleted ->
+            preferenceHelper.observe(Prefs.introCompleted).collect { isIntroCompleted ->
                 if (isIntroCompleted) {
                     _navigateToRoute.send(Routes.HOME)
                 } else {

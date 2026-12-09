@@ -1,10 +1,12 @@
 package com.minimo.launcher.ui.home
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import com.minimo.launcher.R
 import com.minimo.launcher.data.FolderError
 import com.minimo.launcher.data.entities.FolderEntity
 import com.minimo.launcher.ui.entities.AppInfo
+import com.minimo.launcher.utils.Constants
 
 val FolderError.messageRes: Int
     @StringRes get() = when (this) {
@@ -43,24 +45,44 @@ data class PrivateSpaceSection(
 /** Parent ID of the private space's member rows. Folder IDs are UUIDs, so this cannot clash. */
 const val PRIVATE_SPACE_ROW_ID = "private_space"
 
+/** Rows of one type share a layout, so a lazy list can reuse one for another while scrolling. */
+enum class LauncherRowContentType { Folder, App, MinimoSettings, Empty, PrivateSpace }
+
+/**
+ * Every row holds only read-only data, so Compose compares rows by value. Without this, a row
+ * rebuilt with the same contents would count as changed and recompose.
+ */
+@Immutable
 sealed interface LauncherRow {
     val key: String
+    val contentType: LauncherRowContentType
 
     data class Folder(val info: FolderInfo) : LauncherRow {
         override val key = "folder:${info.folder.id}"
+        override val contentType get() = LauncherRowContentType.Folder
     }
 
     data class App(val app: AppInfo, val parentFolderId: String? = null) : LauncherRow {
         override val key =
             if (parentFolderId == null) "app:${app.id}" else "member:$parentFolderId:${app.id}"
+
+        // The drawer draws the Minimo Settings entry with its own layout.
+        override val contentType
+            get() = if (app.packageName == Constants.MINIMO_SETTINGS_PACKAGE) {
+                LauncherRowContentType.MinimoSettings
+            } else {
+                LauncherRowContentType.App
+            }
     }
 
     data class Empty(val folderId: String) : LauncherRow {
         override val key = "empty:$folderId"
+        override val contentType get() = LauncherRowContentType.Empty
     }
 
     data class PrivateSpace(val section: PrivateSpaceSection) : LauncherRow {
         override val key = PRIVATE_SPACE_ROW_ID
+        override val contentType get() = LauncherRowContentType.PrivateSpace
     }
 }
 

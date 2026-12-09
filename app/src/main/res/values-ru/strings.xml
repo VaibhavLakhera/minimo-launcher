@@ -72,11 +72,13 @@
     <string name="dynamic_colours">Динамические цвета</string>
     <string name="adapt_theme_colours_based_on_system_settings">Подстраивать цвета темы под системные настройки</string>
     <string name="home_app_size">Размер приложений на главном экране:</string>
+    <string name="drawer_app_size">Размер приложений в меню приложений:</string>
     <string name="app_icon_in_home">Значки приложений на главном экране</string>
     <string name="app_icon_in_drawer">Значки приложений в меню приложений</string>
     <string name="home_icon_alignment">Расположение значков на главном экране</string>
     <string name="drawer_icon_alignment">Расположение значков в меню приложений</string>
-    <string name="app_icon_size">Размер значков приложений:</string>
+    <string name="home_app_icon_size">Размер значков на главном экране:</string>
+    <string name="drawer_app_icon_size">Размер значков в меню приложений:</string>
     <string name="sample_app">Пример приложения</string>
     <string name="show_home_clock">Показывать часы на главном экране</string>
     <string name="enable_device_admin_first">Сначала включите администратора устройства!</string>
@@ -97,8 +99,6 @@
     <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Показывать скрытые приложения в результатах поиска в меню приложений</string>
     <string name="search_bar_at_bottom">Строка поиска внизу</string>
     <string name="change_the_position_of_the_app_drawer_search_bar_to_the_bottom">Переместить строку поиска в меню приложений вниз</string>
-    <string name="apply_to_all_apps">Применить ко всем приложениям</string>
-    <string name="apply_the_home_app_size_to_all_apps_in_the_app_drawer">Применить размер приложений главного экрана ко всем приложениям в меню приложений</string>
     <string name="black_theme">Чёрная тема</string>
     <string name="set_wallpaper_to_theme_color">Обои в цвет темы</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Применяется, только когда в приложении включена тёмная тема</string>
@@ -113,6 +113,7 @@
     <string name="notification_dots">Точки уведомлений</string>
     <string name="display_a_notification_dot_on_the_home_screen_apps">Показывать точку уведомления у приложений на главном экране</string>
     <string name="home_app_spacing">Интервал между приложениями на главном экране:</string>
+    <string name="drawer_app_spacing">Интервал между приложениями в меню приложений:</string>
     <string name="update">Обновить</string>
     <string name="ignore_special_characters">Игнорировать специальные символы</string>
     <string name="enter_characters">Введите символы</string>
@@ -170,8 +171,6 @@
     <string name="fast_scroller">Быстрая прокрутка</string>
     <string name="fast_scroller_alignment">Расположение быстрой прокрутки</string>
     <string name="fast_scroller_description">Показывать алфавитную полосу быстрой прокрутки в меню приложений</string>
-    <string name="back_opens_drawer">«Назад» открывает меню приложений</string>
-    <string name="back_opens_drawer_description">Нажмите «Назад» на главном экране, чтобы открыть меню приложений</string>
     <string name="hide_settings_icon">Скрыть значок настроек</string>
     <string name="hide_settings_icon_description">Скрывает значок настроек в меню приложений. Чтобы открыть настройки, нажмите и удерживайте пустое место на главном экране или в меню приложений.</string>
     <string name="compact_app_touch_area">Компактная область касания</string>
@@ -208,7 +207,7 @@
 
     <!-- Current release notes. Update for each release, or leave blank to skip the dialog. -->
     <string name="whats_new_title">Что нового</string>
-    <string name="whats_new_description">• Добавлена поддержка личного пространства.\n• Добавлен параметр «Формат времени».\n• Добавлено вертикальное выравнивание приложений в меню.\n• Папки теперь закрываются при запуске приложения.\n• Пункт «Удалить» теперь отображается только для приложений, которые можно удалить.\n• Исправлен эффект нажатия в тёмной теме.\n• Добавлен русский перевод.\n• Присоединяйтесь к сообществу на Reddit: /r/MinimoLauncher</string>
+    <string name="whats_new_description">• Добавлен виджет погоды для главного экрана.\n• Добавлен подробный экран экранного времени. Чтобы открыть его, выберите «Minimo» в пункте «Приложение экранного времени».\n• В меню приложений теперь свои настройки размера приложений, интервала и размера значков.\n• Более плавный свайп между главным экраном и меню приложений.\n• В пункте «Положение настроек Minimo» появился вариант «Скрыто», доступный при включённом параметре «Скрыть поиск в меню приложений».\n• Удалён параметр «„Назад“ открывает меню приложений».\n• Добавлены переводы на африкаанс, нидерландский и арабский языки.\n• Присоединяйтесь к сообществу на Reddit: /r/MinimoLauncher</string>
     <string name="time_size">Размер времени</string>
     <string name="date_battery_size">Размер даты и заряда</string>
     <string name="time_font">Шрифт времени</string>
@@ -246,4 +245,85 @@
     <string name="private_space_locked">Заблокировано</string>
     <string name="private_space_no_app_store">Магазин приложений не найден.</string>
     <string name="app_launch_failed">Не удалось открыть это приложение.</string>
+    <!-- Weather -->
+    <string name="show_weather">Показывать погоду</string>
+    <string name="show_weather_description">Показывать текущую температуру на главном экране</string>
+    <string name="weather_settings">Настройки погоды</string>
+    <string name="weather">Погода</string>
+    <string name="latitude">Широта</string>
+    <string name="longitude">Долгота</string>
+    <string name="latitude_error">Должно быть от −90 до 90</string>
+    <string name="longitude_error">Должно быть от −180 до 180</string>
+    <string name="coordinate_required">Обязательно</string>
+    <string name="use_current_location">Использовать текущее местоположение</string>
+    <string name="location_unavailable">Не удалось определить местоположение</string>
+    <string name="location_off">Геолокация отключена</string>
+    <string name="location_off_description">Включите геолокацию, чтобы использовать текущее местоположение для погоды.</string>
+    <string name="turn_on">Включить</string>
+    <string name="update_location_on_refresh">Обновлять местоположение</string>
+    <string name="update_location_on_refresh_description">Определяет ваше текущее местоположение при каждом обновлении погоды.</string>
+    <string name="temperature_unit">Единица температуры</string>
+    <string name="celsius">Цельсий (°C)</string>
+    <string name="fahrenheit">Фаренгейт (°F)</string>
+    <string name="refresh_interval">Интервал обновления</string>
+    <string name="location_access">Доступ к местоположению</string>
+    <string name="location_access_description">Доступ к местоположению для Minimo отключён. Чтобы использовать текущее местоположение для погоды, разрешите его в настройках приложения.</string>
+    <string name="weather_feels_like">Ощущается</string>
+    <string name="weather_high_low">Макс. / Мин.</string>
+    <string name="weather_humidity">Влажность</string>
+    <string name="weather_wind">Ветер</string>
+    <string name="weather_wind_kmh">%1$d км/ч</string>
+    <string name="weather_wind_mph">%1$d миль/ч</string>
+    <string name="weather_updated">Обновлено %1$s</string>
+    <string name="weather_updated_just_now">Обновлено только что</string>
+    <string name="weather_refresh_failed">Не удалось обновить · %1$s</string>
+    <string name="refresh">Обновить</string>
+    <string name="refreshing">Обновление…</string>
+    <string name="weather_attribution">Данные о погоде: Open-Meteo.com</string>
+    <string name="weather_clear">Ясно</string>
+    <string name="weather_mainly_clear">Преимущественно ясно</string>
+    <string name="weather_partly_cloudy">Переменная облачность</string>
+    <string name="weather_cloudy">Облачно</string>
+    <string name="weather_fog">Туман</string>
+    <string name="weather_drizzle">Морось</string>
+    <string name="weather_rain">Дождь</string>
+    <string name="weather_snow">Снег</string>
+    <string name="weather_thunderstorm">Гроза</string>
+    <plurals name="weather_interval_minutes">
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
+        <item quantity="other">%1$d минуты</item>
+    </plurals>
+    <plurals name="weather_interval_hours">
+        <item quantity="one">%1$d час</item>
+        <item quantity="few">%1$d часа</item>
+        <item quantity="many">%1$d часов</item>
+        <item quantity="other">%1$d часа</item>
+    </plurals>
+    <string name="screen_time">Экранное время</string>
+    <string name="today">Сегодня</string>
+    <string name="yesterday">Вчера</string>
+    <string name="previous_day">Предыдущий день</string>
+    <string name="next_day">Следующий день</string>
+    <string name="other_apps">Другие приложения</string>
+    <string name="screen_time_no_data">Нет экранного времени за этот день</string>
+    <plurals name="screen_time_unlocks">
+        <item quantity="one">%1$d разблокировка</item>
+        <item quantity="few">%1$d разблокировки</item>
+        <item quantity="many">%1$d разблокировок</item>
+        <item quantity="other">%1$d разблокировки</item>
+    </plurals>
+    <plurals name="screen_time_app_opens">
+        <item quantity="one">%1$d открытие приложений</item>
+        <item quantity="few">%1$d открытия приложений</item>
+        <item quantity="many">%1$d открытий приложений</item>
+        <item quantity="other">%1$d открытия приложений</item>
+    </plurals>
+    <plurals name="screen_time_opens_count">
+        <item quantity="one">%1$d открытие</item>
+        <item quantity="few">%1$d открытия</item>
+        <item quantity="many">%1$d открытий</item>
+        <item quantity="other">%1$d открытия</item>
+    </plurals>
 </resources>

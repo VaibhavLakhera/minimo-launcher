@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -26,14 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,16 +36,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.AppBottomSheetDialog
 import com.minimo.launcher.ui.components.AppBottomSheetText
+import com.minimo.launcher.ui.components.ShadowedIcon
 import com.minimo.launcher.ui.home.FolderInfo
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.AppIconAlignment
-import androidx.compose.ui.graphics.shadow.Shadow as DropShadow
 
 @Composable
 fun FolderNameItem(
@@ -98,7 +92,7 @@ fun FolderNameItem(
         onClick = onToggleExpanded,
         onLongClick = { onLongClick(); showMenu = true }
     ) {
-        FolderChevron(rotation, textColor, textShadow)
+        FolderChevron({ rotation }, textColor, textShadow)
     }
 
     if (showMenu) {
@@ -204,41 +198,20 @@ internal fun FolderStyleRow(
     }
 }
 
-// Match the path in ic_keyboard_arrow_down.xml so the shadow follows the chevron itself.
-private const val CHEVRON_PATH_DATA =
-    "M465,596.5Q458,594 452,588L268,404Q257,393 257,376Q257,359 268,348Q279,337 296,337Q313,337 324,348L480,504L636,348Q647,337 664,337Q681,337 692,348Q703,359 703,376Q703,393 692,404L508,588Q502,594 495,596.5Q488,599 480,599Q472,599 465,596.5Z"
-
-private val ChevronShape = GenericShape { size, _ ->
-    val path = PathParser().parsePathString(CHEVRON_PATH_DATA).toPath()
-    path.transform(Matrix().apply { scale(size.width / 960f, size.height / 960f, 1f) })
-    addPath(path)
-}
-
 @Composable
-internal fun FolderChevron(rotation: Float, textColor: Color, textShadow: Shadow?) {
-    val density = LocalDensity.current
-    val chevronShadow = if (textShadow == null) Modifier else Modifier.dropShadow(
-        shape = ChevronShape,
-        shadow = DropShadow(
-            radius = with(density) { textShadow.blurRadius.toDp() },
-            color = textShadow.color,
-            offset = with(density) {
-                DpOffset(textShadow.offset.x.toDp(), textShadow.offset.y.toDp())
-            }
-        )
+internal fun FolderChevron(
+    // Read only while drawing, so the row does not recompose on every frame of the turn.
+    rotation: () -> Float,
+    textColor: Color,
+    textShadow: Shadow?
+) {
+    ShadowedIcon(
+        iconRes = R.drawable.ic_keyboard_arrow_down,
+        size = 24.dp,
+        tint = textColor,
+        shadow = textShadow,
+        modifier = Modifier.graphicsLayer { rotationZ = rotation() }
     )
-    val chevronModifier = Modifier
-        .size(24.dp)
-        .graphicsLayer { rotationZ = rotation }
-        .then(chevronShadow)
-    Box(modifier = chevronModifier, contentAlignment = Alignment.Center) {
-        Icon(
-            painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-            contentDescription = null,
-            tint = textColor,
-            modifier = Modifier.fillMaxSize()
-        )
-    }
 }
 
 /** A white circle with a dark glyph, matching app icons when drawer icons are on. */

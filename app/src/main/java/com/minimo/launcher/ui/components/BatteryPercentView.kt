@@ -11,8 +11,6 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +26,6 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -90,13 +87,13 @@ fun BatteryPercentView(
             exit = fadeOut(tween(300)) + scaleOut(tween(300), targetScale = 0.8f) +
                     shrinkHorizontally(tween(300), shrinkTowards = Alignment.Start, clip = false)
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_charging),
-                contentDescription = stringResource(R.string.battery_charging),
+            ShadowedIcon(
+                iconRes = R.drawable.ic_charging,
+                size = with(LocalDensity.current) { fontSize.toDp() },
                 tint = textColor,
-                modifier = Modifier
-                    .padding(start = 3.dp)
-                    .size(with(LocalDensity.current) { fontSize.toDp() })
+                shadow = textShadow,
+                modifier = Modifier.padding(start = 3.dp),
+                contentDescription = stringResource(R.string.battery_charging)
             )
         }
     }

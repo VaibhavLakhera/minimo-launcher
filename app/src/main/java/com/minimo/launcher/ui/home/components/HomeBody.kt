@@ -25,12 +25,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.minimo.launcher.ui.components.ScreenTimeView
 import com.minimo.launcher.ui.components.TimeAndDateView
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.HomeScreenState
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.theme.Dimens
+import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.openDefaultCalendarApp
 import com.minimo.launcher.utils.openDefaultClockApp
 import com.minimo.launcher.utils.openDigitalWellbeing
@@ -48,10 +48,13 @@ fun HomeBody(
     navigationBarVisible: Boolean,
     useDarkBottomSheetStatusBarIcons: Boolean,
     useDarkBottomSheetNavigationBarIcons: Boolean,
-    onDeleteShortcutClick: (AppInfo) -> Unit
+    onDeleteShortcutClick: (AppInfo) -> Unit,
+    onWeatherClick: () -> Unit,
+    onScreenTimeDetailsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
+    val hasWeatherData by viewModel.hasWeatherData.collectAsStateWithLifecycle()
 
     fun launchPreferredApp(preference: String, fallback: () -> Unit) {
         if (!viewModel.onPreferenceAppLaunchRequest(preference)) {
@@ -82,6 +85,17 @@ fun HomeBody(
         }
     }
 
+    val itemStyle = rememberLauncherItemStyle(
+        state = state,
+        home = true,
+        textColor = textColor,
+        textShadow = textShadow,
+        statusBarVisible = statusBarVisible,
+        navigationBarVisible = navigationBarVisible,
+        useDarkStatusBarIcons = useDarkBottomSheetStatusBarIcons,
+        useDarkNavigationBarIcons = useDarkBottomSheetNavigationBarIcons
+    )
+
     val lazyColumnPadding = remember(systemNavigationHeight, paddingValues) {
         PaddingValues(
             bottom = max(systemNavigationHeight, paddingValues.calculateBottomPadding()) + 16.dp
@@ -93,7 +107,15 @@ fun HomeBody(
             .fillMaxSize()
             .consumeWindowInsets(paddingValues)
     ) {
-        if (state.showHomeClock || state.showBatteryLevel || state.showScreenTimeWidget) {
+        val showScreenTime = state.showScreenTimeWidget && state.screenTimeMinutes != null
+        val showWeather = state.showWeatherWidget && hasWeatherData
+        if (
+            state.showHomeClock ||
+            state.showBatteryLevel ||
+            state.showScreenTimeWidget ||
+            // No empty header while the weather has not loaded yet.
+            showWeather
+        ) {
             Column(
                 modifier = Modifier.padding(
                     horizontal = Dimens.APP_HORIZONTAL_SPACING,
@@ -131,20 +153,28 @@ fun HomeBody(
                     )
                 }
 
-                if (state.showScreenTimeWidget && state.screenTime.isNotEmpty()) {
+                if (showScreenTime || showWeather) {
                     if (state.showHomeClock || state.showBatteryLevel) {
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    ScreenTimeView(
+                    HomeInfoLine(
                         horizontalAlignment = state.homeClockAlignment,
-                        screenTime = state.screenTime,
-                        refreshScreenTime = viewModel::refreshScreenTime,
-                        onClick = {
-                            launchPreferredApp(state.screenTimeAppPreference) {
-                                context.openDigitalWellbeing()
+                        screenTimeMinutes = state.screenTimeMinutes.takeIf { showScreenTime },
+                        onScreenTimeClick = {
+                            if (state.screenTimeAppPreference ==
+                                Constants.SCREEN_TIME_DETAILS_TARGET
+                            ) {
+                                onScreenTimeDetailsClick()
+                            } else {
+                                // Without the chosen app or a Digital Wellbeing, Minimo's own.
+                                launchPreferredApp(state.screenTimeAppPreference) {
+                                    if (!context.openDigitalWellbeing()) onScreenTimeDetailsClick()
+                                }
                             }
                         },
+                        weatherData = viewModel.weatherData.takeIf { showWeather },
+                        onWeatherClick = onWeatherClick,
                         textColor = textColor,
                         textShadow = textShadow
                     )
@@ -161,20 +191,19 @@ fun HomeBody(
             contentPadding = lazyColumnPadding,
             verticalArrangement = state.appsArrangementVertical
         ) {
-            items(items = homeRows, key = { it.key }) { row ->
+            items(
+                items = homeRows,
+                key = { it.key },
+                contentType = { it.contentType }
+            ) { row ->
                 LauncherListItem(
                     modifier = Modifier.animateItem(),
                     row = row,
-                    state = state,
+                    style = itemStyle,
                     viewModel = viewModel,
+                    context = context,
                     home = true,
                     iconCacheRevision = iconCacheRevision,
-                    textColor = textColor,
-                    textShadow = textShadow,
-                    statusBarVisible = statusBarVisible,
-                    navigationBarVisible = navigationBarVisible,
-                    useDarkStatusBarIcons = useDarkBottomSheetStatusBarIcons,
-                    useDarkNavigationBarIcons = useDarkBottomSheetNavigationBarIcons,
                     onDeleteShortcut = onDeleteShortcutClick
                 )
             }

@@ -1,8 +1,6 @@
 package com.minimo.launcher.ui.home
 
 import android.app.Activity
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,32 +20,34 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Velocity
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.RenameDialog
+import com.minimo.launcher.ui.components.rememberCurrentDateTime
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.AppLaunchConfirmationDialog
 import com.minimo.launcher.ui.home.components.FolderDialogs
 import com.minimo.launcher.ui.home.components.HomeBody
 import com.minimo.launcher.ui.home.components.LaunchDelayDialog
+import com.minimo.launcher.ui.home.components.WeatherDetailSheet
 import com.minimo.launcher.ui.home.components.WhatsNewDialog
 import com.minimo.launcher.utils.lockScreen
 import com.minimo.launcher.utils.showNotificationDrawer
@@ -55,90 +55,54 @@ import com.minimo.launcher.utils.showNotificationDrawer
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    drawerState: LauncherDrawerState,
+    // False while the App Drawer is in front; shared dialogs and system bar colours then belong to it.
+    active: Boolean,
     enableWallpaper: Boolean,
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
-    onOpenAppDrawer: () -> Unit,
     onSettingsClick: () -> Unit,
-    onSupporterClick: () -> Unit
+    onSupporterClick: () -> Unit,
+    onWeatherSettingsClick: () -> Unit,
+    onScreenTimeDetailsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val homeLazyListState = rememberLazyListState()
     var shortcutToDelete by remember { mutableStateOf<AppInfo?>(null) }
+    var showWeatherSheet by rememberSaveable { mutableStateOf(false) }
 
-    // Calculate dynamic threshold based on window container height & width.
-    val screenSize = LocalWindowInfo.current.containerSize
-    val swipeVerticalThresholdPx = screenSize.height * 0.8f
-    val swipeHorizontalThresholdPx = screenSize.width * 0.15f
-
-    val swipeUpThreshold = -swipeVerticalThresholdPx
-    val swipeDownThreshold = swipeVerticalThresholdPx
-    val swipeLeftThreshold = -swipeHorizontalThresholdPx
-    val swipeRightThreshold = swipeHorizontalThresholdPx
-
-    fun openAppDrawer() {
-        viewModel.collapseAllFolders()
-        onOpenAppDrawer()
-    }
-
-    BackHandler {
-        if (state.whatsNewDescription == null && state.backOpensAppDrawer) {
-            openAppDrawer()
-        }
-    }
-
-    var swipeYAccumulator by remember { mutableFloatStateOf(0f) }
-    var swipeXAccumulator by remember { mutableFloatStateOf(0f) }
-
-    val nestedScrollConnection = remember(
-        homeLazyListState,
-        swipeVerticalThresholdPx
-    ) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                if (source == NestedScrollSource.UserInput) {
-                    if (available.y > 0 && !homeLazyListState.canScrollBackward) {
-                        swipeYAccumulator += available.y
-                    } else if (available.y < 0 && !homeLazyListState.canScrollForward) {
-                        swipeYAccumulator += available.y
-                    } else {
-                        swipeYAccumulator = 0f
-                    }
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (swipeYAccumulator > swipeDownThreshold) {
-                    context.showNotificationDrawer()
-                } else if (swipeYAccumulator < swipeUpThreshold) {
-                    openAppDrawer()
-                } else {
-                    if (available.y > 1000f && !homeLazyListState.canScrollBackward) {
-                        context.showNotificationDrawer()
-                    } else if (available.y < -1000f && !homeLazyListState.canScrollForward) {
-                        openAppDrawer()
-                    }
-                }
-                swipeYAccumulator = 0f
-                return super.onPreFling(available)
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                swipeYAccumulator = 0f
-                return super.onPostFling(consumed, available)
+    // The weather is checked each time Home is resumed, and fetched if due: no background work.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(state.showWeatherWidget, lifecycleOwner) {
+        if (state.showWeatherWidget) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.refreshWeatherWhileShown()
             }
         }
     }
+
+    // Screen time is counted each time Home is resumed, and again when the day changes while it
+    // stays shown, so it starts from 0 at midnight.
+    val today = rememberCurrentDateTime(
+        enabled = state.showScreenTimeWidget,
+        updateEveryMinute = false
+    )
+    LaunchedEffect(state.showScreenTimeWidget, lifecycleOwner, today) {
+        if (state.showScreenTimeWidget) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.refreshScreenTime()
+            }
+        }
+    }
+
+    val nestedScrollConnection = rememberHomeSwipeConnection(
+        drawerState = drawerState,
+        listState = homeLazyListState,
+        // Home's folders are closed by the time the drawer is left again.
+        onDrawerOpen = viewModel::collapseAllFolders,
+        onShadeSwipe = context::showNotificationDrawer
+    )
 
     val systemNavigationHeight =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -153,7 +117,9 @@ fun HomeScreen(
         useDarkIconsOnSurface = useDarkIconsOnSurface
     )
 
-    ApplyNavigationBarIconColor(useDarkNavigationIcons)
+    if (active) {
+        ApplyNavigationBarIconColor(useDarkNavigationIcons)
+    }
 
     val useDarkBottomSheetStatusBarIcons =
         shouldUseDarkStatusBarIcons(
@@ -179,22 +145,10 @@ fun HomeScreen(
                     }
                 )
             }
-            .pointerInput(swipeHorizontalThresholdPx) {
-                detectHorizontalDragGestures(
-                    onDragStart = { swipeXAccumulator = 0f },
-                    onDragEnd = {
-                        if (swipeXAccumulator > swipeRightThreshold) {
-                            viewModel.onPreferenceAppLaunchRequest(state.swipeRightAppPreference)
-                        } else if (swipeXAccumulator < swipeLeftThreshold) {
-                            viewModel.onPreferenceAppLaunchRequest(state.swipeLeftAppPreference)
-                        }
-                        swipeXAccumulator = 0f
-                    },
-                    onHorizontalDrag = { _, dragAmount ->
-                        swipeXAccumulator += dragAmount
-                    }
-                )
-            }
+            .horizontalSwipes(
+                windowWidthPx = LocalWindowInfo.current.containerSize.width,
+                onSwipe = viewModel::onHorizontalSwipe
+            )
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -218,11 +172,15 @@ fun HomeScreen(
                     navigationBarVisible = navigationBarVisible,
                     useDarkBottomSheetStatusBarIcons = useDarkBottomSheetStatusBarIcons,
                     useDarkBottomSheetNavigationBarIcons = useDarkIconsOnSurface,
-                    onDeleteShortcutClick = { shortcutToDelete = it }
+                    onDeleteShortcutClick = { shortcutToDelete = it },
+                    onWeatherClick = { showWeatherSheet = true },
+                    onScreenTimeDetailsClick = onScreenTimeDetailsClick
                 )
             }
         }
     }
+
+    if (!active) return
 
     FolderDialogs(
         state, viewModel, statusBarVisible, navigationBarVisible,
@@ -259,6 +217,22 @@ fun HomeScreen(
             deadlineElapsedRealtimeMillis = pendingLaunch.deadlineElapsedRealtimeMillis,
             onLaunch = viewModel::onConfirmAppLaunch,
             onDismiss = viewModel::onDismissAppLaunch
+        )
+    }
+
+    if (showWeatherSheet && state.showWeatherWidget) {
+        WeatherDetailSheet(
+            weatherState = viewModel.weatherState,
+            statusBarVisible = statusBarVisible,
+            navigationBarVisible = navigationBarVisible,
+            useDarkStatusBarIcons = useDarkBottomSheetStatusBarIcons,
+            useDarkNavigationBarIcons = useDarkIconsOnSurface,
+            onRefresh = viewModel::onRefreshWeather,
+            onSettingsClick = {
+                showWeatherSheet = false
+                onWeatherSettingsClick()
+            },
+            onDismiss = { showWeatherSheet = false }
         )
     }
 

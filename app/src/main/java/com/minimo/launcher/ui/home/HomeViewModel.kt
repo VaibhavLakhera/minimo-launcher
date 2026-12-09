@@ -21,11 +21,15 @@ import com.minimo.launcher.data.FolderOperationException
 import com.minimo.launcher.data.FolderRepository
 import com.minimo.launcher.data.FontUse
 import com.minimo.launcher.data.PreferenceHelper
+import com.minimo.launcher.data.Prefs
 import com.minimo.launcher.data.entities.AppItemType
 import com.minimo.launcher.data.entities.FolderEntity
 import com.minimo.launcher.data.usecase.AddUpdateAppsUseCase
 import com.minimo.launcher.data.usecase.UpdateAllAppsUseCase
 import com.minimo.launcher.data.usecase.UpdateAllShortcutsUseCase
+import com.minimo.launcher.data.weather.WeatherData
+import com.minimo.launcher.data.weather.WeatherRepository
+import com.minimo.launcher.data.weather.WeatherState
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.utils.AppIconRepository
@@ -38,6 +42,7 @@ import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.NotificationDotsNotifier
 import com.minimo.launcher.utils.PrivateSpaceManager
 import com.minimo.launcher.utils.ProfileType
+import com.minimo.launcher.utils.ScreenTime
 import com.minimo.launcher.utils.ScreenTimeHelper
 import com.minimo.launcher.utils.SearchMode
 import com.minimo.launcher.utils.ShortcutsUtils
@@ -49,16 +54,28 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -75,14 +92,39 @@ class HomeViewModel @Inject constructor(
     private val updateAllShortcutsUseCase: UpdateAllShortcutsUseCase,
     private val shortcutsUtils: ShortcutsUtils,
     private val appIconRepository: AppIconRepository,
-    private val privateSpaceManager: PrivateSpaceManager
+    private val privateSpaceManager: PrivateSpaceManager,
+    private val weatherRepository: WeatherRepository
 ) : ViewModel() {
     private val _state = MutableStateFlow(HomeScreenState())
     val state: StateFlow<HomeScreenState> = _state
     val searchState = TextFieldState()
     val iconCacheRevision = appIconRepository.cacheRevision
 
-    private var lastScreenTimeUpdateTime = 0L
+    // Kept out of HomeScreenState, so a weather update recomposes only the weather views.
+    val weatherState: StateFlow<WeatherState> = weatherRepository.state
+
+    /** Just the forecast, for Home's line: a refresh that changes nothing else redraws nothing. */
+    val weatherData: StateFlow<WeatherData?> = weatherState
+        .map { it.data }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, weatherState.value.data)
+
+    /** Whether there is weather to show; Home's layout only depends on this. */
+    val hasWeatherData: StateFlow<Boolean> = weatherData
+        .map { it != null }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, weatherData.value != null)
+
+    // Launches that start without a tap (auto open, gestures) must still drop the search focus,
+    // otherwise Android restores the keyboard when the launcher regains window focus.
+    private val _appLaunchEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val appLaunchEvent: SharedFlow<Unit> = _appLaunchEvent.asSharedFlow()
+
+    // The screen time on Home, kept so a lower count for the same day never replaces it.
+    private var shownScreenTime: ScreenTime? = null
+
+    // When shownScreenTime was last counted, in SystemClock.elapsedRealtime().
+    private var screenTimeCountedAt = 0L
+    private var screenTimeJob: Job? = null
 
     // Set when the user asks to open the locked private space, so it opens once Android unlocks it.
     private var expandPrivateSpaceOnUnlock = false
@@ -93,6 +135,15 @@ class HomeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             snapshotFlow { searchState.text.toString().trim() }.collect(::onSearchTextChange)
+        }
+
+        // Counts made elsewhere, such as on the details screen, so the two agree.
+        viewModelScope.launch {
+            screenTimeHelper.todayCounts.collect { screenTime ->
+                if (_state.value.showScreenTimeWidget && screenTime.isToday()) {
+                    showScreenTime(screenTime)
+                }
+            }
         }
 
         viewModelScope.launch {
@@ -111,6 +162,8 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            // Mapping every app runs on each notification and catalog change, so keep it off Main.
+            // Conflated, so a burst of updates reaches Main as its latest result only.
             combine(
                 folderRepository.observeCatalog(),
                 notificationDotsNotifier.notificationDots,
@@ -121,7 +174,8 @@ class HomeViewModel @Inject constructor(
                     appUtils.mapToAppInfo(catalog.apps, dots, privateSpace),
                     privateSpace
                 )
-            }.collect { (catalog, mappedApps, privateSpace) ->
+            }.flowOn(Dispatchers.Default).conflate()
+                .collect { (catalog, mappedApps, privateSpace) ->
                 // Private apps stay out of Home and folders. They reach search only while unlocked.
                 // Filtering in place keeps the database's name order, so search stays sorted.
                 val unlockedHandle = privateSpace.userHandle.takeIf { privateSpace.isUnlocked }
@@ -168,7 +222,6 @@ class HomeViewModel @Inject constructor(
 
         viewModelScope.launch {
             preferenceHelper.getHomePreferencesFlow()
-                .distinctUntilChanged()
                 .collect { prefs ->
                     // Load a custom clock font before publishing it so the clock never flashes the default.
                     CustomFonts.activate(applicationContext, FontUse.Clock, prefs.homeTimeFont)
@@ -184,6 +237,12 @@ class HomeViewModel @Inject constructor(
                         appIconRepository.release()
                     } else if (prefs.iconPack != _state.value.iconPack) {
                         appIconRepository.onIconPackSelected(prefs.iconPack)
+                    }
+
+                    // Outside the update below: its lambda may run more than once.
+                    if (!prefs.showScreenTimeWidget) {
+                        screenTimeJob?.cancel()
+                        shownScreenTime = null
                     }
 
                     _state.update { state ->
@@ -248,11 +307,6 @@ class HomeViewModel @Inject constructor(
                             )
                         }
 
-                        // Refresh screen time when the preference flag is enabled
-                        if (prefs.showScreenTimeWidget && !state.showScreenTimeWidget) {
-                            refreshScreenTime()
-                        }
-
                         state.copy(
                             searchPreferencesLoaded = true,
                             appsArrangementHorizontal = homeAppsArrangementHorizontal,
@@ -266,6 +320,7 @@ class HomeViewModel @Inject constructor(
                             homeTimeFont = prefs.homeTimeFont,
                             homeDateFormat = prefs.homeDateFormat,
                             homeTextSize = prefs.homeTextSize,
+                            drawerTextSize = prefs.drawerTextSize,
                             autoOpenKeyboardAllApps = prefs.autoOpenKeyboardAllApps,
                             homeClockMode = prefs.homeClockMode,
                             doubleTapToLock = prefs.doubleTapToLock,
@@ -277,11 +332,12 @@ class HomeViewModel @Inject constructor(
                             showAppIconInDrawer = prefs.showAppIconInDrawer,
                             homeAppIconAlignment = prefs.homeAppIconAlignment,
                             drawerAppIconAlignment = prefs.drawerAppIconAlignment,
-                            appIconSizePercent = prefs.appIconSizePercent,
+                            homeAppIconSizePercent = prefs.homeAppIconSizePercent,
+                            drawerAppIconSizePercent = prefs.drawerAppIconSizePercent,
                             iconPack = prefs.iconPack,
-                            applyHomeAppSizeToAllApps = prefs.applyHomeAppSizeToAllApps,
                             autoOpenApp = prefs.autoOpenApp,
                             homeAppVerticalPadding = prefs.homeAppVerticalPadding,
+                            drawerAppVerticalPadding = prefs.drawerAppVerticalPadding,
                             ignoreSpecialCharacters = prefs.ignoreSpecialCharacters,
                             searchMode = prefs.searchMode,
                             searchBarBackground = prefs.searchBarBackground,
@@ -292,6 +348,10 @@ class HomeViewModel @Inject constructor(
                             enableWallpaper = prefs.enableWallpaper,
                             enableWallpaperOnDrawer = prefs.enableWallpaperOnDrawer,
                             showScreenTimeWidget = prefs.showScreenTimeWidget,
+                            // Turned back on, it shows nothing until counted again.
+                            screenTimeMinutes = state.screenTimeMinutes
+                                .takeIf { prefs.showScreenTimeWidget },
+                            showWeatherWidget = prefs.showWeatherWidget,
                             lightTextOnWallpaper = prefs.lightTextOnWallpaper,
                             clockAppPreference = prefs.clockAppPreference,
                             batteryAppPreference = prefs.batteryAppPreference,
@@ -302,7 +362,6 @@ class HomeViewModel @Inject constructor(
                             keyboardOpenDelay = prefs.keyboardOpenDelay,
                             enableFastScroller = prefs.enableFastScroller,
                             fastScrollerAlignment = prefs.fastScrollerAlignment,
-                            backOpensAppDrawer = prefs.backOpensAppDrawer,
                             compactAppTouchArea = prefs.compactAppTouchArea,
                             keyboardDoneOpensFirstApp = prefs.keyboardDoneOpensFirstApp,
                             allApps = newAllApps,
@@ -313,6 +372,11 @@ class HomeViewModel @Inject constructor(
                 }
         }
     }
+
+    /** Refreshes the weather if due, then suspends until cancelled. Run it while Home is resumed. */
+    suspend fun refreshWeatherWhileShown() = weatherRepository.refreshWhileHomeShown()
+
+    fun onRefreshWeather() = weatherRepository.refreshNow()
 
     fun toggleFolderExpanded(id: String) {
         _state.update { state ->
@@ -510,7 +574,16 @@ class HomeViewModel @Inject constructor(
         collapseAllFolders()
         expandPrivateSpaceOnUnlock = false
         scrollToPrivateSpaceOnUnlock = false
-        _state.update { it.copy(privateSpaceScrollPending = false) }
+        // Reset the results now rather than when the search flow catches up, so the next drawer
+        // starts from the full list instead of keeping the last result scrolled into view.
+        _state.update {
+            if (it.searchText.isEmpty()) it.copy(privateSpaceScrollPending = false)
+            else it.copy(
+                searchText = "",
+                filteredAllApps = it.searchResults(""),
+                privateSpaceScrollPending = false
+            )
+        }
     }
 
     fun onToggleFavouriteAppClick(app: AppInfo) {
@@ -618,6 +691,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** A left or right swipe on Home launches the app chosen for it. */
+    fun onHorizontalSwipe(toRight: Boolean) {
+        val state = _state.value
+        onPreferenceAppLaunchRequest(
+            if (toRight) state.swipeRightAppPreference else state.swipeLeftAppPreference
+        )
+    }
+
     fun onPreferenceAppLaunchRequest(preference: String): Boolean {
         val target = preference.toAppPreferenceTarget() ?: return false
         val app = _state.value.allApps.find(target::matches) ?: return false
@@ -641,6 +722,7 @@ class HomeViewModel @Inject constructor(
     private fun launchApp(app: AppInfo) {
         // Returning from the app should show the launcher with its folders closed.
         collapseAllFolders()
+        _appLaunchEvent.tryEmit(Unit)
         when (app.itemType) {
             AppItemType.APP -> {
                 val launched = applicationContext.launchApp(
@@ -694,57 +776,89 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    // searchText arrives trimmed from the search flow.
     private fun onSearchTextChange(searchText: String) {
-        val filteredAllApps = filterDrawerApps(
-            searchText = searchText,
-            apps = _state.value.allApps,
-            includeHiddenApps = _state.value.showHiddenAppsInSearch,
-            ignoreSpecialCharacters = _state.value.ignoreSpecialCharacters,
-            searchMode = _state.value.searchMode
-        )
-        _state.update {
-            it.copy(
-                searchText = searchText,
-                filteredAllApps = filteredAllApps,
-            )
+        val state = _state.updateAndGet {
+            it.copy(searchText = searchText, filteredAllApps = it.searchResults(searchText))
         }
-        if (searchText.isNotBlank() && _state.value.autoOpenApp && filteredAllApps.size == 1) {
-            onAppLaunchRequest(filteredAllApps[0])
+        val results = state.filteredAllApps
+        if (state.autoOpenApp && searchText.isNotEmpty() && results.size == 1) {
+            onAppLaunchRequest(results[0])
         }
     }
 
     fun onKeyboardDone() {
-        val state = _state.value
         // The search flow may not have updated screen state before the keyboard action arrives.
         val searchText = searchState.text.toString().trim()
-        if (searchText.isBlank()) return
+        if (searchText.isEmpty()) return
 
-        filterDrawerApps(
-            searchText, state.allApps, state.showHiddenAppsInSearch,
-            state.ignoreSpecialCharacters, state.searchMode
-        ).firstOrNull()?.let(::onAppLaunchRequest)
+        _state.value.searchResults(searchText).firstOrNull()?.let(::onAppLaunchRequest)
     }
 
+    /**
+     * Counts today's screen time, at most once a minute within a day. Run it each time Home is
+     * resumed, and when the day changes.
+     */
     fun refreshScreenTime() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && applicationContext.isAppUsagePermissionGranted()) {
-            // Only continue if 1 minute has been passed since last update
-            if (System.currentTimeMillis() - lastScreenTimeUpdateTime < 60_000) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            !applicationContext.isAppUsagePermissionGranted()
+        ) {
+            viewModelScope.launch { preferenceHelper.set(Prefs.showScreenTimeWidget, false) }
+            return
+        }
 
-            viewModelScope.launch(Dispatchers.IO) {
-                val totalMillis = screenTimeHelper.getTodayScreenTimeMillis()
+        // It is shown in whole minutes: counted less than a minute ago, it is a minute behind at
+        // most. Both triggers fire on the first resume of a day; the second one finds the first.
+        val shown = shownScreenTime
+        if (screenTimeJob?.isActive == true || shown != null && shown.isToday() &&
+            SystemClock.elapsedRealtime() - screenTimeCountedAt < SCREEN_TIME_MIN_INTERVAL_MILLIS
+        ) {
+            return
+        }
 
-                val hours = TimeUnit.MILLISECONDS.toHours(totalMillis)
-                val minutes = TimeUnit.MILLISECONDS.toMinutes(totalMillis) % 60
-                val formattedTime = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+        screenTimeJob = viewModelScope.launch {
+            val screenTime = withContext(Dispatchers.IO) { screenTimeHelper.today() }
+                ?: run {
+                    // Just after a restart, Android may not have taken the unlock in yet.
+                    delay(SCREEN_TIME_RETRY_DELAY)
+                    withContext(Dispatchers.IO) { screenTimeHelper.today() }
+                }
+            when {
+                screenTime != null -> showScreenTime(screenTime)
 
-                _state.update { it.copy(screenTime = formattedTime) }
-
-                lastScreenTimeUpdateTime = System.currentTimeMillis()
+                // Without data, what is shown stays, as no data is not the same as no use; but
+                // not another day's count.
+                shownScreenTime?.isToday() == false -> {
+                    shownScreenTime = null
+                    _state.update { it.copy(screenTimeMinutes = null) }
+                }
             }
+        }
+    }
+
+    private fun showScreenTime(screenTime: ScreenTime) {
+        val shown = shownScreenTime
+        // A day's screen time only grows, so a lower count for the same day means data went
+        // missing: keep what is shown rather than drop back, possibly to 0.
+        val kept = if (
+            shown != null && shown.dayStart == screenTime.dayStart &&
+            screenTime.millis < shown.millis
+        ) {
+            // A few milliseconds come and go as the last events arrive; only a real drop is news.
+            if (shown.millis - screenTime.millis >= TimeUnit.MINUTES.toMillis(1)) {
+                Timber.w(
+                    "Screen time since %s went down from %d to %d ms; keeping the higher",
+                    screenTime.dayStart, shown.millis, screenTime.millis
+                )
+            }
+            shown
         } else {
-            viewModelScope.launch {
-                preferenceHelper.showScreenTimeWidget(false)
-            }
+            screenTime
+        }
+        shownScreenTime = kept
+        screenTimeCountedAt = SystemClock.elapsedRealtime()
+        _state.update {
+            it.copy(screenTimeMinutes = TimeUnit.MILLISECONDS.toMinutes(kept.millis))
         }
     }
 
@@ -753,11 +867,19 @@ class HomeViewModel @Inject constructor(
     }
 }
 
+private val SCREEN_TIME_RETRY_DELAY = 2.seconds
+private val SCREEN_TIME_MIN_INTERVAL_MILLIS = TimeUnit.MINUTES.toMillis(1)
+
 private fun HomeAppsAlignmentVertical.toArrangement(): Arrangement.Vertical = when (this) {
     HomeAppsAlignmentVertical.Top -> Arrangement.Top
     HomeAppsAlignmentVertical.Center -> Arrangement.Center
     HomeAppsAlignmentVertical.Bottom -> Arrangement.Bottom
 }
+
+private fun HomeScreenState.searchResults(searchText: String): List<AppInfo> =
+    filterDrawerApps(
+        searchText, allApps, showHiddenAppsInSearch, ignoreSpecialCharacters, searchMode
+    )
 
 private fun filterDrawerApps(
     searchText: String,
@@ -774,7 +896,12 @@ private fun filterDrawerApps(
     }
     val matchesSearch = StringUtils.appSearchMatcher(searchText, searchMode)
     return apps.filter {
-        val name = it.name.filterNot(ignoreSpecialCharacters::contains)
-        (includeHiddenApps || !it.isHidden) && matchesSearch(name)
+        (includeHiddenApps || !it.isHidden) && matchesSearch(
+            if (ignoreSpecialCharacters.isEmpty()) {
+                it.name
+            } else {
+                it.name.filterNot(ignoreSpecialCharacters::contains)
+            }
+        )
     }
 }

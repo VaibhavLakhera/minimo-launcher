@@ -38,9 +38,6 @@ enum class HomeTimeFormat(private val fallbackPattern: String) {
     companion object {
         private const val SKELETON_12 = "hhmm"
         private const val SKELETON_24 = "HHmm"
-
-        fun fromPreference(value: String?): HomeTimeFormat =
-            entries.firstOrNull { it.name == value } ?: TwelveHour
     }
 }
 

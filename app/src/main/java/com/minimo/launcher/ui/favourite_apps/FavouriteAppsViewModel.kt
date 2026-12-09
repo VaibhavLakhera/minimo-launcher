@@ -9,10 +9,12 @@ import com.minimo.launcher.data.PreferenceHelper
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.utils.AppUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -52,7 +54,9 @@ class FavouriteAppsViewModel @Inject constructor(
         viewModelScope.launch {
             appInfoDao.getAllNonHiddenAppsFlow()
                 .collect { appInfoList ->
-                    val allApps = appUtils.mapToMainAppInfo(appInfoList)
+                    val allApps = withContext(Dispatchers.Default) {
+                        appUtils.mapToMainAppInfo(appInfoList)
+                    }
                     val favouriteApps = allApps.filter { it.isFavourite }
                     val showReorderButton = favouriteApps.size > 1
                     val currentAllApps = if (_state.value.showFavouritesOnly) {

@@ -1,6 +1,7 @@
 package com.minimo.launcher.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -8,6 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.minimo.launcher.BuildConfig
+import com.minimo.launcher.data.weather.WeatherSettings
+import com.minimo.launcher.data.weather.WeatherUnit
 import com.minimo.launcher.ui.entities.AppPreferenceTarget
 import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.ui.theme.ThemeMode
@@ -28,122 +31,77 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.enums.enumEntries
 
+/** Reads and writes the settings declared in [Prefs]. */
 @Singleton
 class PreferenceHelper @Inject constructor(
     private val preferences: DataStore<Preferences>
 ) {
-    companion object {
-        private val KEY_WHATS_NEW_HANDLED_BUILD = intPreferencesKey("KEY_WHATS_NEW_HANDLED_BUILD")
-        private val KEY_INTRO_COMPLETED = booleanPreferencesKey("KEY_INTRO_COMPLETED")
-        private val KEY_THEME_MODE = stringPreferencesKey("KEY_THEME_MODE")
-        private val KEY_SET_WALLPAPER_TO_THEME_COLOR =
-            booleanPreferencesKey("KEY_SET_WALLPAPER_TO_THEME_COLOR")
-        private val KEY_ENABLE_WALLPAPER = booleanPreferencesKey("KEY_ENABLE_WALLPAPER")
-        private val KEY_ENABLE_WALLPAPER_ON_DRAWER =
-            booleanPreferencesKey("KEY_ENABLE_WALLPAPER_ON_DRAWER")
-        private val KEY_LIGHT_TEXT_ON_WALLPAPER =
-            booleanPreferencesKey("KEY_LIGHT_TEXT_ON_WALLPAPER")
-        private val KEY_DIM_WALLPAPER = booleanPreferencesKey("KEY_DIM_WALLPAPER")
-        private val KEY_DIM_WALLPAPER_PERCENTAGE =
-            intPreferencesKey("KEY_DIM_WALLPAPER_PERCENTAGE")
-        internal val KEY_HOME_APPS_ALIGN_HORIZONTAL = stringPreferencesKey("KEY_HOME_APPS_ALIGN")
-        internal val KEY_DRAWER_APPS_ALIGN_HORIZONTAL =
-            stringPreferencesKey("KEY_DRAWER_APPS_ALIGN_HORIZONTAL")
-        private val KEY_HOME_APPS_ALIGN_VERTICAL =
-            stringPreferencesKey("KEY_HOME_APPS_ALIGN_VERTICAL")
-        private val KEY_DRAWER_APPS_ALIGN_VERTICAL =
-            stringPreferencesKey("KEY_DRAWER_APPS_ALIGN_VERTICAL")
-        private val KEY_HOME_CLOCK_ALIGNMENT = stringPreferencesKey("KEY_HOME_CLOCK_ALIGNMENT")
-        private val KEY_HOME_CLOCK_MODE = stringPreferencesKey("KEY_HOME_CLOCK_MODE")
-        private val KEY_HOME_TIME_TEXT_SIZE = intPreferencesKey("KEY_HOME_TIME_TEXT_SIZE")
-        private val KEY_HOME_DATE_TEXT_SIZE = intPreferencesKey("KEY_HOME_DATE_TEXT_SIZE")
-        private val KEY_HOME_TIME_FONT = stringPreferencesKey("KEY_HOME_TIME_FONT")
-        private val KEY_HOME_DATE_FORMAT = stringPreferencesKey("KEY_HOME_DATE_FORMAT")
-        private val KEY_SHOW_HOME_CLOCK = booleanPreferencesKey("KEY_SHOW_HOME_CLOCK")
-        private val KEY_SHOW_STATUS_BAR = booleanPreferencesKey("KEY_SHOW_STATUS_BAR")
-        private val KEY_SHOW_NAVIGATION_BAR = booleanPreferencesKey("KEY_SHOW_NAVIGATION_BAR")
-        private val KEY_HOME_TEXT_SIZE = intPreferencesKey("KEY_HOME_TEXT_SIZE")
-        private val KEY_AUTO_OPEN_KEYBOARD_ALL_APPS =
-            booleanPreferencesKey("KEY_AUTO_OPEN_KEYBOARD_ALL_APPS")
-        private val KEY_DYNAMIC_THEME = booleanPreferencesKey("KEY_DYNAMIC_THEME")
-        private val KEY_DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("KEY_DOUBLE_TAP_TO_LOCK")
-        internal val KEY_TIME_FORMAT = stringPreferencesKey("KEY_TIME_FORMAT")
-        private val KEY_SHOW_BATTERY_LEVEL = booleanPreferencesKey("KEY_SHOW_BATTERY_LEVEL")
-        private val KEY_SHOW_HIDDEN_APPS_IN_SEARCH =
-            booleanPreferencesKey("KEY_SHOW_HIDDEN_APPS_IN_SEARCH")
-        private val KEY_DRAWER_SEARCH_BAR_AT_BOTTOM =
-            booleanPreferencesKey("KEY_DRAWER_SEARCH_BAR_AT_BOTTOM")
-        private val KEY_SHOW_APP_ICON_IN_HOME =
-            booleanPreferencesKey("KEY_SHOW_APP_ICON_IN_HOME")
-        private val KEY_SHOW_APP_ICON_IN_DRAWER =
-            booleanPreferencesKey("KEY_SHOW_APP_ICON_IN_DRAWER")
-        private val KEY_HOME_APP_ICON_ALIGNMENT =
-            stringPreferencesKey("KEY_HOME_APP_ICON_ALIGNMENT")
-        private val KEY_DRAWER_APP_ICON_ALIGNMENT =
-            stringPreferencesKey("KEY_DRAWER_APP_ICON_ALIGNMENT")
-        private val KEY_APP_ICON_SIZE_PERCENT =
-            intPreferencesKey("KEY_APP_ICON_SIZE_PERCENT")
-        private val KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS =
-            booleanPreferencesKey("KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS")
-        private val KEY_BLACK_THEME = booleanPreferencesKey("KEY_BLACK_THEME")
-        private val KEY_AUTO_OPEN_APP = booleanPreferencesKey("KEY_AUTO_OPEN_APP")
-        private val KEY_NOTIFICATION_DOT = booleanPreferencesKey("KEY_NOTIFICATION_DOT")
-        private val KEY_HOME_APP_VERTICAL_PADDING =
-            intPreferencesKey("KEY_HOME_APP_VERTICAL_PADDING")
-        private val KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH =
-            stringPreferencesKey("KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH")
-        private val KEY_HIDE_APP_DRAWER_SEARCH = booleanPreferencesKey("KEY_HIDE_APP_DRAWER_SEARCH")
-        private val KEY_SEARCH_MODE = stringPreferencesKey("KEY_SEARCH_MODE")
-        private val KEY_SEARCH_BAR_BACKGROUND = booleanPreferencesKey("KEY_SEARCH_BAR_BACKGROUND")
-        private val KEY_SEARCH_BAR_BORDER_PERCENT =
-            intPreferencesKey("KEY_SEARCH_BAR_BORDER_PERCENT")
-        private val KEY_HIDE_SETTINGS_ICON = booleanPreferencesKey("KEY_HIDE_SETTINGS_ICON")
-        private val KEY_SHOW_SCREEN_TIME_WIDGET =
-            booleanPreferencesKey("KEY_SHOW_SCREEN_TIME_WIDGET")
-        private val KEY_CLOCK_APP_PREFERENCE = stringPreferencesKey("KEY_CLOCK_APP_PREFERENCE")
-        private val KEY_BATTERY_APP_PREFERENCE =
-            stringPreferencesKey("KEY_BATTERY_APP_PREFERENCE")
-        private val KEY_CALENDAR_APP_PREFERENCE =
-            stringPreferencesKey("KEY_CALENDAR_APP_PREFERENCE")
-        private val KEY_SCREEN_TIME_APP_PREFERENCE =
-            stringPreferencesKey("KEY_SCREEN_TIME_APP_PREFERENCE")
-        private val KEY_SWIPE_LEFT_APP_PREFERENCE =
-            stringPreferencesKey("KEY_SWIPE_LEFT_APP_PREFERENCE")
-        private val KEY_SWIPE_RIGHT_APP_PREFERENCE =
-            stringPreferencesKey("KEY_SWIPE_RIGHT_APP_PREFERENCE")
-        private val APP_TARGET_PREFERENCE_KEYS = listOf(
-            KEY_CLOCK_APP_PREFERENCE,
-            KEY_BATTERY_APP_PREFERENCE,
-            KEY_CALENDAR_APP_PREFERENCE,
-            KEY_SCREEN_TIME_APP_PREFERENCE,
-            KEY_SWIPE_LEFT_APP_PREFERENCE,
-            KEY_SWIPE_RIGHT_APP_PREFERENCE
-        )
-        private val KEY_ICON_PACK = stringPreferencesKey("KEY_ICON_PACK")
-        private val KEY_FONT_PREFERENCE = stringPreferencesKey("KEY_FONT_PREFERENCE")
-        private val KEY_MINIMO_SETTINGS_POSITION =
-            stringPreferencesKey("KEY_MINIMO_SETTINGS_POSITION")
-        private val KEY_KEYBOARD_OPEN_DELAY = longPreferencesKey("KEY_KEYBOARD_OPEN_DELAY")
-        private val KEY_ENABLE_FAST_SCROLLER = booleanPreferencesKey("KEY_ENABLE_FAST_SCROLLER")
-        private val KEY_FAST_SCROLLER_ALIGNMENT =
-            stringPreferencesKey("KEY_FAST_SCROLLER_ALIGNMENT")
-        private val KEY_BACK_OPENS_APP_DRAWER = booleanPreferencesKey("KEY_BACK_OPENS_APP_DRAWER")
-        private val KEY_COMPACT_APP_TOUCH_AREA =
-            booleanPreferencesKey("KEY_COMPACT_APP_TOUCH_AREA")
-        private val KEY_KEYBOARD_DONE_OPENS_FIRST_APP =
-            booleanPreferencesKey("KEY_KEYBOARD_DONE_OPENS_FIRST_APP")
-        private val KEY_SCREEN_ORIENTATION = stringPreferencesKey("KEY_SCREEN_ORIENTATION")
+    suspend fun <T> set(pref: Pref<T, *>, value: T) {
+        preferences.edit { pref.write(it, value) }
     }
+
+    /** Emits the current value, then each change. */
+    fun <T> observe(pref: Pref<T, *>): Flow<T> = observe(pref::read)
+
+    fun getMainPreferencesFlow(): Flow<MainPreferences> = observe { it.toMain() }
+
+    fun getHomePreferencesFlow(): Flow<HomePreferences> = observe { it.toHome() }
+
+    fun getSearchPreferencesFlow(): Flow<SearchPreferences> = observe { it.toSearch() }
+
+    fun getWeatherSettingsFlow(): Flow<WeatherSettings> = observe { it.toWeatherSettings() }
+
+    /**
+     * Turns the weather on or off. The first time it is turned on without a chosen unit, the unit
+     * of the device's region is saved, and from then on only the user changes it.
+     */
+    suspend fun setWeatherEnabled(enabled: Boolean) {
+        preferences.edit {
+            Prefs.showWeatherWidget.write(it, enabled)
+            if (enabled && it[Prefs.weatherUnit] == null) {
+                Prefs.weatherUnit.write(it, WeatherUnit.forCurrentLocale())
+            }
+        }
+    }
+
+    /**
+     * Saves both coordinates in one write, so observers never see half of a location. Coordinates
+     * the user typed also turn off [Prefs.weatherUseDeviceLocation], which would replace them.
+     */
+    suspend fun setWeatherLocation(
+        latitude: String?,
+        longitude: String?,
+        stopUsingDeviceLocation: Boolean = false
+    ) {
+        preferences.edit {
+            Prefs.weatherLatitude.write(it, latitude)
+            Prefs.weatherLongitude.write(it, longitude)
+            if (stopUsingDeviceLocation) Prefs.weatherUseDeviceLocation.write(it, false)
+        }
+    }
+
+    fun getCustomisationPreferencesFlow(): Flow<CustomisationPreferences> = observe {
+        CustomisationPreferences(
+            main = it.toMain(),
+            home = it.toHome(),
+            notificationDot = it[Prefs.notificationDot],
+            weatherHasLocation = it.toWeatherSettings().hasLocation
+        )
+    }
+
+    // Every flow skips emissions that leave its value unchanged, so writing one setting does not
+    // wake screens that do not show it.
+    private fun <T> observe(read: (Preferences) -> T): Flow<T> =
+        preferences.data.map(read).distinctUntilChanged()
 
     suspend fun setIsIntroCompleted(isCompleted: Boolean) {
         preferences.edit {
-            it[KEY_INTRO_COMPLETED] = isCompleted
+            Prefs.introCompleted.write(it, isCompleted)
             if (isCompleted) {
-                it[KEY_WHATS_NEW_HANDLED_BUILD] = maxOf(
-                    it[KEY_WHATS_NEW_HANDLED_BUILD] ?: 0,
-                    BuildConfig.VERSION_CODE
-                )
+                val handledBuild = it[Prefs.whatsNewHandledBuild] ?: 0
+                Prefs.whatsNewHandledBuild.write(it, maxOf(handledBuild, BuildConfig.VERSION_CODE))
             }
         }
     }
@@ -152,308 +110,13 @@ class PreferenceHelper @Inject constructor(
     suspend fun claimWhatsNew(buildNumber: Int, description: String): Boolean {
         var shouldShow = false
         preferences.edit {
-            val handledBuild = it[KEY_WHATS_NEW_HANDLED_BUILD]
+            val handledBuild = it[Prefs.whatsNewHandledBuild]
             if (handledBuild == null || buildNumber > handledBuild) {
-                shouldShow = it[KEY_INTRO_COMPLETED] == true && description.isNotBlank()
-                it[KEY_WHATS_NEW_HANDLED_BUILD] = buildNumber
+                shouldShow = it[Prefs.introCompleted] && description.isNotBlank()
+                Prefs.whatsNewHandledBuild.write(it, buildNumber)
             }
         }
         return shouldShow
-    }
-
-    fun getIsIntroCompletedFlow(): Flow<Boolean> {
-        return preferences.data.map { it[KEY_INTRO_COMPLETED] ?: false }
-    }
-
-    suspend fun setThemeMode(mode: ThemeMode) {
-        preferences.edit {
-            it[KEY_THEME_MODE] = mode.name
-        }
-    }
-
-    suspend fun setHomeAppsAlignmentHorizontal(alignment: HomeAppsAlignmentHorizontal) {
-        preferences.edit {
-            it[KEY_HOME_APPS_ALIGN_HORIZONTAL] = alignment.name
-        }
-    }
-
-    suspend fun setDrawerAppsAlignmentHorizontal(alignment: HomeAppsAlignmentHorizontal) {
-        preferences.edit {
-            it[KEY_DRAWER_APPS_ALIGN_HORIZONTAL] = alignment.name
-        }
-    }
-
-    suspend fun setDrawerAppsAlignmentVertical(alignment: HomeAppsAlignmentVertical) {
-        preferences.edit {
-            it[KEY_DRAWER_APPS_ALIGN_VERTICAL] = alignment.name
-        }
-    }
-
-    suspend fun setHomeAppsAlignmentVertical(alignment: HomeAppsAlignmentVertical) {
-        preferences.edit {
-            it[KEY_HOME_APPS_ALIGN_VERTICAL] = alignment.name
-        }
-    }
-
-    suspend fun setHomeClockAlignment(alignment: HomeClockAlignment) {
-        preferences.edit {
-            it[KEY_HOME_CLOCK_ALIGNMENT] = alignment.name
-        }
-    }
-
-    suspend fun setShowHomeClock(show: Boolean) {
-        preferences.edit {
-            it[KEY_SHOW_HOME_CLOCK] = show
-        }
-    }
-
-    suspend fun setHomeTimeTextSize(size: Int?) {
-        preferences.edit {
-            if (size == null) it.remove(KEY_HOME_TIME_TEXT_SIZE)
-            else it[KEY_HOME_TIME_TEXT_SIZE] = size
-        }
-    }
-
-    suspend fun setHomeDateTextSize(size: Int?) {
-        preferences.edit {
-            if (size == null) it.remove(KEY_HOME_DATE_TEXT_SIZE)
-            else it[KEY_HOME_DATE_TEXT_SIZE] = size
-        }
-    }
-
-    suspend fun setHomeTimeFont(font: String?) {
-        preferences.edit {
-            if (font == null) it.remove(KEY_HOME_TIME_FONT)
-            else it[KEY_HOME_TIME_FONT] = font
-        }
-    }
-
-    suspend fun setHomeDateFormat(format: HomeDateFormat) {
-        preferences.edit { it[KEY_HOME_DATE_FORMAT] = format.name }
-    }
-
-    suspend fun setShowStatusBar(show: Boolean) {
-        preferences.edit {
-            it[KEY_SHOW_STATUS_BAR] = show
-        }
-    }
-
-    suspend fun setShowNavigationBar(show: Boolean) {
-        preferences.edit {
-            it[KEY_SHOW_NAVIGATION_BAR] = show
-        }
-    }
-
-    suspend fun setHomeTextSize(size: Int) {
-        preferences.edit { preferences ->
-            preferences[KEY_HOME_TEXT_SIZE] = size
-        }
-    }
-
-    suspend fun setAutoOpenKeyboardAllApps(open: Boolean) {
-        preferences.edit {
-            it[KEY_AUTO_OPEN_KEYBOARD_ALL_APPS] = open
-        }
-    }
-
-    suspend fun setDynamicTheme(enable: Boolean) {
-        preferences.edit {
-            it[KEY_DYNAMIC_THEME] = enable
-        }
-    }
-
-    suspend fun setHomeClockMode(mode: HomeClockMode) {
-        preferences.edit {
-            it[KEY_HOME_CLOCK_MODE] = mode.name
-        }
-    }
-
-    suspend fun setDoubleTapToLock(enable: Boolean) {
-        preferences.edit {
-            it[KEY_DOUBLE_TAP_TO_LOCK] = enable
-        }
-    }
-
-    suspend fun setTimeFormat(format: HomeTimeFormat) {
-        preferences.edit { it[KEY_TIME_FORMAT] = format.name }
-    }
-
-    suspend fun setShowBatteryLevel(enable: Boolean) {
-        preferences.edit {
-            it[KEY_SHOW_BATTERY_LEVEL] = enable
-        }
-    }
-
-    suspend fun setShowHiddenAppsInSearch(enable: Boolean) {
-        preferences.edit {
-            it[KEY_SHOW_HIDDEN_APPS_IN_SEARCH] = enable
-        }
-    }
-
-    suspend fun setDrawerSearchBarAtBottom(enable: Boolean) {
-        preferences.edit {
-            it[KEY_DRAWER_SEARCH_BAR_AT_BOTTOM] = enable
-        }
-    }
-
-    suspend fun setShowAppIconInHome(enable: Boolean) {
-        preferences.edit {
-            it[KEY_SHOW_APP_ICON_IN_HOME] = enable
-        }
-    }
-
-    suspend fun setShowAppIconInDrawer(enable: Boolean) {
-        preferences.edit {
-            it[KEY_SHOW_APP_ICON_IN_DRAWER] = enable
-        }
-    }
-
-    suspend fun setHomeAppIconAlignment(alignment: AppIconAlignment) {
-        preferences.edit {
-            it[KEY_HOME_APP_ICON_ALIGNMENT] = alignment.name
-        }
-    }
-
-    suspend fun setDrawerAppIconAlignment(alignment: AppIconAlignment) {
-        preferences.edit {
-            it[KEY_DRAWER_APP_ICON_ALIGNMENT] = alignment.name
-        }
-    }
-
-    suspend fun setAppIconSizePercent(percent: Int) {
-        preferences.edit {
-            it[KEY_APP_ICON_SIZE_PERCENT] = percent
-        }
-    }
-
-    suspend fun setHomeAppSizeToAllApps(enable: Boolean) {
-        preferences.edit {
-            it[KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS] = enable
-        }
-    }
-
-    suspend fun setBlackTheme(enable: Boolean) {
-        preferences.edit {
-            it[KEY_BLACK_THEME] = enable
-        }
-    }
-
-    suspend fun setSetWallpaperToThemeColor(enable: Boolean) {
-        preferences.edit {
-            it[KEY_SET_WALLPAPER_TO_THEME_COLOR] = enable
-        }
-    }
-
-    suspend fun setEnableWallpaper(enable: Boolean) {
-        preferences.edit {
-            it[KEY_ENABLE_WALLPAPER] = enable
-        }
-    }
-
-    suspend fun setEnableWallpaperOnDrawer(enable: Boolean) {
-        preferences.edit {
-            it[KEY_ENABLE_WALLPAPER_ON_DRAWER] = enable
-        }
-    }
-
-    suspend fun setLightTextOnWallpaper(enable: Boolean) {
-        preferences.edit {
-            it[KEY_LIGHT_TEXT_ON_WALLPAPER] = enable
-        }
-    }
-
-    suspend fun setDimWallpaper(enable: Boolean) {
-        preferences.edit {
-            it[KEY_DIM_WALLPAPER] = enable
-        }
-    }
-
-    suspend fun setDimWallpaperPercentage(percentage: Int) {
-        preferences.edit {
-            it[KEY_DIM_WALLPAPER_PERCENTAGE] = percentage
-        }
-    }
-
-    suspend fun setAutoOpenApp(enable: Boolean) {
-        preferences.edit {
-            it[KEY_AUTO_OPEN_APP] = enable
-        }
-    }
-
-    suspend fun setNotificationDot(enable: Boolean) {
-        preferences.edit {
-            it[KEY_NOTIFICATION_DOT] = enable
-        }
-    }
-
-    fun getNotificationDot(): Flow<Boolean> {
-        return preferences.data.map { it[KEY_NOTIFICATION_DOT] ?: false }
-    }
-
-    suspend fun setHomeAppVerticalPadding(padding: Int) {
-        preferences.edit {
-            it[KEY_HOME_APP_VERTICAL_PADDING] = padding
-        }
-    }
-
-    suspend fun setIgnoreSpecialCharacters(characters: String) {
-        preferences.edit {
-            it[KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH] = characters
-        }
-    }
-
-    suspend fun hideAppDrawerSearch(enable: Boolean) {
-        preferences.edit {
-            it[KEY_HIDE_APP_DRAWER_SEARCH] = enable
-        }
-    }
-
-    suspend fun setHideSettingsIcon(hide: Boolean) {
-        preferences.edit {
-            it[KEY_HIDE_SETTINGS_ICON] = hide
-        }
-    }
-
-    suspend fun showScreenTimeWidget(enable: Boolean) {
-        preferences.edit {
-            it[KEY_SHOW_SCREEN_TIME_WIDGET] = enable
-        }
-    }
-
-    suspend fun setClockAppPreference(appData: String) {
-        preferences.edit {
-            it[KEY_CLOCK_APP_PREFERENCE] = appData
-        }
-    }
-
-    suspend fun setBatteryAppPreference(appData: String) {
-        preferences.edit {
-            it[KEY_BATTERY_APP_PREFERENCE] = appData
-        }
-    }
-
-    suspend fun setCalendarAppPreference(appData: String) {
-        preferences.edit {
-            it[KEY_CALENDAR_APP_PREFERENCE] = appData
-        }
-    }
-
-    suspend fun setScreenTimeAppPreference(appData: String) {
-        preferences.edit {
-            it[KEY_SCREEN_TIME_APP_PREFERENCE] = appData
-        }
-    }
-
-    suspend fun setSwipeLeftAppPreference(appData: String) {
-        preferences.edit {
-            it[KEY_SWIPE_LEFT_APP_PREFERENCE] = appData
-        }
-    }
-
-    suspend fun setSwipeRightAppPreference(appData: String) {
-        preferences.edit {
-            it[KEY_SWIPE_RIGHT_APP_PREFERENCE] = appData
-        }
     }
 
     suspend fun remapAppPreferences(
@@ -462,363 +125,314 @@ class PreferenceHelper @Inject constructor(
         if (replacements.isEmpty()) return
 
         preferences.edit { prefs ->
-            APP_TARGET_PREFERENCE_KEYS.forEach { key ->
-                val currentValue = prefs[key] ?: return@forEach
-                val currentTarget = currentValue.toAppPreferenceTarget() ?: return@forEach
+            Prefs.appTargets.forEach { pref ->
+                val currentTarget = prefs[pref].toAppPreferenceTarget() ?: return@forEach
                 val replacement = replacements[currentTarget] ?: return@forEach
-                prefs[key] = replacement.preferenceValue
+                pref.write(prefs, replacement.preferenceValue)
             }
         }
     }
 
-    suspend fun setIconPack(packageName: String) {
-        preferences.edit {
-            it[KEY_ICON_PACK] = packageName
+    /**
+     * Clears every app target that still holds one of [staleValues], in one write. A target the
+     * user changed since [staleValues] was read is left alone.
+     */
+    suspend fun clearAppTargets(staleValues: Set<String>) {
+        if (staleValues.isEmpty()) return
+
+        preferences.edit { prefs ->
+            Prefs.appTargets.forEach { pref ->
+                if (prefs[pref] in staleValues) pref.write(prefs, "")
+            }
         }
     }
 
     /** Switches back to the default icons when the selected pack is no longer installed. */
     suspend fun clearIconPackIfUnavailable(installedPacks: Set<String>) {
         preferences.edit { prefs ->
-            val selected = prefs[KEY_ICON_PACK]
-            if (!selected.isNullOrEmpty() && selected !in installedPacks) {
-                prefs.remove(KEY_ICON_PACK)
+            val selected = prefs[Prefs.iconPack]
+            if (selected.isNotEmpty() && selected !in installedPacks) {
+                prefs.remove(Prefs.iconPack.key)
             }
-        }
-    }
-
-    suspend fun setFontPreference(font: String) {
-        preferences.edit {
-            it[KEY_FONT_PREFERENCE] = font
         }
     }
 
     // Switches every setting that uses [font] back to its default.
     suspend fun clearFontPreferences(font: String) {
         preferences.edit {
-            if (it[KEY_FONT_PREFERENCE] == font) it[KEY_FONT_PREFERENCE] = ""
-            if (it[KEY_HOME_TIME_FONT] == font) it.remove(KEY_HOME_TIME_FONT)
+            if (it[Prefs.fontPreference] == font) Prefs.fontPreference.write(it, "")
+            if (it[Prefs.homeTimeFont] == font) Prefs.homeTimeFont.write(it, null)
         }
     }
 
-    suspend fun setScreenOrientation(orientation: ScreenOrientation) {
-        preferences.edit {
-            it[KEY_SCREEN_ORIENTATION] = orientation.label
-        }
-    }
+    private fun Preferences.toSearch() = SearchPreferences(
+        searchMode = this[Prefs.searchMode],
+        searchBarBackground = this[Prefs.searchBarBackground],
+        searchBarBorderPercent = this[Prefs.searchBarBorderPercent]
+    )
 
-    suspend fun setKeyboardOpenDelay(delay: Long) {
-        preferences.edit {
-            it[KEY_KEYBOARD_OPEN_DELAY] = delay
-        }
-    }
+    private fun Preferences.toMain() = MainPreferences(
+        themeMode = this[Prefs.themeMode],
+        fontPreference = this[Prefs.fontPreference],
+        screenOrientation = this[Prefs.screenOrientation],
+        showStatusBar = this[Prefs.showStatusBar],
+        showNavigationBar = this[Prefs.showNavigationBar],
+        dynamicTheme = this[Prefs.dynamicTheme],
+        blackTheme = this[Prefs.blackTheme],
+        setWallpaperToThemeColor = this[Prefs.setWallpaperToThemeColor],
+        enableWallpaper = this[Prefs.enableWallpaper],
+        enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
+        dimWallpaper = this[Prefs.dimWallpaper],
+        dimWallpaperPercentage = this[Prefs.dimWallpaperPercentage],
+        lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper]
+    )
 
-    suspend fun setEnableFastScroller(enable: Boolean) {
-        preferences.edit {
-            it[KEY_ENABLE_FAST_SCROLLER] = enable
-        }
-    }
+    private fun Preferences.toHome() = HomePreferences(
+        homeAppsAlignmentHorizontal = this[Prefs.homeAppsAlignmentHorizontal],
+        drawerAppsAlignmentHorizontal = this[Prefs.drawerAppsAlignmentHorizontal],
+        homeAppsAlignmentVertical = this[Prefs.homeAppsAlignmentVertical],
+        drawerAppsAlignmentVertical = this[Prefs.drawerAppsAlignmentVertical],
+        homeClockAlignment = this[Prefs.homeClockAlignment],
+        showHomeClock = this[Prefs.showHomeClock],
+        homeTimeTextSize = this[Prefs.homeTimeTextSize],
+        homeDateTextSize = this[Prefs.homeDateTextSize],
+        homeTimeFont = this[Prefs.homeTimeFont],
+        homeDateFormat = this[Prefs.homeDateFormat],
+        homeTextSize = this[Prefs.homeTextSize],
+        drawerTextSize = this[Prefs.drawerTextSize],
+        autoOpenKeyboardAllApps = this[Prefs.autoOpenKeyboardAllApps],
+        homeClockMode = this[Prefs.homeClockMode],
+        doubleTapToLock = this[Prefs.doubleTapToLock],
+        timeFormat = this[Prefs.timeFormat],
+        showBatteryLevel = this[Prefs.showBatteryLevel],
+        showHiddenAppsInSearch = this[Prefs.showHiddenAppsInSearch],
+        drawerSearchBarAtBottom = this[Prefs.drawerSearchBarAtBottom],
+        showAppIconInHome = this[Prefs.showAppIconInHome],
+        showAppIconInDrawer = this[Prefs.showAppIconInDrawer],
+        homeAppIconAlignment = this[Prefs.homeAppIconAlignment],
+        drawerAppIconAlignment = this[Prefs.drawerAppIconAlignment],
+        homeAppIconSizePercent = this[Prefs.homeAppIconSizePercent],
+        drawerAppIconSizePercent = this[Prefs.drawerAppIconSizePercent],
+        iconPack = this[Prefs.iconPack],
+        autoOpenApp = this[Prefs.autoOpenApp],
+        homeAppVerticalPadding = this[Prefs.homeAppVerticalPadding],
+        drawerAppVerticalPadding = this[Prefs.drawerAppVerticalPadding],
+        ignoreSpecialCharacters = this[Prefs.ignoreSpecialCharacters],
+        searchMode = this[Prefs.searchMode],
+        searchBarBorderPercent = this[Prefs.searchBarBorderPercent],
+        searchBarBackground = this[Prefs.searchBarBackground],
+        hideAppDrawerSearch = this[Prefs.hideAppDrawerSearch],
+        hideSettingsIcon = this[Prefs.hideSettingsIcon],
+        minimoSettingsPosition = this[Prefs.minimoSettingsPosition],
+        enableWallpaper = this[Prefs.enableWallpaper],
+        enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
+        showScreenTimeWidget = this[Prefs.showScreenTimeWidget],
+        showWeatherWidget = this[Prefs.showWeatherWidget],
+        lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper],
+        clockAppPreference = this[Prefs.clockApp],
+        batteryAppPreference = this[Prefs.batteryApp],
+        calendarAppPreference = this[Prefs.calendarApp],
+        screenTimeAppPreference = this[Prefs.screenTimeApp],
+        swipeLeftAppPreference = this[Prefs.swipeLeftApp],
+        swipeRightAppPreference = this[Prefs.swipeRightApp],
+        keyboardOpenDelay = this[Prefs.keyboardOpenDelay],
+        enableFastScroller = this[Prefs.enableFastScroller],
+        fastScrollerAlignment = this[Prefs.fastScrollerAlignment],
+        compactAppTouchArea = this[Prefs.compactAppTouchArea],
+        keyboardDoneOpensFirstApp = this[Prefs.keyboardDoneOpensFirstApp]
+    )
+}
 
-    suspend fun setFastScrollerAlignment(alignment: FastScrollerAlignment) {
-        preferences.edit {
-            it[KEY_FAST_SCROLLER_ALIGNMENT] = alignment.name
-        }
-    }
+/**
+ * One stored setting: its DataStore key, its default, and how its value is stored. A stored value
+ * that cannot be decoded (for example an enum entry that no longer exists) reads as [default].
+ * Writing a value that encodes to null removes the key.
+ */
+class Pref<T, S>(
+    val key: Preferences.Key<S>,
+    private val default: T,
+    private val decode: (S) -> T?,
+    private val encode: (T) -> S?
+) {
+    fun read(prefs: Preferences): T = prefs[key]?.let(decode) ?: default
 
-    suspend fun setBackOpensAppDrawer(enable: Boolean) {
-        preferences.edit {
-            it[KEY_BACK_OPENS_APP_DRAWER] = enable
-        }
+    fun write(prefs: MutablePreferences, value: T) {
+        val stored = encode(value)
+        if (stored == null) prefs.remove(key) else prefs[key] = stored
     }
+}
 
-    suspend fun setCompactAppTouchArea(enable: Boolean) {
-        preferences.edit {
-            it[KEY_COMPACT_APP_TOUCH_AREA] = enable
-        }
-    }
+operator fun <T> Preferences.get(pref: Pref<T, *>): T = pref.read(this)
 
-    suspend fun setKeyboardDoneOpensFirstApp(enable: Boolean) {
-        preferences.edit {
-            it[KEY_KEYBOARD_DONE_OPENS_FIRST_APP] = enable
-        }
-    }
+private fun <T> sameAsStored(key: Preferences.Key<T>, default: T): Pref<T, T> =
+    Pref(key, default, { it }, { it })
 
-    suspend fun setMinimoSettingsPosition(position: MinimoSettingsPosition) {
-        preferences.edit {
-            it[KEY_MINIMO_SETTINGS_POSITION] = position.name
-        }
-    }
+private fun boolPref(name: String, default: Boolean) =
+    sameAsStored(booleanPreferencesKey(name), default)
 
-    suspend fun setSearchMode(mode: SearchMode) {
-        preferences.edit {
-            it[KEY_SEARCH_MODE] = mode.name
-        }
-    }
+private fun intPref(name: String, default: Int) = sameAsStored(intPreferencesKey(name), default)
+private fun longPref(name: String, default: Long) = sameAsStored(longPreferencesKey(name), default)
+private fun stringPref(name: String, default: String = "") =
+    sameAsStored(stringPreferencesKey(name), default)
 
-    suspend fun setSearchBarBorderPercent(percent: Int) {
-        preferences.edit {
-            it[KEY_SEARCH_BAR_BORDER_PERCENT] = percent
-        }
-    }
+/** Unset by default; writing null removes the key. */
+private fun optionalIntPref(name: String): Pref<Int?, Int> =
+    Pref(intPreferencesKey(name), null, { it }, { it })
 
-    suspend fun setSearchBarBackground(enable: Boolean) {
-        preferences.edit {
-            it[KEY_SEARCH_BAR_BACKGROUND] = enable
-        }
-    }
+private fun Preferences.toWeatherSettings() = WeatherSettings(
+    enabled = this[Prefs.showWeatherWidget],
+    latitude = this[Prefs.weatherLatitude]?.toDoubleOrNull(),
+    longitude = this[Prefs.weatherLongitude]?.toDoubleOrNull(),
+    useDeviceLocation = this[Prefs.weatherUseDeviceLocation],
+    // Saved when the weather is first turned on; the region's unit only stands in until then.
+    unit = this[Prefs.weatherUnit] ?: WeatherUnit.forCurrentLocale(),
+    // Only the offered intervals are valid; anything else falls back to the default.
+    refreshIntervalMinutes = this[Prefs.weatherRefreshIntervalMinutes]
+        .takeIf { it in WeatherSettings.REFRESH_INTERVAL_OPTIONS_MINUTES }
+        ?: WeatherSettings.DEFAULT_REFRESH_INTERVAL_MINUTES
+)
 
-    fun getSearchPreferencesFlow(): Flow<SearchPreferences> {
-        return preferences.data.map { prefs ->
-            SearchPreferences(
-                searchMode = getSearchModeFromPref(prefs[KEY_SEARCH_MODE]),
-                searchBarBackground = prefs[KEY_SEARCH_BAR_BACKGROUND] ?: false,
-                searchBarBorderPercent = prefs[KEY_SEARCH_BAR_BORDER_PERCENT]
-                    ?: Constants.DEFAULT_SEARCH_BAR_BORDER_PERCENT
-            )
-        }.distinctUntilChanged()
-    }
+private fun optionalStringPref(name: String): Pref<String?, String> =
+    Pref(stringPreferencesKey(name), null, { it }, { it })
 
-    fun getMainPreferencesFlow(): Flow<MainPreferences> {
-        return preferences.data.map { prefs ->
-            MainPreferences(
-                themeMode = getThemeModeFromPref(prefs[KEY_THEME_MODE]),
-                fontPreference = prefs[KEY_FONT_PREFERENCE] ?: "",
-                screenOrientation = getScreenOrientationFromPref(prefs[KEY_SCREEN_ORIENTATION]),
-                showStatusBar = prefs[KEY_SHOW_STATUS_BAR] ?: true,
-                showNavigationBar = prefs[KEY_SHOW_NAVIGATION_BAR] ?: true,
-                dynamicTheme = prefs[KEY_DYNAMIC_THEME] ?: false,
-                blackTheme = getBlackThemeFromPref(prefs[KEY_BLACK_THEME], prefs[KEY_THEME_MODE]),
-                setWallpaperToThemeColor = prefs[KEY_SET_WALLPAPER_TO_THEME_COLOR] ?: false,
-                enableWallpaper = prefs[KEY_ENABLE_WALLPAPER] ?: false,
-                enableWallpaperOnDrawer = prefs[KEY_ENABLE_WALLPAPER_ON_DRAWER] ?: false,
-                dimWallpaper = prefs[KEY_DIM_WALLPAPER] ?: false,
-                dimWallpaperPercentage = prefs[KEY_DIM_WALLPAPER_PERCENTAGE]
-                    ?: Constants.DEFAULT_DIM_WALLPAPER_PERCENTAGE,
-                lightTextOnWallpaper = prefs[KEY_LIGHT_TEXT_ON_WALLPAPER] ?: true
-            )
-        }
-    }
+/** Unset (null) by default; writing null removes the key. */
+private inline fun <reified E : Enum<E>> optionalEnumPref(name: String): Pref<E?, String> = Pref(
+    key = stringPreferencesKey(name),
+    default = null,
+    decode = { stored -> enumEntries<E>().firstOrNull { it.name == stored } },
+    encode = { it?.name }
+)
 
-    fun getHomePreferencesFlow(): Flow<HomePreferences> {
-        return preferences.data.map { prefs ->
-            HomePreferences(
-                homeAppsAlignmentHorizontal = getHomeAppsAlignmentHorizontalFromPref(prefs[KEY_HOME_APPS_ALIGN_HORIZONTAL]),
-                drawerAppsAlignmentHorizontal = getDrawerAppsAlignmentHorizontalFromPref(prefs[KEY_DRAWER_APPS_ALIGN_HORIZONTAL]),
-                homeAppsAlignmentVertical = getHomeAppsAlignmentVerticalFromPref(prefs[KEY_HOME_APPS_ALIGN_VERTICAL]),
-                drawerAppsAlignmentVertical = getDrawerAppsAlignmentVerticalFromPref(prefs[KEY_DRAWER_APPS_ALIGN_VERTICAL]),
-                homeClockAlignment = getHomeClockAlignmentFromPref(prefs[KEY_HOME_CLOCK_ALIGNMENT]),
-                showHomeClock = prefs[KEY_SHOW_HOME_CLOCK] ?: false,
-                homeTimeTextSize = prefs[KEY_HOME_TIME_TEXT_SIZE],
-                homeDateTextSize = prefs[KEY_HOME_DATE_TEXT_SIZE],
-                homeTimeFont = prefs[KEY_HOME_TIME_FONT],
-                homeDateFormat = HomeDateFormat.fromPreference(prefs[KEY_HOME_DATE_FORMAT]),
-                homeTextSize = prefs[KEY_HOME_TEXT_SIZE] ?: Constants.DEFAULT_HOME_TEXT_SIZE,
-                autoOpenKeyboardAllApps = prefs[KEY_AUTO_OPEN_KEYBOARD_ALL_APPS] ?: false,
-                homeClockMode = getHomeClockModeFromPref(prefs[KEY_HOME_CLOCK_MODE]),
-                doubleTapToLock = prefs[KEY_DOUBLE_TAP_TO_LOCK] ?: false,
-                timeFormat = HomeTimeFormat.fromPreference(prefs[KEY_TIME_FORMAT]),
-                showBatteryLevel = prefs[KEY_SHOW_BATTERY_LEVEL] ?: false,
-                showHiddenAppsInSearch = prefs[KEY_SHOW_HIDDEN_APPS_IN_SEARCH] ?: true,
-                drawerSearchBarAtBottom = prefs[KEY_DRAWER_SEARCH_BAR_AT_BOTTOM] ?: false,
-                showAppIconInHome = prefs[KEY_SHOW_APP_ICON_IN_HOME] ?: false,
-                showAppIconInDrawer = prefs[KEY_SHOW_APP_ICON_IN_DRAWER] ?: false,
-                homeAppIconAlignment = getAppIconAlignmentFromPref(
-                    prefs[KEY_HOME_APP_ICON_ALIGNMENT]
-                ),
-                drawerAppIconAlignment = getAppIconAlignmentFromPref(
-                    prefs[KEY_DRAWER_APP_ICON_ALIGNMENT]
-                ),
-                appIconSizePercent = prefs[KEY_APP_ICON_SIZE_PERCENT]
-                    ?: Constants.DEFAULT_APP_ICON_SIZE_PERCENT,
-                iconPack = prefs[KEY_ICON_PACK] ?: "",
-                applyHomeAppSizeToAllApps = prefs[KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS] ?: false,
-                autoOpenApp = prefs[KEY_AUTO_OPEN_APP] ?: false,
-                homeAppVerticalPadding = prefs[KEY_HOME_APP_VERTICAL_PADDING] ?: Constants.DEFAULT_HOME_VERTICAL_PADDING,
-                ignoreSpecialCharacters = prefs[KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH] ?: "",
-                searchMode = getSearchModeFromPref(prefs[KEY_SEARCH_MODE]),
-                searchBarBorderPercent = prefs[KEY_SEARCH_BAR_BORDER_PERCENT]
-                    ?: Constants.DEFAULT_SEARCH_BAR_BORDER_PERCENT,
-                searchBarBackground = prefs[KEY_SEARCH_BAR_BACKGROUND] ?: false,
-                hideAppDrawerSearch = prefs[KEY_HIDE_APP_DRAWER_SEARCH] ?: false,
-                hideSettingsIcon = prefs[KEY_HIDE_SETTINGS_ICON] ?: false,
-                minimoSettingsPosition = getMinimoSettingsPositionFromPref(prefs[KEY_MINIMO_SETTINGS_POSITION]),
-                enableWallpaper = prefs[KEY_ENABLE_WALLPAPER] ?: false,
-                enableWallpaperOnDrawer = prefs[KEY_ENABLE_WALLPAPER_ON_DRAWER] ?: false,
-                showScreenTimeWidget = prefs[KEY_SHOW_SCREEN_TIME_WIDGET] ?: false,
-                lightTextOnWallpaper = prefs[KEY_LIGHT_TEXT_ON_WALLPAPER] ?: true,
-                clockAppPreference = prefs[KEY_CLOCK_APP_PREFERENCE] ?: "",
-                batteryAppPreference = prefs[KEY_BATTERY_APP_PREFERENCE] ?: "",
-                calendarAppPreference = prefs[KEY_CALENDAR_APP_PREFERENCE] ?: "",
-                screenTimeAppPreference = prefs[KEY_SCREEN_TIME_APP_PREFERENCE] ?: "",
-                swipeLeftAppPreference = prefs[KEY_SWIPE_LEFT_APP_PREFERENCE] ?: "",
-                swipeRightAppPreference = prefs[KEY_SWIPE_RIGHT_APP_PREFERENCE] ?: "",
-                keyboardOpenDelay = prefs[KEY_KEYBOARD_OPEN_DELAY]
-                    ?: Constants.DEFAULT_KEYBOARD_OPEN_DELAY,
-                enableFastScroller = prefs[KEY_ENABLE_FAST_SCROLLER] ?: false,
-                fastScrollerAlignment = getFastScrollerAlignmentFromPref(
-                    prefs[KEY_FAST_SCROLLER_ALIGNMENT]
-                ),
-                backOpensAppDrawer = prefs[KEY_BACK_OPENS_APP_DRAWER] ?: true,
-                compactAppTouchArea = prefs[KEY_COMPACT_APP_TOUCH_AREA] ?: false,
-                keyboardDoneOpensFirstApp =
-                    prefs[KEY_KEYBOARD_DONE_OPENS_FIRST_APP] ?: false
-            )
-        }
-    }
+/** Stored as [storedAs], the entry name unless the enum persists something else. */
+private inline fun <reified E : Enum<E>> enumPref(
+    name: String,
+    default: E,
+    crossinline storedAs: (E) -> String = { it.name }
+): Pref<E, String> = Pref(
+    key = stringPreferencesKey(name),
+    default = default,
+    decode = { stored -> enumEntries<E>().firstOrNull { storedAs(it) == stored } },
+    encode = { storedAs(it) }
+)
 
-    fun getCustomisationPreferencesFlow(): Flow<CustomisationPreferences> {
-        return preferences.data.map { prefs ->
-            CustomisationPreferences(
-                themeMode = getThemeModeFromPref(prefs[KEY_THEME_MODE]),
-                fontPreference = prefs[KEY_FONT_PREFERENCE] ?: "",
-                screenOrientation = getScreenOrientationFromPref(prefs[KEY_SCREEN_ORIENTATION]),
-                homeAppsAlignmentHorizontal = getHomeAppsAlignmentHorizontalFromPref(prefs[KEY_HOME_APPS_ALIGN_HORIZONTAL]),
-                drawerAppsAlignmentHorizontal = getDrawerAppsAlignmentHorizontalFromPref(prefs[KEY_DRAWER_APPS_ALIGN_HORIZONTAL]),
-                homeAppsAlignmentVertical = getHomeAppsAlignmentVerticalFromPref(prefs[KEY_HOME_APPS_ALIGN_VERTICAL]),
-                drawerAppsAlignmentVertical = getDrawerAppsAlignmentVerticalFromPref(prefs[KEY_DRAWER_APPS_ALIGN_VERTICAL]),
-                homeClockAlignment = getHomeClockAlignmentFromPref(prefs[KEY_HOME_CLOCK_ALIGNMENT]),
-                showHomeClock = prefs[KEY_SHOW_HOME_CLOCK] ?: false,
-                homeTimeTextSize = prefs[KEY_HOME_TIME_TEXT_SIZE],
-                homeDateTextSize = prefs[KEY_HOME_DATE_TEXT_SIZE],
-                homeTimeFont = prefs[KEY_HOME_TIME_FONT],
-                homeDateFormat = HomeDateFormat.fromPreference(prefs[KEY_HOME_DATE_FORMAT]),
-                showStatusBar = prefs[KEY_SHOW_STATUS_BAR] ?: true,
-                showNavigationBar = prefs[KEY_SHOW_NAVIGATION_BAR] ?: true,
-                homeTextSize = prefs[KEY_HOME_TEXT_SIZE] ?: Constants.DEFAULT_HOME_TEXT_SIZE,
-                autoOpenKeyboardAllApps = prefs[KEY_AUTO_OPEN_KEYBOARD_ALL_APPS] ?: false,
-                dynamicTheme = prefs[KEY_DYNAMIC_THEME] ?: false,
-                homeClockMode = getHomeClockModeFromPref(prefs[KEY_HOME_CLOCK_MODE]),
-                doubleTapToLock = prefs[KEY_DOUBLE_TAP_TO_LOCK] ?: false,
-                timeFormat = HomeTimeFormat.fromPreference(prefs[KEY_TIME_FORMAT]),
-                showBatteryLevel = prefs[KEY_SHOW_BATTERY_LEVEL] ?: false,
-                showHiddenAppsInSearch = prefs[KEY_SHOW_HIDDEN_APPS_IN_SEARCH] ?: true,
-                drawerSearchBarAtBottom = prefs[KEY_DRAWER_SEARCH_BAR_AT_BOTTOM] ?: false,
-                showAppIconInHome = prefs[KEY_SHOW_APP_ICON_IN_HOME] ?: false,
-                showAppIconInDrawer = prefs[KEY_SHOW_APP_ICON_IN_DRAWER] ?: false,
-                homeAppIconAlignment = getAppIconAlignmentFromPref(
-                    prefs[KEY_HOME_APP_ICON_ALIGNMENT]
-                ),
-                drawerAppIconAlignment = getAppIconAlignmentFromPref(
-                    prefs[KEY_DRAWER_APP_ICON_ALIGNMENT]
-                ),
-                appIconSizePercent = prefs[KEY_APP_ICON_SIZE_PERCENT]
-                    ?: Constants.DEFAULT_APP_ICON_SIZE_PERCENT,
-                iconPack = prefs[KEY_ICON_PACK] ?: "",
-                applyHomeAppSizeToAllApps = prefs[KEY_APPLY_HOME_APP_SIZE_TO_ALL_APPS] ?: false,
-                blackTheme = getBlackThemeFromPref(prefs[KEY_BLACK_THEME], prefs[KEY_THEME_MODE]),
-                setWallpaperToThemeColor = prefs[KEY_SET_WALLPAPER_TO_THEME_COLOR] ?: false,
-                enableWallpaper = prefs[KEY_ENABLE_WALLPAPER] ?: false,
-                enableWallpaperOnDrawer = prefs[KEY_ENABLE_WALLPAPER_ON_DRAWER] ?: false,
-                lightTextOnWallpaper = prefs[KEY_LIGHT_TEXT_ON_WALLPAPER] ?: true,
-                dimWallpaper = prefs[KEY_DIM_WALLPAPER] ?: false,
-                dimWallpaperPercentage = prefs[KEY_DIM_WALLPAPER_PERCENTAGE]
-                    ?: Constants.DEFAULT_DIM_WALLPAPER_PERCENTAGE,
-                autoOpenApp = prefs[KEY_AUTO_OPEN_APP] ?: false,
-                notificationDot = prefs[KEY_NOTIFICATION_DOT] ?: false,
-                homeAppVerticalPadding = prefs[KEY_HOME_APP_VERTICAL_PADDING] ?: Constants.DEFAULT_HOME_VERTICAL_PADDING,
-                ignoreSpecialCharacters = prefs[KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH] ?: "",
-                searchMode = getSearchModeFromPref(prefs[KEY_SEARCH_MODE]),
-                searchBarBorderPercent = prefs[KEY_SEARCH_BAR_BORDER_PERCENT]
-                    ?: Constants.DEFAULT_SEARCH_BAR_BORDER_PERCENT,
-                searchBarBackground = prefs[KEY_SEARCH_BAR_BACKGROUND] ?: false,
-                hideAppDrawerSearch = prefs[KEY_HIDE_APP_DRAWER_SEARCH] ?: false,
-                hideSettingsIcon = prefs[KEY_HIDE_SETTINGS_ICON] ?: false,
-                minimoSettingsPosition = getMinimoSettingsPositionFromPref(prefs[KEY_MINIMO_SETTINGS_POSITION]),
-                showScreenTimeWidget = prefs[KEY_SHOW_SCREEN_TIME_WIDGET] ?: false,
-                clockAppPreference = prefs[KEY_CLOCK_APP_PREFERENCE] ?: "",
-                batteryAppPreference = prefs[KEY_BATTERY_APP_PREFERENCE] ?: "",
-                calendarAppPreference = prefs[KEY_CALENDAR_APP_PREFERENCE] ?: "",
-                screenTimeAppPreference = prefs[KEY_SCREEN_TIME_APP_PREFERENCE] ?: "",
-                swipeLeftAppPreference = prefs[KEY_SWIPE_LEFT_APP_PREFERENCE] ?: "",
-                swipeRightAppPreference = prefs[KEY_SWIPE_RIGHT_APP_PREFERENCE] ?: "",
-                keyboardOpenDelay = prefs[KEY_KEYBOARD_OPEN_DELAY]
-                    ?: Constants.DEFAULT_KEYBOARD_OPEN_DELAY,
-                enableFastScroller = prefs[KEY_ENABLE_FAST_SCROLLER] ?: false,
-                fastScrollerAlignment = getFastScrollerAlignmentFromPref(
-                    prefs[KEY_FAST_SCROLLER_ALIGNMENT]
-                ),
-                backOpensAppDrawer = prefs[KEY_BACK_OPENS_APP_DRAWER] ?: true,
-                compactAppTouchArea = prefs[KEY_COMPACT_APP_TOUCH_AREA] ?: false,
-                keyboardDoneOpensFirstApp =
-                    prefs[KEY_KEYBOARD_DONE_OPENS_FIRST_APP] ?: false
-            )
-        }
-    }
+/**
+ * Every setting the app stores. Key names are what existing installs have on disk: never rename
+ * one, and never change a setting's stored type or encoding without a DataMigration.
+ */
+object Prefs {
+    val introCompleted = boolPref("KEY_INTRO_COMPLETED", false)
+    val whatsNewHandledBuild = optionalIntPref("KEY_WHATS_NEW_HANDLED_BUILD")
 
-    private fun getSearchModeFromPref(mode: String?): SearchMode {
-        return SearchMode.entries.find { it.name == mode } ?: SearchMode.Contains
-    }
+    // Main
+    val themeMode = enumPref("KEY_THEME_MODE", ThemeMode.System)
+    val fontPreference = stringPref("KEY_FONT_PREFERENCE")
+    val screenOrientation =
+        enumPref("KEY_SCREEN_ORIENTATION", ScreenOrientation.Portrait, storedAs = { it.label })
+    val showStatusBar = boolPref("KEY_SHOW_STATUS_BAR", true)
+    val showNavigationBar = boolPref("KEY_SHOW_NAVIGATION_BAR", true)
+    val dynamicTheme = boolPref("KEY_DYNAMIC_THEME", false)
+    val blackTheme = boolPref("KEY_BLACK_THEME", false)
+    val setWallpaperToThemeColor = boolPref("KEY_SET_WALLPAPER_TO_THEME_COLOR", false)
+    val enableWallpaper = boolPref("KEY_ENABLE_WALLPAPER", false)
+    val enableWallpaperOnDrawer = boolPref("KEY_ENABLE_WALLPAPER_ON_DRAWER", false)
+    val dimWallpaper = boolPref("KEY_DIM_WALLPAPER", false)
+    val dimWallpaperPercentage =
+        intPref("KEY_DIM_WALLPAPER_PERCENTAGE", Constants.DEFAULT_DIM_WALLPAPER_PERCENTAGE)
+    val lightTextOnWallpaper = boolPref("KEY_LIGHT_TEXT_ON_WALLPAPER", true)
 
-    private fun getThemeModeFromPref(mode: String?): ThemeMode {
-        // Preserve the old Black mode, which predates the separate Black Theme toggle.
-        return when (mode) {
-            "Black" -> ThemeMode.Dark
-            else -> ThemeMode.entries.find { it.name == mode } ?: ThemeMode.System
-        }
-    }
+    // Home and drawer layout. The home keys predate the drawer's own settings, so two of them
+    // keep names without "HOME".
+    val homeAppsAlignmentHorizontal =
+        enumPref("KEY_HOME_APPS_ALIGN", HomeAppsAlignmentHorizontal.Start)
+    val drawerAppsAlignmentHorizontal =
+        enumPref("KEY_DRAWER_APPS_ALIGN_HORIZONTAL", HomeAppsAlignmentHorizontal.Start)
+    val homeAppsAlignmentVertical =
+        enumPref("KEY_HOME_APPS_ALIGN_VERTICAL", HomeAppsAlignmentVertical.Center)
+    val drawerAppsAlignmentVertical =
+        enumPref("KEY_DRAWER_APPS_ALIGN_VERTICAL", HomeAppsAlignmentVertical.Top)
+    val homeTextSize = intPref("KEY_HOME_TEXT_SIZE", Constants.DEFAULT_HOME_TEXT_SIZE)
+    val drawerTextSize = intPref("KEY_DRAWER_TEXT_SIZE", Constants.DEFAULT_HOME_TEXT_SIZE)
+    val homeAppVerticalPadding =
+        intPref("KEY_HOME_APP_VERTICAL_PADDING", Constants.DEFAULT_HOME_VERTICAL_PADDING)
+    val drawerAppVerticalPadding =
+        intPref("KEY_DRAWER_APP_VERTICAL_PADDING", Constants.DEFAULT_HOME_VERTICAL_PADDING)
+    val showAppIconInHome = boolPref("KEY_SHOW_APP_ICON_IN_HOME", false)
+    val showAppIconInDrawer = boolPref("KEY_SHOW_APP_ICON_IN_DRAWER", false)
+    val homeAppIconAlignment = enumPref("KEY_HOME_APP_ICON_ALIGNMENT", AppIconAlignment.Left)
+    val drawerAppIconAlignment = enumPref("KEY_DRAWER_APP_ICON_ALIGNMENT", AppIconAlignment.Left)
+    val homeAppIconSizePercent =
+        intPref("KEY_APP_ICON_SIZE_PERCENT", Constants.DEFAULT_APP_ICON_SIZE_PERCENT)
+    val drawerAppIconSizePercent =
+        intPref("KEY_DRAWER_APP_ICON_SIZE_PERCENT", Constants.DEFAULT_APP_ICON_SIZE_PERCENT)
+    val iconPack = stringPref("KEY_ICON_PACK")
+    val compactAppTouchArea = boolPref("KEY_COMPACT_APP_TOUCH_AREA", false)
+    val notificationDot = boolPref("KEY_NOTIFICATION_DOT", false)
+    val minimoSettingsPosition =
+        enumPref("KEY_MINIMO_SETTINGS_POSITION", MinimoSettingsPosition.Auto)
+    val hideSettingsIcon = boolPref("KEY_HIDE_SETTINGS_ICON", false)
 
-    private fun getBlackThemeFromPref(blackTheme: Boolean?, themeMode: String?): Boolean {
-        return themeMode == "Black" || blackTheme ?: false
-    }
+    // Clock and widgets
+    val showHomeClock = boolPref("KEY_SHOW_HOME_CLOCK", false)
+    val homeClockAlignment = enumPref("KEY_HOME_CLOCK_ALIGNMENT", HomeClockAlignment.Start)
+    val homeClockMode = enumPref("KEY_HOME_CLOCK_MODE", HomeClockMode.Full)
+    val timeFormat = enumPref("KEY_TIME_FORMAT", HomeTimeFormat.TwelveHour)
+    val homeDateFormat = enumPref("KEY_HOME_DATE_FORMAT", HomeDateFormat.Default)
+    val homeTimeTextSize = optionalIntPref("KEY_HOME_TIME_TEXT_SIZE")
+    val homeDateTextSize = optionalIntPref("KEY_HOME_DATE_TEXT_SIZE")
+    val homeTimeFont = optionalStringPref("KEY_HOME_TIME_FONT")
+    val showBatteryLevel = boolPref("KEY_SHOW_BATTERY_LEVEL", false)
+    val showScreenTimeWidget = boolPref("KEY_SHOW_SCREEN_TIME_WIDGET", false)
 
-    private fun getScreenOrientationFromPref(orientation: String?): ScreenOrientation {
-        return ScreenOrientation.entries.find { entry -> entry.label == orientation }
-            ?: ScreenOrientation.Portrait
-    }
+    // Weather. Coordinates are decimal strings, so "not set" stays distinct from 0.0.
+    val showWeatherWidget = boolPref("KEY_SHOW_WEATHER_WIDGET", false)
+    val weatherLatitude = optionalStringPref("KEY_WEATHER_LATITUDE")
+    val weatherLongitude = optionalStringPref("KEY_WEATHER_LONGITUDE")
+    val weatherUseDeviceLocation = boolPref("KEY_WEATHER_USE_DEVICE_LOCATION", false)
 
-    private fun getHomeAppsAlignmentHorizontalFromPref(alignment: String?): HomeAppsAlignmentHorizontal {
-        if (!alignment.isNullOrBlank() && HomeAppsAlignmentHorizontal.entries.any { entry -> entry.name == alignment }) {
-            return HomeAppsAlignmentHorizontal.valueOf(alignment)
-        }
-        return HomeAppsAlignmentHorizontal.Start
-    }
+    /** Whether location permission was ever requested, to tell a dismissed prompt from a denial. */
+    val locationPermissionRequested = boolPref("KEY_LOCATION_PERMISSION_REQUESTED", false)
 
-    private fun getDrawerAppsAlignmentHorizontalFromPref(alignment: String?): HomeAppsAlignmentHorizontal {
-        if (!alignment.isNullOrBlank() && HomeAppsAlignmentHorizontal.entries.any { entry -> entry.name == alignment }) {
-            return HomeAppsAlignmentHorizontal.valueOf(alignment)
-        }
-        return HomeAppsAlignmentHorizontal.Start
-    }
+    /** Unset until the weather is first turned on, which saves the unit of the device's region. */
+    val weatherUnit = optionalEnumPref<WeatherUnit>("KEY_WEATHER_UNIT")
+    val weatherRefreshIntervalMinutes = intPref(
+        "KEY_WEATHER_REFRESH_INTERVAL_MINUTES",
+        WeatherSettings.DEFAULT_REFRESH_INTERVAL_MINUTES
+    )
 
-    private fun getAppIconAlignmentFromPref(alignment: String?): AppIconAlignment {
-        return AppIconAlignment.entries.find { it.name == alignment } ?: AppIconAlignment.Left
-    }
+    /**
+     * The last weather fetched, as WeatherData JSON. A cache, not a setting: it is not part of
+     * any screen's preferences, and a settings export or backup must leave it out.
+     */
+    val weatherCache = optionalStringPref("KEY_WEATHER_CACHE")
 
-    private fun getFastScrollerAlignmentFromPref(alignment: String?): FastScrollerAlignment {
-        return FastScrollerAlignment.entries.find { it.name == alignment }
-            ?: FastScrollerAlignment.Right
-    }
+    // Gestures and behaviour
+    val doubleTapToLock = boolPref("KEY_DOUBLE_TAP_TO_LOCK", false)
+    val autoOpenApp = boolPref("KEY_AUTO_OPEN_APP", false)
+    val autoOpenKeyboardAllApps = boolPref("KEY_AUTO_OPEN_KEYBOARD_ALL_APPS", false)
+    val keyboardOpenDelay =
+        longPref("KEY_KEYBOARD_OPEN_DELAY", Constants.DEFAULT_KEYBOARD_OPEN_DELAY)
+    val keyboardDoneOpensFirstApp = boolPref("KEY_KEYBOARD_DONE_OPENS_FIRST_APP", false)
 
-    private fun getDrawerAppsAlignmentVerticalFromPref(alignment: String?): HomeAppsAlignmentVertical {
-        return HomeAppsAlignmentVertical.entries.find { it.name == alignment }
-            ?: HomeAppsAlignmentVertical.Top
-    }
+    // Search and drawer
+    val searchMode = enumPref("KEY_SEARCH_MODE", SearchMode.Contains)
+    val searchBarBackground = boolPref("KEY_SEARCH_BAR_BACKGROUND", false)
+    val searchBarBorderPercent =
+        intPref("KEY_SEARCH_BAR_BORDER_PERCENT", Constants.DEFAULT_SEARCH_BAR_BORDER_PERCENT)
+    val ignoreSpecialCharacters = stringPref("KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH")
+    val showHiddenAppsInSearch = boolPref("KEY_SHOW_HIDDEN_APPS_IN_SEARCH", true)
+    val hideAppDrawerSearch = boolPref("KEY_HIDE_APP_DRAWER_SEARCH", false)
+    val drawerSearchBarAtBottom = boolPref("KEY_DRAWER_SEARCH_BAR_AT_BOTTOM", false)
+    val enableFastScroller = boolPref("KEY_ENABLE_FAST_SCROLLER", false)
+    val fastScrollerAlignment =
+        enumPref("KEY_FAST_SCROLLER_ALIGNMENT", FastScrollerAlignment.Right)
 
-    private fun getHomeAppsAlignmentVerticalFromPref(alignment: String?): HomeAppsAlignmentVertical {
-        if (!alignment.isNullOrBlank() && HomeAppsAlignmentVertical.entries.any { entry -> entry.name == alignment }) {
-            return HomeAppsAlignmentVertical.valueOf(alignment)
-        }
-        return HomeAppsAlignmentVertical.Center
-    }
-
-    private fun getHomeClockAlignmentFromPref(alignment: String?): HomeClockAlignment {
-        if (!alignment.isNullOrBlank() && HomeClockAlignment.entries.any { entry -> entry.name == alignment }) {
-            return HomeClockAlignment.valueOf(alignment)
-        }
-        return HomeClockAlignment.Start
-    }
-
-    private fun getHomeClockModeFromPref(mode: String?): HomeClockMode {
-        if (!mode.isNullOrBlank() && HomeClockMode.entries.any { entry -> entry.name == mode }) {
-            return HomeClockMode.valueOf(mode)
-        }
-        return HomeClockMode.Full
-    }
-
-    private fun getMinimoSettingsPositionFromPref(position: String?): MinimoSettingsPosition {
-        if (!position.isNullOrBlank() && MinimoSettingsPosition.entries.any { entry -> entry.name == position }) {
-            return MinimoSettingsPosition.valueOf(position)
-        }
-        return MinimoSettingsPosition.Auto
-    }
+    // Apps opened by tapping a widget or swiping; each holds an AppPreferenceTarget value.
+    val clockApp = stringPref("KEY_CLOCK_APP_PREFERENCE")
+    val batteryApp = stringPref("KEY_BATTERY_APP_PREFERENCE")
+    val calendarApp = stringPref("KEY_CALENDAR_APP_PREFERENCE")
+    val screenTimeApp = stringPref("KEY_SCREEN_TIME_APP_PREFERENCE")
+    val swipeLeftApp = stringPref("KEY_SWIPE_LEFT_APP_PREFERENCE")
+    val swipeRightApp = stringPref("KEY_SWIPE_RIGHT_APP_PREFERENCE")
+    val appTargets =
+        listOf(clockApp, batteryApp, calendarApp, screenTimeApp, swipeLeftApp, swipeRightApp)
 }

@@ -7,10 +7,12 @@ import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.entities.AppOrderUpdate
 import com.minimo.launcher.utils.AppUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,7 +29,8 @@ class ReorderAppsViewModel @Inject constructor(
         viewModelScope.launch {
             appInfoDao.getFavouriteAppsFlow()
                 .collect { appList ->
-                    val apps = appUtils.mapToMainAppInfo(appList)
+                    val apps =
+                        withContext(Dispatchers.Default) { appUtils.mapToMainAppInfo(appList) }
                     _state.update {
                         _state.value.copy(
                             apps = apps

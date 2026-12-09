@@ -1,9 +1,7 @@
 package com.minimo.launcher.ui.settings
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,10 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.minimo.launcher.R
-import com.minimo.launcher.ui.theme.Dimens
+import com.minimo.launcher.ui.settings.customisation.components.SettingsItem
 import com.minimo.launcher.utils.openHomeSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,17 +94,3 @@ fun SettingsScreen(
     }
 }
 
-@Composable
-private fun SettingsItem(name: String, onClick: () -> Unit) {
-    Text(
-        text = name,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 20.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick
-            )
-            .padding(horizontal = Dimens.APP_HORIZONTAL_SPACING, vertical = 16.dp),
-    )
-}
