@@ -45,6 +45,8 @@ data class HomePreferences(
     val drawerAppsAlignmentVertical: HomeAppsAlignmentVertical,
     val homeClockAlignment: HomeClockAlignment,
     val showHomeClock: Boolean,
+    val showQuickButtons: Boolean,
+    val quickButtons: List<String>,
     val homeTimeTextSize: Int?,
     val homeDateTextSize: Int?,
     val homeTimeFont: String?,

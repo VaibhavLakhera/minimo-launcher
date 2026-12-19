@@ -425,6 +425,12 @@ fun CustomisationScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
             ToggleItem(
+                title = stringResource(R.string.show_quick_buttons),
+                subtitle = stringResource(R.string.quick_hint),
+                isChecked = state.showQuickButtons,
+                onToggleClick = viewModel::onToggleQuickButtons
+            )
+            ToggleItem(
                 title = stringResource(R.string.show_home_clock),
                 isChecked = state.showHomeClock,
                 onToggleClick = viewModel::onToggleShowHomeClock

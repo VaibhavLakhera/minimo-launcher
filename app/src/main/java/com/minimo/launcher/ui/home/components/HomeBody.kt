@@ -38,6 +38,7 @@ import com.minimo.launcher.utils.openPowerUsageSummary
 
 @Composable
 fun HomeBody(
+    onAllApps: () -> Unit,
     paddingValues: PaddingValues,
     state: HomeScreenState,
     viewModel: HomeViewModel,
@@ -96,9 +97,10 @@ fun HomeBody(
         useDarkNavigationBarIcons = useDarkBottomSheetNavigationBarIcons
     )
 
-    val lazyColumnPadding = remember(systemNavigationHeight, paddingValues) {
+    val bottomInset = max(systemNavigationHeight, paddingValues.calculateBottomPadding())
+    val lazyColumnPadding = remember(bottomInset, state.showQuickButtons) {
         PaddingValues(
-            bottom = max(systemNavigationHeight, paddingValues.calculateBottomPadding()) + 16.dp
+            bottom = if (state.showQuickButtons) 8.dp else bottomInset + 16.dp
         )
     }
 
@@ -186,7 +188,7 @@ fun HomeBody(
         LazyColumn(
             state = homeLazyListState,
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .nestedScroll(nestedScrollConnection),
             contentPadding = lazyColumnPadding,
             verticalArrangement = state.appsArrangementVertical
@@ -208,6 +210,9 @@ fun HomeBody(
                 )
             }
 
+        }
+        if (state.showQuickButtons) {
+            QuickButtons(state, viewModel, textColor, bottomInset, onAllApps)
         }
     }
 }

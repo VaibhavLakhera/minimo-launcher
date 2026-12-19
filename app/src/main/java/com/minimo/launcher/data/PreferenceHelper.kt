@@ -96,13 +96,12 @@ class PreferenceHelper @Inject constructor(
     private fun <T> observe(read: (Preferences) -> T): Flow<T> =
         preferences.data.map(read).distinctUntilChanged()
 
-    suspend fun setIsIntroCompleted(isCompleted: Boolean) {
+    suspend fun completeIntro(showQuickButtons: Boolean) {
         preferences.edit {
-            Prefs.introCompleted.write(it, isCompleted)
-            if (isCompleted) {
-                val handledBuild = it[Prefs.whatsNewHandledBuild] ?: 0
-                Prefs.whatsNewHandledBuild.write(it, maxOf(handledBuild, BuildConfig.VERSION_CODE))
-            }
+            Prefs.showQuickButtons.write(it, showQuickButtons)
+            Prefs.introCompleted.write(it, true)
+            val handledBuild = it[Prefs.whatsNewHandledBuild] ?: 0
+            Prefs.whatsNewHandledBuild.write(it, maxOf(handledBuild, BuildConfig.VERSION_CODE))
         }
     }
 
@@ -194,6 +193,8 @@ class PreferenceHelper @Inject constructor(
         drawerAppsAlignmentVertical = this[Prefs.drawerAppsAlignmentVertical],
         homeClockAlignment = this[Prefs.homeClockAlignment],
         showHomeClock = this[Prefs.showHomeClock],
+        showQuickButtons = this[Prefs.showQuickButtons],
+        quickButtons = Prefs.quickButtons.map { this[it] },
         homeTimeTextSize = this[Prefs.homeTimeTextSize],
         homeDateTextSize = this[Prefs.homeDateTextSize],
         homeTimeFont = this[Prefs.homeTimeFont],
@@ -373,6 +374,8 @@ object Prefs {
 
     // Clock and widgets
     val showHomeClock = boolPref("KEY_SHOW_HOME_CLOCK", false)
+    val showQuickButtons = boolPref("KEY_SHOW_QUICK_BUTTONS", false)
+    val quickButtons = List(3) { stringPref("KEY_QUICK_BUTTON_$it") }
     val homeClockAlignment = enumPref("KEY_HOME_CLOCK_ALIGNMENT", HomeClockAlignment.Start)
     val homeClockMode = enumPref("KEY_HOME_CLOCK_MODE", HomeClockMode.Full)
     val timeFormat = enumPref("KEY_TIME_FORMAT", HomeTimeFormat.TwelveHour)

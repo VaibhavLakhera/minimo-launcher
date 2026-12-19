@@ -100,9 +100,10 @@ class IntroViewModel @Inject constructor(
         }
     }
 
-    fun setIntroCompleted() {
+    fun completeIntro(showQuickButtons: Boolean, onSaved: () -> Unit) {
         viewModelScope.launch {
-            preferenceHelper.setIsIntroCompleted(true)
+            preferenceHelper.completeIntro(showQuickButtons)
+            onSaved()
         }
     }
 

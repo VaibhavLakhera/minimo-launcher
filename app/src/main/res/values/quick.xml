@@ -1,0 +1,25 @@
+<resources>
+    <string name="show_quick_buttons_intro">Add Phone, All apps and Camera to the bottom of Home. You can change this later in Settings.</string>
+    <string name="show_quick_buttons">Show quick buttons</string>
+    <string name="quick_phone">Phone</string>
+    <string name="quick_camera">Camera</string>
+    <string name="quick_all">All apps</string>
+    <string name="quick_event">New calendar event</string>
+    <string name="quick_contact">Favorite contact</string>
+    <string name="quick_app">App or shortcut</string>
+    <string name="quick_edit">Change quick button</string>
+    <string name="quick_clear">Restore default</string>
+    <string name="quick_name">Name on Home</string>
+    <string name="quick_number">Phone number</string>
+    <string name="quick_select">Choose from contacts</string>
+    <string name="quick_call">One-tap call</string>
+    <string name="quick_dial">Open dialer</string>
+    <string name="quick_text">Write a text</string>
+    <string name="quick_explain">Only this name and number are saved on this device. Update them here if the number changes.</string>
+    <string name="quick_consent">Each tap will place a call immediately. Allow Phone access to enable this. If declined, tapping opens the dialer.</string>
+    <string name="quick_fallback">Phone access is off. Saved as Open dialer.</string>
+    <string name="quick_manual">Could not read a phone number. You can enter it here.</string>
+    <string name="quick_unavailable">Unavailable. Long-press to choose another action.</string>
+    <string name="quick_missing">Choose app</string>
+    <string name="quick_hint">Press and hold any bottom button on Home to change it.</string>
+</resources>

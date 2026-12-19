@@ -28,6 +28,10 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     flavorDimensions += "store"
     productFlavors {
         create("foss") {
@@ -81,6 +85,9 @@ room {
 val playStoreImplementation by configurations
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
 
     implementation("androidx.compose.material3:material3")
