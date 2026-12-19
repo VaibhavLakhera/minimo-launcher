@@ -14,6 +14,7 @@ data class MainState(
     val useDynamicTheme: Boolean = false,
     val blackTheme: Boolean = false,
     val setWallpaperToThemeColor: Boolean = false,
+    val useAurora: Boolean = false,
     val enableWallpaper: Boolean = false,
     val enableWallpaperOnDrawer: Boolean = false,
     val dimWallpaper: Boolean = false,

@@ -321,4 +321,9 @@
         <item quantity="one">%1$d open</item>
         <item quantity="other">%1$d opens</item>
     </plurals>
+
+    <string name="aurora_background">Aurora live background</string>
+    <string name="aurora_description">Show a moving gradient in Minimo. Motion pauses in battery saver.</string>
+    <string name="choose_live_wallpaper">Choose Android live wallpaper</string>
+    <string name="live_wallpaper_unavailable">No wallpaper picker found. Check your phone’s wallpaper settings.</string>
 </resources>

@@ -107,6 +107,7 @@ class CustomisationViewModel @Inject constructor(
                         homeAppIconSizePercent = home.homeAppIconSizePercent.toFloat(),
                         drawerAppIconSizePercent = home.drawerAppIconSizePercent.toFloat(),
                         blackTheme = main.blackTheme,
+                        useAurora = main.useAurora,
                         setWallpaperToThemeColor = main.setWallpaperToThemeColor,
                         enableWallpaper = main.enableWallpaper,
                         enableWallpaperOnDrawer = main.enableWallpaperOnDrawer,
@@ -312,6 +313,7 @@ class CustomisationViewModel @Inject constructor(
 
     fun onToggleDynamicTheme() = save(Prefs.dynamicTheme, !_state.value.dynamicTheme)
     fun onToggleBlackTheme() = save(Prefs.blackTheme, !_state.value.blackTheme)
+    fun onToggleAurora() = save(Prefs.useAurora, !_state.value.useAurora)
     fun onToggleSetWallpaperToThemeColor() =
         save(Prefs.setWallpaperToThemeColor, !_state.value.setWallpaperToThemeColor)
 

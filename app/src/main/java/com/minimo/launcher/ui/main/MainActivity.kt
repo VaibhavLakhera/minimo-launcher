@@ -130,6 +130,11 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(backgroundColor)
                 ) {
+                    if (state.useAurora && launcherOnScreen &&
+                        (state.enableWallpaper || state.enableWallpaperOnDrawer)
+                    ) {
+                        AuroraBackground(animate = enableWallpaperOnCurrentScreen)
+                    }
                     AppNavGraph(
                         navController = navController,
                         homeViewModel = homeViewModel,

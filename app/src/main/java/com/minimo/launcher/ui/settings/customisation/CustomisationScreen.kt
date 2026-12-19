@@ -283,6 +283,22 @@ fun CustomisationScreen(
 
             if (state.enableWallpaper || state.enableWallpaperOnDrawer) {
                 ToggleItem(
+                    title = stringResource(R.string.aurora_background),
+                    subtitle = stringResource(R.string.aurora_description),
+                    isChecked = state.useAurora,
+                    onToggleClick = viewModel::onToggleAurora
+                )
+
+                if (!state.useAurora && !state.setWallpaperToThemeColor) {
+                    TextButton(
+                        modifier = Modifier.padding(horizontal = Dimens.APP_HORIZONTAL_SPACING),
+                        onClick = { openLiveWallpaperPicker(context) }
+                    ) {
+                        Text(stringResource(R.string.choose_live_wallpaper))
+                    }
+                }
+
+                ToggleItem(
                     title = stringResource(R.string.light_text_on_wallpaper),
                     isChecked = state.lightTextOnWallpaper,
                     onToggleClick = viewModel::onToggleLightTextOnWallpaper
