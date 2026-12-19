@@ -31,6 +31,7 @@ data class MainPreferences(
     val dynamicTheme: Boolean,
     val blackTheme: Boolean,
     val setWallpaperToThemeColor: Boolean,
+    val useAurora: Boolean,
     val enableWallpaper: Boolean,
     val enableWallpaperOnDrawer: Boolean,
     val dimWallpaper: Boolean,

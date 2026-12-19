@@ -40,6 +40,7 @@ class MainViewModel @Inject constructor(
                             navigationBarVisible = prefs.showNavigationBar,
                             useDynamicTheme = prefs.dynamicTheme,
                             blackTheme = prefs.blackTheme,
+                            useAurora = prefs.useAurora,
                             setWallpaperToThemeColor = prefs.setWallpaperToThemeColor,
                             enableWallpaper = prefs.enableWallpaper,
                             enableWallpaperOnDrawer = prefs.enableWallpaperOnDrawer,

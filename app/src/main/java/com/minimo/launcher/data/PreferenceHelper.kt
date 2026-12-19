@@ -180,6 +180,7 @@ class PreferenceHelper @Inject constructor(
         dynamicTheme = this[Prefs.dynamicTheme],
         blackTheme = this[Prefs.blackTheme],
         setWallpaperToThemeColor = this[Prefs.setWallpaperToThemeColor],
+        useAurora = this[Prefs.useAurora],
         enableWallpaper = this[Prefs.enableWallpaper],
         enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
         dimWallpaper = this[Prefs.dimWallpaper],
@@ -333,6 +334,7 @@ object Prefs {
     val dynamicTheme = boolPref("KEY_DYNAMIC_THEME", false)
     val blackTheme = boolPref("KEY_BLACK_THEME", false)
     val setWallpaperToThemeColor = boolPref("KEY_SET_WALLPAPER_TO_THEME_COLOR", false)
+    val useAurora = boolPref("KEY_USE_AURORA", false)
     val enableWallpaper = boolPref("KEY_ENABLE_WALLPAPER", false)
     val enableWallpaperOnDrawer = boolPref("KEY_ENABLE_WALLPAPER_ON_DRAWER", false)
     val dimWallpaper = boolPref("KEY_DIM_WALLPAPER", false)
