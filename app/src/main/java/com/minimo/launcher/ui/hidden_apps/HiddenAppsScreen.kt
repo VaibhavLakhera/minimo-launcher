@@ -1,5 +1,6 @@
 package com.minimo.launcher.ui.hidden_apps
 
+import android.os.SystemClock
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.ToggleAppItem
+import com.minimo.launcher.ui.entities.AppInfo
+import com.minimo.launcher.ui.home.PendingAppLaunch
+import com.minimo.launcher.ui.home.components.AppLaunchConfirmationDialog
 import com.minimo.launcher.ui.home.components.SearchItem
 import com.minimo.launcher.ui.home.components.badgeRes
 import com.minimo.launcher.utils.launchApp
@@ -52,6 +56,16 @@ fun HiddenAppsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showInfoDialog by remember { mutableStateOf(false) }
+    // Drop the dialog if the list changes, including when private space locks.
+    var pendingLaunch by remember(state.allApps) { mutableStateOf<PendingAppLaunch?>(null) }
+
+    fun launch(app: AppInfo) {
+        if (app.isShortcut) {
+            context.startShortcut(app.packageName, app.targetId, app.userHandle)
+        } else if (!context.launchApp(app.packageName, app.targetId, app.userHandle)) {
+            viewModel.onAppLaunchFailed(app)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -141,25 +155,32 @@ fun HiddenAppsScreen(
                         badgeRes = appInfo.profileType.badgeRes,
                         onToggleClick = { viewModel.onToggleHiddenAppClick(appInfo) },
                         onLongClick = {
-                            if (appInfo.isShortcut) {
-                                context.startShortcut(
-                                    appInfo.packageName,
-                                    appInfo.targetId,
-                                    appInfo.userHandle
+                            if (appInfo.launchDelaySeconds > 0) {
+                                pendingLaunch = PendingAppLaunch(
+                                    app = appInfo,
+                                    deadlineElapsedRealtimeMillis = SystemClock.elapsedRealtime() +
+                                            appInfo.launchDelaySeconds * 1_000L
                                 )
                             } else {
-                                val launched = context.launchApp(
-                                    appInfo.packageName,
-                                    appInfo.targetId,
-                                    appInfo.userHandle
-                                )
-                                if (!launched) viewModel.onAppLaunchFailed(appInfo)
+                                launch(appInfo)
                             }
                         }
                     )
                 }
             }
         }
+    }
+
+    pendingLaunch?.let { pending ->
+        AppLaunchConfirmationDialog(
+            app = pending.app,
+            deadlineElapsedRealtimeMillis = pending.deadlineElapsedRealtimeMillis,
+            onLaunch = {
+                pendingLaunch = null
+                launch(pending.app)
+            },
+            onDismiss = { pendingLaunch = null }
+        )
     }
 
     if (showInfoDialog) {
