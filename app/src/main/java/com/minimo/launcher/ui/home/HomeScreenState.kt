@@ -16,7 +16,8 @@ import com.minimo.launcher.utils.SearchMode
 
 data class PendingAppLaunch(
     val app: AppInfo,
-    val deadlineElapsedRealtimeMillis: Long
+    val deadlineElapsedRealtimeMillis: Long,
+    val action: android.content.Intent? = null
 )
 
 data class HomeScreenState(
@@ -45,6 +46,8 @@ data class HomeScreenState(
     val appsArrangementVertical: Arrangement.Vertical = Arrangement.Center,
     val drawerAppsArrangementVertical: Arrangement.Vertical = Arrangement.Top,
     val showHomeClock: Boolean = false,
+    val showQuickButtons: Boolean = false,
+    val quickButtons: List<String> = List(3) { "" },
     val homeTimeTextSize: Int? = null,
     val homeDateTextSize: Int? = null,
     val homeTimeFont: String? = null,

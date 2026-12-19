@@ -8,7 +8,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 
@@ -19,6 +23,7 @@ fun IntroScreen(
 ) {
     val pagerState = rememberPagerState(pageCount = { 3 })
     val coroutineScope = rememberCoroutineScope()
+    var showQuickButtons by rememberSaveable { mutableStateOf(false) }
 
     fun navigateToNextPage() {
         coroutineScope.launch {
@@ -38,14 +43,17 @@ fun IntroScreen(
             userScrollEnabled = false
         ) { page ->
             when (page) {
-                0 -> IntroPage1(onContinueClick = ::navigateToNextPage)
+                0 -> IntroPage1(
+                    showQuickButtons = showQuickButtons,
+                    onToggleQuickButtons = { showQuickButtons = !showQuickButtons },
+                    onContinueClick = ::navigateToNextPage
+                )
 
                 // Set the preference flag of intro completed true here, because in page 3 we won't be able to change it after selecting home app.
                 1 -> IntroPage2(
                     viewModel = viewModel,
                     onContinueClick = {
-                        viewModel.setIntroCompleted()
-                        navigateToNextPage()
+                        viewModel.completeIntro(showQuickButtons, ::navigateToNextPage)
                     }
                 )
 
