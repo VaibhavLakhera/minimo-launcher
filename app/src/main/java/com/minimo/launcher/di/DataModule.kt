@@ -48,6 +48,10 @@ class DataModule {
 
     @Singleton
     @Provides
+    fun providesWidgetDao(db: AppDatabase) = db.widgetDao()
+
+    @Singleton
+    @Provides
     fun providePreferences(@ApplicationContext context: Context): DataStore<Preferences> {
         return PreferenceDataStoreFactory.create(
             corruptionHandler = ReplaceFileCorruptionHandler(

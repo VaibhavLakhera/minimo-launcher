@@ -319,4 +319,29 @@
         <item quantity="many">%1$d aperturas</item>
         <item quantity="other">%1$d aperturas</item>
     </plurals>
+    <string name="widgets">Widgets</string>
+    <string name="add_widget">Añadir widget</string>
+    <string name="no_widgets">Aún no hay widgets</string>
+    <string name="no_widgets_description">Añade widgets de tus apps para mostrarlos en la pantalla de inicio.</string>
+    <string name="arrange_widgets_on_home">Organizar en inicio</string>
+    <string name="search_widgets">Buscar widgets</string>
+    <string name="no_widgets_found">No se encontraron widgets</string>
+    <string name="widget_unavailable">No disponible en este momento</string>
+    <string name="widget_unavailable_named">%1$s no está disponible en este momento</string>
+    <string name="widget_failed">No se pudo abrir ni añadir este widget</string>
+    <string name="widget_edit_hint">Toca un widget para moverlo o cambiar su tamaño.</string>
+    <string name="configure_widget">Configurar %1$s</string>
+    <string name="remove_widget_named">Quitar %1$s</string>
+    <string name="remove_widget_confirmation">¿Quitar %1$s de la pantalla de inicio?</string>
+    <string name="remove">Quitar</string>
+    <string name="done">Listo</string>
+    <string name="back">Atrás</string>
+    <string name="move_up">Mover arriba</string>
+    <string name="move_down">Mover abajo</string>
+    <string name="move_left">Mover a la izquierda</string>
+    <string name="move_right">Mover a la derecha</string>
+    <string name="make_wider">Más ancho</string>
+    <string name="make_narrower">Más estrecho</string>
+    <string name="make_taller">Más alto</string>
+    <string name="make_shorter">Más bajo</string>
 </resources>

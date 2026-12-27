@@ -24,6 +24,9 @@ import com.minimo.launcher.ui.settings.SupporterScreen
 import com.minimo.launcher.ui.settings.about.AboutAppScreen
 import com.minimo.launcher.ui.settings.customisation.CustomisationScreen
 import com.minimo.launcher.ui.settings.weather.WeatherSettingsScreen
+import com.minimo.launcher.ui.settings.widgets.WidgetPickerScreen
+import com.minimo.launcher.ui.settings.widgets.WidgetsScreen
+import com.minimo.launcher.ui.settings.widgets.WidgetsViewModel
 
 object Routes {
     const val LAUNCH = "LAUNCH"
@@ -32,6 +35,8 @@ object Routes {
     const val SETTINGS = "SETTINGS"
     const val SETTINGS_CUSTOMISATION = "SETTINGS_CUSTOMISATION"
     const val SETTINGS_WEATHER = "SETTINGS_WEATHER"
+    const val SETTINGS_WIDGETS = "SETTINGS_WIDGETS"
+    const val SETTINGS_WIDGET_PICKER = "SETTINGS_WIDGET_PICKER"
     const val HIDDEN_APPS = "HIDDEN_APPS"
     const val FAVOURITE_APPS = "FAVOURITE_APPS"
     const val SETTINGS_REORDER_APPS = "SETTINGS_REORDER_APPS"
@@ -44,6 +49,7 @@ object Routes {
 fun AppNavGraph(
     navController: NavHostController,
     homeViewModel: HomeViewModel,
+    widgetsViewModel: WidgetsViewModel,
     drawerState: LauncherDrawerState,
     enableWallpaper: Boolean,
     homeBackground: Color,
@@ -55,6 +61,14 @@ fun AppNavGraph(
     // Opened from Home's weather sheet and from Customisation.
     val openWeatherSettings = {
         navController.navigate(Routes.SETTINGS_WEATHER) {
+            launchSingleTop = true
+        }
+    }
+
+    // Opened from the widget settings and from Home's edit mode.
+    val openWidgetPicker = {
+        widgetsViewModel.onPickerOpen()
+        navController.navigate(Routes.SETTINGS_WIDGET_PICKER) {
             launchSingleTop = true
         }
     }
@@ -117,7 +131,9 @@ fun AppNavGraph(
                     navController.navigate(Routes.SCREEN_TIME) {
                         launchSingleTop = true
                     }
-                }
+                },
+                widgetsViewModel = widgetsViewModel,
+                onAddWidgetClick = openWidgetPicker
             )
         }
         composable(route = Routes.SCREEN_TIME) {
@@ -148,6 +164,9 @@ fun AppNavGraph(
                 },
                 onCustomisationClick = {
                     navController.navigate(Routes.SETTINGS_CUSTOMISATION)
+                },
+                onWidgetsClick = {
+                    navController.navigate(Routes.SETTINGS_WIDGETS)
                 },
                 onFavouriteAppsClick = {
                     navController.navigate(Routes.FAVOURITE_APPS)
@@ -188,6 +207,28 @@ fun AppNavGraph(
             WeatherSettingsScreen(
                 viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed
+            )
+        }
+        composable(route = Routes.SETTINGS_WIDGETS) {
+            WidgetsScreen(
+                viewModel = widgetsViewModel,
+                onBackClick = onBackPressed,
+                onAddClick = openWidgetPicker,
+                onArrangeClick = {
+                    widgetsViewModel.startEditing()
+                    drawerState.snapClosed()
+                    navController.popBackStack(Routes.HOME, inclusive = false)
+                }
+            )
+        }
+        composable(route = Routes.SETTINGS_WIDGET_PICKER) {
+            WidgetPickerScreen(
+                viewModel = hiltViewModel(it),
+                widgetsViewModel = widgetsViewModel,
+                onBackClick = onBackPressed,
+                onAdded = {
+                    navController.popBackStack(Routes.SETTINGS_WIDGET_PICKER, inclusive = true)
+                }
             )
         }
         composable(route = Routes.FAVOURITE_APPS) {

@@ -1,5 +1,6 @@
 package com.minimo.launcher.ui.home
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -70,22 +71,22 @@ fun Modifier.observeLauncherTouches(drawerState: LauncherDrawerState): Modifier 
     }
 
 /**
- * Home's list: swiping up past its end pulls the drawer open with the finger; swiping down past
- * its top opens the notification shade. [onDrawerOpen] runs when such a swipe lets go open; one
- * that falls back closed changes nothing on Home.
+ * Home's list or its widgets: swiping up past the end pulls the drawer open with the finger;
+ * swiping down past the top opens the notification shade. [onDrawerOpen] runs when such a swipe
+ * lets go open; one that falls back closed changes nothing on Home.
  */
 @Composable
 fun rememberHomeSwipeConnection(
     drawerState: LauncherDrawerState,
-    listState: LazyListState,
+    scrollState: ScrollableState,
     onDrawerOpen: () -> Unit,
     onShadeSwipe: () -> Unit
 ): NestedScrollConnection {
     val shadeDragPx = LocalWindowInfo.current.containerSize.height * SHADE_DRAG_FRACTION
     val drawerOpen = rememberUpdatedState(onDrawerOpen)
     val shadeSwipe = rememberUpdatedState(onShadeSwipe)
-    return remember(drawerState, listState, shadeDragPx) {
-        HomeSwipeConnection(drawerState, listState, shadeDragPx, drawerOpen, shadeSwipe)
+    return remember(drawerState, scrollState, shadeDragPx) {
+        HomeSwipeConnection(drawerState, scrollState, shadeDragPx, drawerOpen, shadeSwipe)
     }
 }
 
@@ -155,7 +156,7 @@ private abstract class DrawerDragConnection(
 
 private class HomeSwipeConnection(
     drawerState: LauncherDrawerState,
-    private val listState: LazyListState,
+    private val scrollState: ScrollableState,
     private val shadeDragPx: Float,
     private val onDrawerOpen: State<() -> Unit>,
     private val onShadeSwipe: State<() -> Unit>
@@ -177,14 +178,14 @@ private class HomeSwipeConnection(
         // Only with a finger on the screen: a mouse wheel sends no fling to release the drag.
         if (available.y < 0 &&
             drawerState.isTouching &&
-            !listState.canScrollForward &&
+            !scrollState.canScrollForward &&
             !drawerState.isOpen
         ) {
             shadeDrag = 0f
             return drag(available)
         }
         shadeDrag =
-            if (available.y > 0 && !listState.canScrollBackward) shadeDrag + available.y else 0f
+            if (available.y > 0 && !scrollState.canScrollBackward) shadeDrag + available.y else 0f
         return Offset.Zero
     }
 
@@ -196,7 +197,7 @@ private class HomeSwipeConnection(
             return available
         }
         if (swipedDown > shadeDragPx ||
-            (available.y > SHADE_FLING_VELOCITY && !listState.canScrollBackward)
+            (available.y > SHADE_FLING_VELOCITY && !scrollState.canScrollBackward)
         ) {
             onShadeSwipe.value()
         }

@@ -20,6 +20,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.minimo.launcher.ui.components.LocalBottomSheetsEnabled
+import com.minimo.launcher.ui.settings.widgets.WidgetsViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
@@ -44,7 +45,9 @@ fun LauncherScreen(
     onSettingsClick: () -> Unit,
     onSupporterClick: () -> Unit,
     onWeatherSettingsClick: () -> Unit,
-    onScreenTimeDetailsClick: () -> Unit
+    onScreenTimeDetailsClick: () -> Unit,
+    widgetsViewModel: WidgetsViewModel,
+    onAddWidgetClick: () -> Unit
 ) {
     val showsDrawer = drawerState.showsDrawer
 
@@ -107,7 +110,9 @@ fun LauncherScreen(
                     onSettingsClick = onSettingsClick,
                     onSupporterClick = onSupporterClick,
                     onWeatherSettingsClick = onWeatherSettingsClick,
-                    onScreenTimeDetailsClick = onScreenTimeDetailsClick
+                    onScreenTimeDetailsClick = onScreenTimeDetailsClick,
+                    widgetsViewModel = widgetsViewModel,
+                    onAddWidgetClick = onAddWidgetClick
                 )
             }
         }

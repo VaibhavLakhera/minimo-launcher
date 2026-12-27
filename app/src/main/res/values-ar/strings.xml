@@ -338,4 +338,29 @@
         <item quantity="many">فُتح %1$d مرة</item>
         <item quantity="other">فُتح %1$d مرة</item>
     </plurals>
+    <string name="widgets">الأدوات</string>
+    <string name="add_widget">إضافة أداة</string>
+    <string name="no_widgets">لا توجد أدوات بعد</string>
+    <string name="no_widgets_description">أضف أدوات من تطبيقاتك لعرضها على الشاشة الرئيسية.</string>
+    <string name="arrange_widgets_on_home">الترتيب على الشاشة الرئيسية</string>
+    <string name="search_widgets">البحث في الأدوات</string>
+    <string name="no_widgets_found">لم يتم العثور على أدوات</string>
+    <string name="widget_unavailable">غير متاح حاليًا</string>
+    <string name="widget_unavailable_named">%1$s غير متاح حاليًا</string>
+    <string name="widget_failed">تعذر فتح هذه الأداة أو إضافتها</string>
+    <string name="widget_edit_hint">انقر على أداة لنقلها أو تغيير حجمها.</string>
+    <string name="configure_widget">إعداد %1$s</string>
+    <string name="remove_widget_named">إزالة %1$s</string>
+    <string name="remove_widget_confirmation">هل تريد إزالة %1$s من الشاشة الرئيسية؟</string>
+    <string name="remove">إزالة</string>
+    <string name="done">تم</string>
+    <string name="back">رجوع</string>
+    <string name="move_up">نقل لأعلى</string>
+    <string name="move_down">نقل لأسفل</string>
+    <string name="move_left">نقل لليسار</string>
+    <string name="move_right">نقل لليمين</string>
+    <string name="make_wider">زيادة العرض</string>
+    <string name="make_narrower">تقليل العرض</string>
+    <string name="make_taller">زيادة الارتفاع</string>
+    <string name="make_shorter">تقليل الارتفاع</string>
 </resources>

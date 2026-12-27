@@ -1,7 +1,6 @@
 package com.minimo.launcher.utils
 
 import android.app.Activity
-import android.app.ActivityOptions
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -10,7 +9,6 @@ import android.content.IntentSender
 import android.content.pm.LauncherApps
 import android.content.pm.LauncherUserInfo
 import android.os.Build
-import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -298,17 +296,6 @@ class PrivateSpaceManager @Inject constructor(
 
     private fun startIntentSender(activity: Activity, sender: IntentSender) {
         activity.startIntentSender(sender, null, 0, 0, 0, backgroundStartOptions())
-    }
-
-    // The system creates these senders; opting in lets Android start them from Minimo's foreground.
-    @Suppress("DEPRECATION")
-    private fun backgroundStartOptions(): Bundle? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
-        return ActivityOptions.makeBasic()
-            .setPendingIntentBackgroundActivityStartMode(
-                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-            )
-            .toBundle()
     }
 
     companion object {
