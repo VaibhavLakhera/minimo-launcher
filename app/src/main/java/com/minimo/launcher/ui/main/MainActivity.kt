@@ -1,10 +1,13 @@
 package com.minimo.launcher.ui.main
 
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,11 +23,14 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.minimo.launcher.R
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.home.LauncherDrawerState
 import com.minimo.launcher.ui.home.rememberLauncherDrawerState
 import com.minimo.launcher.ui.navigation.AppNavGraph
 import com.minimo.launcher.ui.navigation.Routes
+import com.minimo.launcher.ui.settings.widgets.WidgetRequest
+import com.minimo.launcher.ui.settings.widgets.WidgetsViewModel
 import com.minimo.launcher.ui.theme.AppTheme
 import com.minimo.launcher.utils.AppsManager
 import com.minimo.launcher.utils.BillingManager
@@ -46,6 +52,12 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
+    private val widgetsViewModel: WidgetsViewModel by viewModels()
+
+    private val bindWidget =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            widgetsViewModel.onBindResult(allowed = it.resultCode == RESULT_OK)
+        }
 
     // True while the launcher is off screen, e.g. behind an app launched from it.
     private var isStopped = false
@@ -56,6 +68,7 @@ class MainActivity : ComponentActivity() {
 
         setupOrientationChangeListener()
         appsManager.registerCallback()
+        handleWidgetRequests()
 
         setContent {
             val state by viewModel.state.collectAsState()
@@ -90,7 +103,8 @@ class MainActivity : ComponentActivity() {
             ObserveNavigationEvents(
                 navController = navController,
                 drawerState = drawerState,
-                homePressedNotifier = viewModel.getHomePressedNotifier()
+                homePressedNotifier = viewModel.getHomePressedNotifier(),
+                onHomePressed = widgetsViewModel::stopEditing
             )
 
             AppTheme(
@@ -133,6 +147,7 @@ class MainActivity : ComponentActivity() {
                     AppNavGraph(
                         navController = navController,
                         homeViewModel = homeViewModel,
+                        widgetsViewModel = widgetsViewModel,
                         drawerState = drawerState,
                         enableWallpaper = state.enableWallpaper,
                         homeBackground = screenBackground(state.enableWallpaper),
@@ -160,13 +175,62 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun handleWidgetRequests() {
+        lifecycleScope.launch {
+            widgetsViewModel.requests.collect { request ->
+                when (request) {
+                    is WidgetRequest.Bind ->
+                        runCatching { bindWidget.launch(request.intent) }.onFailure {
+                            widgetsViewModel.onBindResult(allowed = false)
+                            showWidgetFailure()
+                        }
+
+                    is WidgetRequest.Configure -> widgetsViewModel.openConfiguration(
+                        activity = this@MainActivity,
+                        request = request,
+                        requestCode = if (request.adding) {
+                            REQUEST_CONFIGURE_NEW_WIDGET
+                        } else {
+                            REQUEST_RECONFIGURE_WIDGET
+                        }
+                    )
+
+                    WidgetRequest.ShowFailure -> showWidgetFailure()
+                }
+            }
+        }
+    }
+
+    private fun showWidgetFailure() =
+        Toast.makeText(this, R.string.widget_failed, Toast.LENGTH_SHORT).show()
+
+    // AppWidgetHost starts the widget's settings itself, so the result can only arrive here.
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        // Leaving the settings of a widget already on Home never removes it.
+        if (requestCode == REQUEST_CONFIGURE_NEW_WIDGET) {
+            widgetsViewModel.onConfigureResult(
+                accepted = resultCode == RESULT_OK,
+                resultId = data
+                    ?.getIntExtra(
+                        AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
+                    )
+                    ?.takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
+            )
+        }
+    }
+
     override fun onStart() {
         super.onStart()
+        widgetsViewModel.startListening()
         billingManager.checkUnconsumedPurchases()
     }
 
     override fun onStop() {
         super.onStop()
+        widgetsViewModel.stopListening()
         isStopped = true
     }
 
@@ -190,16 +254,23 @@ class MainActivity : ComponentActivity() {
         appsManager.unregisterCallback()
         super.onDestroy()
     }
+
+    private companion object {
+        const val REQUEST_CONFIGURE_NEW_WIDGET = 1
+        const val REQUEST_RECONFIGURE_WIDGET = 2
+    }
 }
 
 @Composable
 private fun ObserveNavigationEvents(
     navController: NavHostController,
     drawerState: LauncherDrawerState,
-    homePressedNotifier: HomePressedNotifier
+    homePressedNotifier: HomePressedNotifier,
+    onHomePressed: () -> Unit
 ) {
     LaunchedEffect(navController, drawerState, homePressedNotifier) {
         homePressedNotifier.homePressedEvent.collect { fromAnotherApp ->
+            onHomePressed()
             // Also stops a swipe still in progress: mid-drag the drawer is not open yet, and the
             // touch that Home cancels would otherwise be released past its threshold and open it.
             val drawerShown = drawerState.isOpen || drawerState.isDragging

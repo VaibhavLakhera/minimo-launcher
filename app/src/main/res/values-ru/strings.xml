@@ -326,4 +326,29 @@
         <item quantity="many">%1$d открытий</item>
         <item quantity="other">%1$d открытия</item>
     </plurals>
+    <string name="widgets">Виджеты</string>
+    <string name="add_widget">Добавить виджет</string>
+    <string name="no_widgets">Виджетов пока нет</string>
+    <string name="no_widgets_description">Добавьте виджеты приложений, чтобы они отображались на главном экране.</string>
+    <string name="arrange_widgets_on_home">Расположить на главном экране</string>
+    <string name="search_widgets">Поиск виджетов</string>
+    <string name="no_widgets_found">Виджеты не найдены</string>
+    <string name="widget_unavailable">Сейчас недоступно</string>
+    <string name="widget_unavailable_named">Приложение %1$s сейчас недоступно</string>
+    <string name="widget_failed">Не удалось открыть или добавить виджет</string>
+    <string name="widget_edit_hint">Нажмите на виджет, чтобы переместить его или изменить размер.</string>
+    <string name="configure_widget">Настроить: %1$s</string>
+    <string name="remove_widget_named">Удалить: %1$s</string>
+    <string name="remove_widget_confirmation">Удалить %1$s с главного экрана?</string>
+    <string name="remove">Удалить</string>
+    <string name="done">Готово</string>
+    <string name="back">Назад</string>
+    <string name="move_up">Переместить вверх</string>
+    <string name="move_down">Переместить вниз</string>
+    <string name="move_left">Переместить влево</string>
+    <string name="move_right">Переместить вправо</string>
+    <string name="make_wider">Сделать шире</string>
+    <string name="make_narrower">Сделать уже</string>
+    <string name="make_taller">Сделать выше</string>
+    <string name="make_shorter">Сделать ниже</string>
 </resources>

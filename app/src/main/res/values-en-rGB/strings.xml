@@ -314,4 +314,29 @@
         <item quantity="one">%1$d open</item>
         <item quantity="other">%1$d opens</item>
     </plurals>
+    <string name="widgets">Widgets</string>
+    <string name="add_widget">Add Widget</string>
+    <string name="no_widgets">No widgets yet</string>
+    <string name="no_widgets_description">Add widgets from your apps to show them on the home screen.</string>
+    <string name="arrange_widgets_on_home">Arrange on Home</string>
+    <string name="search_widgets">Search widgets</string>
+    <string name="no_widgets_found">No widgets found</string>
+    <string name="widget_unavailable">Currently unavailable</string>
+    <string name="widget_unavailable_named">%1$s is currently unavailable</string>
+    <string name="widget_failed">Couldn\'t open or add this widget</string>
+    <string name="widget_edit_hint">Tap a widget to move or resize it.</string>
+    <string name="configure_widget">Configure %1$s</string>
+    <string name="remove_widget_named">Remove %1$s</string>
+    <string name="remove_widget_confirmation">Remove %1$s from the home screen?</string>
+    <string name="remove">Remove</string>
+    <string name="done">Done</string>
+    <string name="back">Back</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="move_left">Move left</string>
+    <string name="move_right">Move right</string>
+    <string name="make_wider">Make wider</string>
+    <string name="make_narrower">Make narrower</string>
+    <string name="make_taller">Make taller</string>
+    <string name="make_shorter">Make shorter</string>
 </resources>

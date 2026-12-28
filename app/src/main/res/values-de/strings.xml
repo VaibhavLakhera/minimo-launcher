@@ -314,4 +314,29 @@
         <item quantity="one">%1$d Öffnung</item>
         <item quantity="other">%1$d Öffnungen</item>
     </plurals>
+    <string name="widgets">Widgets</string>
+    <string name="add_widget">Widget hinzufügen</string>
+    <string name="no_widgets">Noch keine Widgets</string>
+    <string name="no_widgets_description">Füge Widgets deiner Apps hinzu, um sie auf dem Startbildschirm anzuzeigen.</string>
+    <string name="arrange_widgets_on_home">Auf Startbildschirm anordnen</string>
+    <string name="search_widgets">Widgets suchen</string>
+    <string name="no_widgets_found">Keine Widgets gefunden</string>
+    <string name="widget_unavailable">Derzeit nicht verfügbar</string>
+    <string name="widget_unavailable_named">%1$s ist derzeit nicht verfügbar</string>
+    <string name="widget_failed">Dieses Widget konnte nicht geöffnet oder hinzugefügt werden</string>
+    <string name="widget_edit_hint">Tippe auf ein Widget, um es zu verschieben oder seine Größe zu ändern.</string>
+    <string name="configure_widget">%1$s konfigurieren</string>
+    <string name="remove_widget_named">%1$s entfernen</string>
+    <string name="remove_widget_confirmation">%1$s vom Startbildschirm entfernen?</string>
+    <string name="remove">Entfernen</string>
+    <string name="done">Fertig</string>
+    <string name="back">Zurück</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="move_left">Nach links</string>
+    <string name="move_right">Nach rechts</string>
+    <string name="make_wider">Breiter</string>
+    <string name="make_narrower">Schmaler</string>
+    <string name="make_taller">Höher</string>
+    <string name="make_shorter">Niedriger</string>
 </resources>

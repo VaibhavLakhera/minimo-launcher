@@ -1,5 +1,7 @@
 package com.minimo.launcher.ui.home.components
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -15,12 +17,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -29,12 +35,17 @@ import com.minimo.launcher.ui.components.TimeAndDateView
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.HomeScreenState
 import com.minimo.launcher.ui.home.HomeViewModel
+import com.minimo.launcher.ui.settings.widgets.WidgetsState
+import com.minimo.launcher.ui.settings.widgets.WidgetsViewModel
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.openDefaultCalendarApp
 import com.minimo.launcher.utils.openDefaultClockApp
 import com.minimo.launcher.utils.openDigitalWellbeing
 import com.minimo.launcher.utils.openPowerUsageSummary
+
+// Kept for the apps when the widgets would take up all of Home.
+private val MIN_APPS_HEIGHT = 120.dp
 
 @Composable
 fun HomeBody(
@@ -50,7 +61,12 @@ fun HomeBody(
     useDarkBottomSheetNavigationBarIcons: Boolean,
     onDeleteShortcutClick: (AppInfo) -> Unit,
     onWeatherClick: () -> Unit,
-    onScreenTimeDetailsClick: () -> Unit
+    onScreenTimeDetailsClick: () -> Unit,
+    widgetsViewModel: WidgetsViewModel,
+    widgetsState: WidgetsState,
+    widgetScrollState: ScrollState,
+    widgetSwipeConnection: NestedScrollConnection,
+    active: Boolean
 ) {
     val context = LocalContext.current
     val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
@@ -117,10 +133,12 @@ fun HomeBody(
             showWeather
         ) {
             Column(
-                modifier = Modifier.padding(
-                    horizontal = Dimens.APP_HORIZONTAL_SPACING,
-                    vertical = 16.dp
-                )
+                modifier = Modifier
+                    .inactiveWhile(widgetsState.editing)
+                    .padding(
+                        horizontal = Dimens.APP_HORIZONTAL_SPACING,
+                        vertical = 16.dp
+                    )
             ) {
                 if (state.showHomeClock || state.showBatteryLevel) {
                     TimeAndDateView(
@@ -183,9 +201,29 @@ fun HomeBody(
         }
 
         val homeRows = remember(state.folders, state.favouriteApps) { state.homeRows }
+
+        if (widgetsState.widgets.isNotEmpty() || widgetsState.editing) {
+            val reservedHeight = lazyColumnPadding.calculateBottomPadding() +
+                    if (homeRows.isNotEmpty() || widgetsState.editing) MIN_APPS_HEIGHT else 0.dp
+            // The header is measured first, so this is the height left below it.
+            BoxWithConstraints {
+                HomeWidgetArea(
+                    viewModel = widgetsViewModel,
+                    state = widgetsState,
+                    active = active,
+                    // On a short screen, such as in landscape, share the height evenly instead.
+                    maxHeight = max(maxHeight - reservedHeight, maxHeight / 2),
+                    scrollState = widgetScrollState,
+                    nestedScrollConnection = widgetSwipeConnection,
+                    contentColor = textColor
+                )
+            }
+        }
+
         LazyColumn(
             state = homeLazyListState,
             modifier = Modifier
+                .inactiveWhile(widgetsState.editing)
                 .fillMaxSize()
                 .nestedScroll(nestedScrollConnection),
             contentPadding = lazyColumnPadding,
@@ -211,3 +249,20 @@ fun HomeBody(
         }
     }
 }
+
+/** Dims the rest of Home while its widgets are edited, and keeps touches and TalkBack out. */
+private fun Modifier.inactiveWhile(editing: Boolean): Modifier =
+    if (!editing) {
+        this
+    } else {
+        this
+            .alpha(0.3f)
+            .clearAndSetSemantics {}
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                    }
+                }
+            }
+    }

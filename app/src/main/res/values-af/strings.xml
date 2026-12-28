@@ -314,4 +314,29 @@
         <item quantity="one">%1$d keer oopgemaak</item>
         <item quantity="other">%1$d keer oopgemaak</item>
     </plurals>
+    <string name="widgets">Legstukke</string>
+    <string name="add_widget">Voeg legstuk by</string>
+    <string name="no_widgets">Nog geen legstukke nie</string>
+    <string name="no_widgets_description">Voeg legstukke van jou apps by om hulle op die tuisskerm te wys.</string>
+    <string name="arrange_widgets_on_home">Rangskik op tuisskerm</string>
+    <string name="search_widgets">Soek legstukke</string>
+    <string name="no_widgets_found">Geen legstukke gevind nie</string>
+    <string name="widget_unavailable">Tans nie beskikbaar nie</string>
+    <string name="widget_unavailable_named">%1$s is tans nie beskikbaar nie</string>
+    <string name="widget_failed">Kon nie hierdie legstuk oopmaak of byvoeg nie</string>
+    <string name="widget_edit_hint">Tik op \'n legstuk om dit te skuif of die grootte te verander.</string>
+    <string name="configure_widget">Stel %1$s op</string>
+    <string name="remove_widget_named">Verwyder %1$s</string>
+    <string name="remove_widget_confirmation">Verwyder %1$s van die tuisskerm af?</string>
+    <string name="remove">Verwyder</string>
+    <string name="done">Klaar</string>
+    <string name="back">Terug</string>
+    <string name="move_up">Skuif op</string>
+    <string name="move_down">Skuif af</string>
+    <string name="move_left">Skuif links</string>
+    <string name="move_right">Skuif regs</string>
+    <string name="make_wider">Maak breër</string>
+    <string name="make_narrower">Maak smaller</string>
+    <string name="make_taller">Maak hoër</string>
+    <string name="make_shorter">Maak laer</string>
 </resources>

@@ -314,4 +314,29 @@
         <item quantity="one">%1$d keer geopend</item>
         <item quantity="other">%1$d keer geopend</item>
     </plurals>
+    <string name="widgets">Widgets</string>
+    <string name="add_widget">Widget toevoegen</string>
+    <string name="no_widgets">Nog geen widgets</string>
+    <string name="no_widgets_description">Voeg widgets van je apps toe om ze op het startscherm te tonen.</string>
+    <string name="arrange_widgets_on_home">Schikken op startscherm</string>
+    <string name="search_widgets">Widgets zoeken</string>
+    <string name="no_widgets_found">Geen widgets gevonden</string>
+    <string name="widget_unavailable">Momenteel niet beschikbaar</string>
+    <string name="widget_unavailable_named">%1$s is momenteel niet beschikbaar</string>
+    <string name="widget_failed">Kan deze widget niet openen of toevoegen</string>
+    <string name="widget_edit_hint">Tik op een widget om deze te verplaatsen of de grootte te wijzigen.</string>
+    <string name="configure_widget">%1$s configureren</string>
+    <string name="remove_widget_named">%1$s verwijderen</string>
+    <string name="remove_widget_confirmation">%1$s van het startscherm verwijderen?</string>
+    <string name="remove">Verwijderen</string>
+    <string name="done">Gereed</string>
+    <string name="back">Terug</string>
+    <string name="move_up">Omhoog</string>
+    <string name="move_down">Omlaag</string>
+    <string name="move_left">Naar links</string>
+    <string name="move_right">Naar rechts</string>
+    <string name="make_wider">Breder</string>
+    <string name="make_narrower">Smaller</string>
+    <string name="make_taller">Hoger</string>
+    <string name="make_shorter">Lager</string>
 </resources>

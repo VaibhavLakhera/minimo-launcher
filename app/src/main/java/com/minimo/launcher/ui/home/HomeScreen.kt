@@ -1,6 +1,7 @@
 package com.minimo.launcher.ui.home
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -8,10 +9,12 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -36,6 +40,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -49,6 +54,8 @@ import com.minimo.launcher.ui.home.components.HomeBody
 import com.minimo.launcher.ui.home.components.LaunchDelayDialog
 import com.minimo.launcher.ui.home.components.WeatherDetailSheet
 import com.minimo.launcher.ui.home.components.WhatsNewDialog
+import com.minimo.launcher.ui.home.components.WidgetEditBar
+import com.minimo.launcher.ui.settings.widgets.WidgetsViewModel
 import com.minimo.launcher.utils.lockScreen
 import com.minimo.launcher.utils.showNotificationDrawer
 
@@ -64,11 +71,16 @@ fun HomeScreen(
     onSettingsClick: () -> Unit,
     onSupporterClick: () -> Unit,
     onWeatherSettingsClick: () -> Unit,
-    onScreenTimeDetailsClick: () -> Unit
+    onScreenTimeDetailsClick: () -> Unit,
+    widgetsViewModel: WidgetsViewModel,
+    onAddWidgetClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val widgetsState by widgetsViewModel.state.collectAsStateWithLifecycle()
+    val editingWidgets = widgetsState.editing
     val homeLazyListState = rememberLazyListState()
+    val widgetScrollState = rememberScrollState()
     var shortcutToDelete by remember { mutableStateOf<AppInfo?>(null) }
     var showWeatherSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -98,11 +110,26 @@ fun HomeScreen(
 
     val nestedScrollConnection = rememberHomeSwipeConnection(
         drawerState = drawerState,
-        listState = homeLazyListState,
+        scrollState = homeLazyListState,
         // Home's folders are closed by the time the drawer is left again.
         onDrawerOpen = viewModel::collapseAllFolders,
         onShadeSwipe = context::showNotificationDrawer
     )
+
+    val widgetSwipeConnection = rememberHomeSwipeConnection(
+        drawerState = drawerState,
+        scrollState = widgetScrollState,
+        onDrawerOpen = viewModel::collapseAllFolders,
+        onShadeSwipe = context::showNotificationDrawer
+    )
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { widgetsViewModel.onHomeResumed() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        widgetsViewModel.onHomeStopped(
+            changingConfigurations = (context as? Activity)?.isChangingConfigurations == true
+        )
+    }
+    BackHandler(enabled = editingWidgets) { widgetsViewModel.stopEditing() }
 
     val systemNavigationHeight =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -132,22 +159,30 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(safeDrawingTop)
-            .pointerInput(state.doubleTapToLock, onSettingsClick) {
-                detectTapGestures(
-                    onDoubleTap = {
-                        if (state.doubleTapToLock) {
-                            context.lockScreen()
+            .then(
+                // Home's own gestures would get in the way of dragging widgets.
+                if (editingWidgets) {
+                    Modifier
+                } else {
+                    Modifier
+                        .pointerInput(state.doubleTapToLock, onSettingsClick) {
+                            detectTapGestures(
+                                onDoubleTap = {
+                                    if (state.doubleTapToLock) {
+                                        context.lockScreen()
+                                    }
+                                },
+                                onLongPress = {
+                                    viewModel.collapseAllFolders()
+                                    onSettingsClick()
+                                }
+                            )
                         }
-                    },
-                    onLongPress = {
-                        viewModel.collapseAllFolders()
-                        onSettingsClick()
-                    }
-                )
-            }
-            .horizontalSwipes(
-                windowWidthPx = LocalWindowInfo.current.containerSize.width,
-                onSwipe = viewModel::onHorizontalSwipe
+                        .horizontalSwipes(
+                            windowWidthPx = LocalWindowInfo.current.containerSize.width,
+                            onSwipe = viewModel::onHorizontalSwipe
+                        )
+                }
             )
     ) {
         Scaffold(
@@ -174,9 +209,27 @@ fun HomeScreen(
                     useDarkBottomSheetNavigationBarIcons = useDarkIconsOnSurface,
                     onDeleteShortcutClick = { shortcutToDelete = it },
                     onWeatherClick = { showWeatherSheet = true },
-                    onScreenTimeDetailsClick = onScreenTimeDetailsClick
+                    onScreenTimeDetailsClick = onScreenTimeDetailsClick,
+                    widgetsViewModel = widgetsViewModel,
+                    widgetsState = widgetsState,
+                    widgetScrollState = widgetScrollState,
+                    widgetSwipeConnection = widgetSwipeConnection,
+                    active = active
                 )
             }
+        }
+
+        if (editingWidgets) {
+            WidgetEditBar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = systemNavigationHeight),
+                selected = widgetsState.selected,
+                onAddClick = onAddWidgetClick,
+                onConfigureClick = { widgetsViewModel.onReconfigure(it.id) },
+                onRemoveClick = { widgetsViewModel.onRemove(it.id) },
+                onDoneClick = widgetsViewModel::stopEditing
+            )
         }
     }
 

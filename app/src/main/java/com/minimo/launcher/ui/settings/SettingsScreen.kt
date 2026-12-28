@@ -31,6 +31,7 @@ fun SettingsScreen(
     showPrivateSpace: Boolean,
     onPrivateSpaceClick: () -> Unit,
     onCustomisationClick: () -> Unit,
+    onWidgetsClick: () -> Unit,
     onSupporterClick: () -> Unit,
     onAboutAppClick: () -> Unit
 ) {
@@ -77,6 +78,7 @@ fun SettingsScreen(
                 name = stringResource(R.string.customisation),
                 onClick = onCustomisationClick
             )
+            SettingsItem(name = stringResource(R.string.widgets), onClick = onWidgetsClick)
             SettingsItem(
                 name = stringResource(R.string.set_default_launcher),
                 onClick = context::openHomeSettings
