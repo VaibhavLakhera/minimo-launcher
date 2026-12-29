@@ -20,8 +20,12 @@ class LauncherNotificationListenerService : NotificationListenerService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     // Cache to keep track of active notifications without making repeated IPC calls.
-    // Maps (PackageName, UserHandle) -> Set of Notification Keys
-    private val activeNotificationsCache = mutableMapOf<Pair<String, Int>, MutableSet<String>>()
+    // Maps each app (package + user) -> Notification Key -> whether the system allows its dot
+    private val activeNotificationsCache =
+        mutableMapOf<NotificationDot, MutableMap<String, Boolean>>()
+
+    // Reused for every lookup; only touched on the main thread.
+    private val ranking = Ranking()
 
     override fun onListenerConnected() {
         super.onListenerConnected()
@@ -41,61 +45,64 @@ class LauncherNotificationListenerService : NotificationListenerService() {
         serviceScope.cancel()
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        super.onNotificationPosted(sbn)
+    override fun onNotificationPosted(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
         if (sbn == null) return
 
         val packageName = sbn.packageName ?: return
-        val userHandle = sbn.user.hashCode()
-        val key = sbn.key
-        val cacheKey = Pair(packageName, userHandle)
+        val app = NotificationDot(packageName, sbn.user.hashCode())
 
-        val isValid = sbn.isClearable && !sbn.isOngoing
-        var changed = false
-
-        if (isValid) {
-            val keys = activeNotificationsCache[cacheKey]
-            if (keys == null) {
-                activeNotificationsCache[cacheKey] = mutableSetOf(key)
-                changed = true
-            } else {
-                keys.add(key)
-            }
-        } else {
-            val keys = activeNotificationsCache[cacheKey]
-            if (keys != null && keys.remove(key)) {
-                if (keys.isEmpty()) {
-                    activeNotificationsCache.remove(cacheKey)
-                    changed = true
-                }
-            }
-        }
-
-        if (changed) {
-            notificationDotsNotifier.updateNotificationDots(
-                activeNotificationsCache.keys.map { (pkg, user) -> NotificationDot(pkg, user) }
-            )
+        if (sbn.isValidForDot()) {
+            activeNotificationsCache.getOrPut(app) { mutableMapOf() }[sbn.key] =
+                rankingMap.canShowBadge(sbn.key)
+            publishNotificationDots()
+        } else if (removeNotification(app, sbn.key)) {
+            publishNotificationDots()
         }
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        super.onNotificationRemoved(sbn)
+    override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
         if (sbn == null) return
 
         val packageName = sbn.packageName ?: return
-        val userHandle = sbn.user.hashCode()
-        val key = sbn.key
-        val cacheKey = Pair(packageName, userHandle)
+        if (removeNotification(NotificationDot(packageName, sbn.user.hashCode()), sbn.key)) {
+            publishNotificationDots()
+        }
+    }
 
-        val keys = activeNotificationsCache[cacheKey]
-        if (keys != null && keys.remove(key)) {
-            if (keys.isEmpty()) {
-                activeNotificationsCache.remove(cacheKey)
-                notificationDotsNotifier.updateNotificationDots(
-                    activeNotificationsCache.keys.map { (pkg, user) -> NotificationDot(pkg, user) }
-                )
+    // Runs when the user changes "Allow notification dot" for an app or one of its categories.
+    override fun onNotificationRankingUpdate(rankingMap: RankingMap?) {
+        if (rankingMap == null) return
+
+        for (notifications in activeNotificationsCache.values) {
+            for (notification in notifications) {
+                notification.setValue(rankingMap.canShowBadge(notification.key))
             }
         }
+        publishNotificationDots()
+    }
+
+    // Only show dots for dismissible notifications, excluding ongoing services and media.
+    private fun StatusBarNotification.isValidForDot(): Boolean = isClearable && !isOngoing
+
+    // A notification the system has no ranking for keeps its dot.
+    private fun RankingMap?.canShowBadge(notificationKey: String): Boolean {
+        return this == null || !getRanking(notificationKey, ranking) || ranking.canShowBadge()
+    }
+
+    private fun removeNotification(app: NotificationDot, notificationKey: String): Boolean {
+        val notifications = activeNotificationsCache[app] ?: return false
+        if (notifications.remove(notificationKey) == null) return false
+        if (notifications.isEmpty()) {
+            activeNotificationsCache.remove(app)
+        }
+        return true
+    }
+
+    // The notifier ignores a list equal to the last one, so publishing an unchanged one is cheap.
+    private fun publishNotificationDots() {
+        notificationDotsNotifier.updateNotificationDots(
+            activeNotificationsCache.filterValues { true in it.values }.keys.toList()
+        )
     }
 
     private fun syncNotifications() {
@@ -111,23 +118,17 @@ class LauncherNotificationListenerService : NotificationListenerService() {
                 // This avoids race conditions with onNotificationPosted/Removed, which are invoked by the OS on the Main thread.
                 activeNotificationsCache.clear()
 
+                val rankingMap = currentRanking
                 for (notification in notifications) {
                     val packageName = notification.packageName ?: continue
-                    val userHandle = notification.user.hashCode()
-                    if (notification.isClearable && !notification.isOngoing) {
-                        val cacheKey = Pair(packageName, userHandle)
-                        val keys = activeNotificationsCache[cacheKey]
-                        if (keys == null) {
-                            activeNotificationsCache[cacheKey] = mutableSetOf(notification.key)
-                        } else {
-                            keys.add(notification.key)
-                        }
+                    if (notification.isValidForDot()) {
+                        val app = NotificationDot(packageName, notification.user.hashCode())
+                        activeNotificationsCache.getOrPut(app) { mutableMapOf() }[notification.key] =
+                            rankingMap.canShowBadge(notification.key)
                     }
                 }
 
-                notificationDotsNotifier.updateNotificationDots(
-                    activeNotificationsCache.keys.map { (pkg, user) -> NotificationDot(pkg, user) }
-                )
+                publishNotificationDots()
             } catch (exception: Exception) {
                 Timber.e(exception)
                 activeNotificationsCache.clear()
