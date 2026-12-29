@@ -3,6 +3,7 @@ package com.minimo.launcher.ui.home
 import android.os.Build
 import android.view.View
 import android.view.WindowInsetsAnimation
+import android.view.WindowManager
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -268,7 +269,7 @@ private fun rememberImeAnimationTracker(): ImeAnimationState? {
     val host = LocalView.current.parent as? View ?: return null
     val state = remember(host) { ImeAnimationState() }
     DisposableEffect(host, state) {
-        host.setWindowInsetsAnimationCallback(ImeAnimationCallback(state))
+        host.setWindowInsetsAnimationCallback(ImeAnimationCallback(host, state))
         onDispose {
             host.setWindowInsetsAnimationCallback(null)
             state.animatedBottom = null
@@ -277,16 +278,32 @@ private fun rememberImeAnimationTracker(): ImeAnimationState? {
     return state
 }
 
+/**
+ * Android animates the keyboard towards the height it had when the animation started. If the
+ * keyboard is laid out again meanwhile (seen right after another app was opened), the new height
+ * only arrives when the animation ends, so the search bar would travel to the old height and then
+ * jump to the keyboard. The difference is therefore added while the keyboard opens; see
+ * [heightCorrection].
+ */
 @RequiresApi(Build.VERSION_CODES.R)
-private class ImeAnimationCallback(private val state: ImeAnimationState) :
-    WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+private class ImeAnimationCallback(
+    private val host: View,
+    private val state: ImeAnimationState
+) : WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+    private val windowManager = host.context.getSystemService(WindowManager::class.java)
     private var running = 0
+
+    /** The height the running animation opens to; 0 when it does not start from hidden. */
+    private var openHeight = 0
 
     override fun onStart(
         animation: WindowInsetsAnimation,
         bounds: WindowInsetsAnimation.Bounds
     ): WindowInsetsAnimation.Bounds {
-        if (animation.isIme) running++
+        if (animation.isIme) {
+            running++
+            openHeight = if (bounds.lowerBound.bottom == 0) bounds.upperBound.bottom else 0
+        }
         return bounds
     }
 
@@ -295,7 +312,9 @@ private class ImeAnimationCallback(private val state: ImeAnimationState) :
         runningAnimations: MutableList<WindowInsetsAnimation>
     ): android.view.WindowInsets {
         if (running > 0) {
-            state.animatedBottom = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+            val animated = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+            state.animatedBottom =
+                if (animated == 0) 0 else (animated + heightCorrection()).coerceAtLeast(0)
         }
         return insets
     }
@@ -304,6 +323,19 @@ private class ImeAnimationCallback(private val state: ImeAnimationState) :
         if (!animation.isIme) return
         running = (running - 1).coerceAtLeast(0)
         if (running == 0) state.animatedBottom = null
+    }
+
+    /**
+     * How much the keyboard's real height differs from [openHeight]. The keyboard slides by moving
+     * its whole window, so its top edge is off by this much in every frame. Only the window metrics
+     * report the real height during the animation.
+     */
+    private fun heightCorrection(): Int {
+        val ime = android.view.WindowInsets.Type.ime()
+        val opening = host.rootWindowInsets?.isVisible(ime) == true
+        if (!opening || openHeight == 0) return 0
+        val realHeight = windowManager.currentWindowMetrics.windowInsets.getInsets(ime).bottom
+        return if (realHeight == 0) 0 else realHeight - openHeight
     }
 
     private val WindowInsetsAnimation.isIme: Boolean
