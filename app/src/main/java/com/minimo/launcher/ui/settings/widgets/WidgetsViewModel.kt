@@ -64,6 +64,9 @@ class WidgetsViewModel @Inject constructor(
     // another activity asks for access or shows the widget's settings.
     private var adding = false
 
+    // The widget just added, until the list has it. A list from before may still arrive first.
+    private var justAddedId: Int? = null
+
     // The latest layout, until the database reports it back. Older ones may still arrive first.
     private var unsavedLayout: Map<Int, GridWidget> = emptyMap()
     private val saveMutex = Mutex()
@@ -71,17 +74,26 @@ class WidgetsViewModel @Inject constructor(
     // Set when Home goes out of sight for something started from its edit mode.
     private var keepEditing = false
 
+    private var started = false
+    private var listening = false
+
     init {
         viewModelScope.launch {
             repository.widgets.collect { stored ->
                 val widgets = withUnsavedLayout(stored)
+                if (widgets.any { it.id == justAddedId }) justAddedId = null
                 _state.update { state ->
                     state.copy(
                         loaded = true,
                         widgets = widgets,
-                        selectedId = state.selectedId.takeIf { id -> widgets.any { it.id == id } }
+                        // Nothing is left to edit once the last one is removed.
+                        editing = state.editing && widgets.isNotEmpty(),
+                        selectedId = state.selectedId.takeIf { id ->
+                            id == justAddedId || widgets.any { it.id == id }
+                        }
                     )
                 }
+                updateListening()
             }
         }
     }
@@ -195,8 +207,12 @@ class WidgetsViewModel @Inject constructor(
     fun onConfigureResult(accepted: Boolean, resultId: Int?) {
         viewModelScope.launch {
             val id = repository.pendingWidgetId()
-            if (id != null && resultId != null && resultId != id) return@launch
-            if (id != null && accepted) complete(id) else giveUp(id)
+            when {
+                id == null || !accepted -> giveUp(id)
+                // Another widget was set up instead, so this one would stay without its settings.
+                resultId != null && resultId != id -> onAddFailed(id)
+                else -> complete(id)
+            }
         }
     }
 
@@ -214,11 +230,13 @@ class WidgetsViewModel @Inject constructor(
     }
 
     private suspend fun complete(id: Int) {
+        justAddedId = id
         val added = repository.completeAdd(id)
         adding = false
         if (added) {
             _state.update { it.copy(addCompleted = true, selectedId = id.takeIf { _ -> it.editing }) }
         } else {
+            justAddedId = null
             _requests.send(WidgetRequest.ShowFailure)
         }
     }
@@ -241,15 +259,32 @@ class WidgetsViewModel @Inject constructor(
 
     // Showing
 
-    fun startListening() = repository.startListening()
+    fun onStart() {
+        started = true
+        updateListening()
+    }
 
-    fun stopListening() = repository.stopListening()
+    fun onStop() {
+        started = false
+        updateListening()
+    }
+
+    /** Without widgets there is nothing to listen for, so it costs nothing to those who use none. */
+    private fun updateListening() {
+        val listen = started && _state.value.widgets.isNotEmpty()
+        if (listen == listening) return
+        listening = listen
+        if (listen) repository.startListening() else repository.stopListening()
+    }
+
+    fun clearViews() = repository.clearViews()
 
     fun createView(context: Context, id: Int, info: AppWidgetProviderInfo): MinimoAppWidgetHostView? =
         repository.createView(context, id, info)
 
-    fun reportSize(view: AppWidgetHostView, widthDp: Float, heightDp: Float) =
-        repository.reportSize(view, widthDp, heightDp)
+    fun reportSize(
+        view: AppWidgetHostView, info: AppWidgetProviderInfo, widthDp: Float, heightDp: Float
+    ) = repository.reportSize(view, info, widthDp, heightDp)
 
     suspend fun loadPreview(info: AppWidgetProviderInfo, maxSizePx: Int): Bitmap? =
         repository.loadPreview(info, maxSizePx)

@@ -31,6 +31,13 @@ interface WidgetDao {
         widgets.forEach { updatePosition(it.id, it.column, it.row, it.columnSpan, it.rowSpan) }
     }
 
+    /** Saves [widget] along with the cells [widgets] gives it and the others. */
+    @Transaction
+    suspend fun upsertInLayout(widget: WidgetEntity, widgets: List<GridWidget>) {
+        upsert(widget)
+        updateLayout(widgets)
+    }
+
     @Query("DELETE FROM widgetEntity WHERE app_widget_id = :id")
     suspend fun delete(id: Int)
 }

@@ -13,6 +13,7 @@ import kotlin.math.abs
 class MinimoAppWidgetHost(
     context: Context,
     private val onWidgetRemoved: (appWidgetId: Int) -> Unit,
+    private val onProviderUpdated: (appWidgetId: Int) -> Unit,
     private val onProvidersUpdated: () -> Unit
 ) : AppWidgetHost(context, HOST_ID) {
     override fun onCreateView(
@@ -24,12 +25,16 @@ class MinimoAppWidgetHost(
     // Its app was uninstalled, or dropped this widget.
     override fun onAppWidgetRemoved(appWidgetId: Int) = onWidgetRemoved(appWidgetId)
 
+    // Its app was updated.
     override fun onProviderChanged(appWidgetId: Int, appWidget: AppWidgetProviderInfo?) {
         super.onProviderChanged(appWidgetId, appWidget)
-        onProvidersUpdated()
+        onProviderUpdated(appWidgetId)
     }
 
     override fun onProvidersChanged() = onProvidersUpdated()
+
+    /** Lets go of the views, which would keep their closed activity in memory. */
+    public override fun clearViews() = super.clearViews()
 
     private companion object {
         // Identifies Minimo's widgets to the system. Changing it would lose every added widget.
@@ -53,6 +58,12 @@ class MinimoAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
         longPressed = true
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         onWidgetLongPress?.invoke()
+    }
+
+    // The grid already leaves a gap around each widget. The system's padding would come on top.
+    override fun setAppWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
+        super.setAppWidget(appWidgetId, info)
+        setPadding(0, 0, 0, 0)
     }
 
     // Once the long press is taken, the widget's own views get a cancel instead of a tap.

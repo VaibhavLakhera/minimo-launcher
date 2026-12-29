@@ -1,6 +1,7 @@
 package com.minimo.launcher.utils
 
 import android.content.Context
+import android.view.View
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.theme.ThemeMode
 import java.text.Normalizer
@@ -69,29 +70,41 @@ object StringUtils {
         }
     }
 
+    // Every alignment follows the layout direction, so in right to left languages the start is on the
+    // right. The names say what is seen. Some alignments are called Left and Right in code as well,
+    // which stays as it is: the names are saved in the preferences.
+    private fun startText(context: Context): String =
+        context.getString(if (isRtl(context)) R.string.right else R.string.left)
+
+    private fun endText(context: Context): String =
+        context.getString(if (isRtl(context)) R.string.left else R.string.right)
+
+    private fun isRtl(context: Context): Boolean =
+        context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+
     fun homeAppsAlignmentHorizontalText(
         context: Context,
         alignment: HomeAppsAlignmentHorizontal?
     ): String {
         return when (alignment) {
-            HomeAppsAlignmentHorizontal.Start -> context.getString(R.string.left)
+            HomeAppsAlignmentHorizontal.Start -> startText(context)
             HomeAppsAlignmentHorizontal.Center -> context.getString(R.string.center)
-            HomeAppsAlignmentHorizontal.End -> context.getString(R.string.right)
+            HomeAppsAlignmentHorizontal.End -> endText(context)
             else -> ""
         }
     }
 
     fun appIconAlignmentText(context: Context, alignment: AppIconAlignment): String {
         return when (alignment) {
-            AppIconAlignment.Left -> context.getString(R.string.left)
-            AppIconAlignment.Right -> context.getString(R.string.right)
+            AppIconAlignment.Left -> startText(context)
+            AppIconAlignment.Right -> endText(context)
         }
     }
 
     fun fastScrollerAlignmentText(context: Context, alignment: FastScrollerAlignment): String {
         return when (alignment) {
-            FastScrollerAlignment.Left -> context.getString(R.string.left)
-            FastScrollerAlignment.Right -> context.getString(R.string.right)
+            FastScrollerAlignment.Left -> startText(context)
+            FastScrollerAlignment.Right -> endText(context)
         }
     }
 
@@ -109,9 +122,9 @@ object StringUtils {
 
     fun homeClockAlignmentText(context: Context, alignment: HomeClockAlignment?): String {
         return when (alignment) {
-            HomeClockAlignment.Start -> context.getString(R.string.left)
+            HomeClockAlignment.Start -> startText(context)
             HomeClockAlignment.Center -> context.getString(R.string.center)
-            HomeClockAlignment.End -> context.getString(R.string.right)
+            HomeClockAlignment.End -> endText(context)
             else -> ""
         }
     }

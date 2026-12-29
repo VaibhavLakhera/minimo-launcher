@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.dp
 import com.minimo.launcher.R
 import com.minimo.launcher.widgets.HomeWidget
 
+/** The height the bar takes up, so that Home's list can be scrolled clear of it. */
+val WIDGET_EDIT_BAR_SPACE = 88.dp
+
 /** The actions of Home's widget edit mode, at the bottom of the screen. */
 @Composable
 fun WidgetEditBar(

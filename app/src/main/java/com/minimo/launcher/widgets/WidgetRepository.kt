@@ -37,6 +37,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToInt
@@ -59,14 +60,23 @@ class WidgetRepository @Inject constructor(
 
     private val _providersRevision = MutableStateFlow(0)
 
-    /** Moves on when an app's widgets were installed, updated or removed. */
+    /** Moves on when an app's widgets may have changed. Only reported while listening. */
     val providersRevision: StateFlow<Int> = _providersRevision.asStateFlow()
 
     private val host = MinimoAppWidgetHost(
         context = context,
         onWidgetRemoved = { id -> scope.launch { remove(id) } },
+        onProviderUpdated = { id ->
+            // Its resources moved with the update, even if nothing else about it changed.
+            knownInfos.remove(id)
+            refreshProviders()
+        },
         onProvidersUpdated = ::refreshProviders
     )
+
+    // The provider of each widget as last read. Kept while it stays the same, so that widgets
+    // which did not change compare as equal, and Home is not drawn again for them.
+    private val knownInfos = ConcurrentHashMap<Int, AppWidgetProviderInfo>()
 
     val widgets: Flow<List<HomeWidget>> =
         combine(widgetDao.observeWidgets(), providersRevision) { entities, _ ->
@@ -83,7 +93,7 @@ class WidgetRepository @Inject constructor(
         // Changes made while not listening are not reported afterwards. The language may also have
         // changed, and the widgets' names with it.
         scope.launch {
-            syncIds()
+            mutex.withLock { syncIds() }
             refreshProviders()
         }
     }
@@ -92,6 +102,9 @@ class WidgetRepository @Inject constructor(
         runCatching { host.stopListening() }
             .onFailure { Timber.e(it, "Unable to stop listening to widgets") }
     }
+
+    /** To be called when the activity showing the views goes away. */
+    fun clearViews() = host.clearViews()
 
     fun createView(
         context: Context,
@@ -104,13 +117,19 @@ class WidgetRepository @Inject constructor(
 
     /** Tells the widget how large it is shown, so it can pick a fitting layout. */
     @Suppress("DEPRECATION")
-    fun reportSize(view: AppWidgetHostView, widthDp: Float, heightDp: Float) {
+    fun reportSize(
+        view: AppWidgetHostView, info: AppWidgetProviderInfo, widthDp: Float, heightDp: Float
+    ) {
         runCatching {
+            // Android takes its usual padding off, which Minimo's views do not have.
+            val padding = AppWidgetHostView.getDefaultPaddingForWidget(context, info.provider, null)
+            val fullWidth = widthDp + (padding.left + padding.right) / density
+            val fullHeight = heightDp + (padding.top + padding.bottom) / density
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                view.updateAppWidgetSize(Bundle(), listOf(SizeF(widthDp, heightDp)))
+                view.updateAppWidgetSize(Bundle(), listOf(SizeF(fullWidth, fullHeight)))
             } else {
-                val width = widthDp.roundToInt()
-                val height = heightDp.roundToInt()
+                val width = fullWidth.roundToInt()
+                val height = fullHeight.roundToInt()
                 view.updateAppWidgetSize(null, width, height, width, height)
             }
         }.onFailure { Timber.e(it, "Unable to update widget size") }
@@ -122,6 +141,7 @@ class WidgetRepository @Inject constructor(
     suspend fun beginAdd(info: AppWidgetProviderInfo): Int = withContext(Dispatchers.IO) {
         mutex.withLock {
             widgetDao.getPending().forEach { deleteWidget(it.appWidgetId) }
+            syncIds()
             val id = host.allocateAppWidgetId()
             widgetDao.upsert(
                 WidgetEntity(
@@ -182,22 +202,14 @@ class WidgetRepository @Inject constructor(
                 deleteWidget(appWidgetId)
                 return@withLock false
             }
-            val (columnSpan, rowSpan) = info.defaultSpans(portraitColumnDp(context), density, info.hostPadding(context))
-            val cells = WidgetGrid.placeInFreeSpot(
+            val (columnSpan, rowSpan) = info.defaultSpans(portraitColumnDp(context), density)
+            val layout = WidgetGrid.add(
                 widgets = all.filterNot { it.isPending }.map {
                     GridWidget(it.appWidgetId, it.column, it.row, it.columnSpan, it.rowSpan)
                 },
                 widget = GridWidget(appWidgetId, 0, 0, columnSpan, rowSpan)
             )
-            widgetDao.upsert(
-                pending.copy(
-                    column = cells.column,
-                    row = cells.row,
-                    columnSpan = cells.columnSpan,
-                    rowSpan = cells.rowSpan,
-                    isPending = false
-                )
-            )
+            widgetDao.upsertInLayout(pending.copy(isPending = false), layout)
             true
         }
     }
@@ -210,7 +222,7 @@ class WidgetRepository @Inject constructor(
         widgetDao.updateLayout(widgets)
     }
 
-    /** Every widget that can be added, by app. Private space apps stay out of sight. */
+    /** Every widget that can be added, by app. Private space stays out of sight. */
     suspend fun loadWidgetApps(): List<WidgetApp> = withContext(Dispatchers.IO) {
         val privateSpace = privateSpaceManager.currentState()
         val columnDp = portraitColumnDp(context)
@@ -259,7 +271,7 @@ class WidgetRepository @Inject constructor(
     }
 
     private fun AppWidgetProviderInfo.toWidgetProvider(columnDp: Float): WidgetProvider {
-        val (columnSpan, rowSpan) = defaultSpans(columnDp, density, hostPadding(context))
+        val (columnSpan, rowSpan) = defaultSpans(columnDp, density)
         return WidgetProvider(
             info = this,
             label = loadLabel(context.packageManager).orEmpty().trim(),
@@ -274,14 +286,19 @@ class WidgetRepository @Inject constructor(
     }
 
     private fun WidgetEntity.toHomeWidget(): HomeWidget {
-        val info = infoOf(appWidgetId)
+        val latest = infoOf(appWidgetId)
+        val info = latest?.let {
+            knownInfos[appWidgetId]?.takeIf { known -> known.isSameAs(latest) }
+                ?: latest.also { knownInfos[appWidgetId] = latest }
+        }
         val packageName = ComponentName.unflattenFromString(provider)?.packageName.orEmpty()
         val profile = userManager.userProfiles.firstOrNull { it.hashCode() == userHandle }
         val appName = if (profile != null) appName(packageName, profile) else packageName
         return HomeWidget(
             entity = this,
             info = info,
-            label = info?.loadLabel(context.packageManager)?.trim() ?: appName,
+            // Not from the known one: its text may be gone since its app was updated.
+            label = latest?.loadLabel(context.packageManager)?.trim() ?: appName,
             appName = appName,
             isWorkProfile = privateSpaceManager.profileTypeOf(userHandle) == ProfileType.WORK
         )
@@ -300,14 +317,16 @@ class WidgetRepository @Inject constructor(
         runCatching { host.deleteAppWidgetId(appWidgetId) }
             .onFailure { Timber.e(it, "Unable to delete widget id") }
         widgetDao.delete(appWidgetId)
+        knownInfos.remove(appWidgetId)
     }
 
     /**
      * Brings the rows and the system's ids back in line. An id without a row is left behind when
      * the process ended between the two; a row without an id when the widget's app was uninstalled
-     * while Minimo was not listening. A widget that is only unavailable for now keeps its id.
+     * while Minimo was not listening. A widget that is only unavailable for now keeps its id. Only
+     * called with the [mutex] held.
      */
-    private suspend fun syncIds() = mutex.withLock {
+    private suspend fun syncIds() {
         runCatching {
             val rows = widgetDao.getAll().map { it.appWidgetId }.toSet()
             val ids = host.appWidgetIds.toSet()

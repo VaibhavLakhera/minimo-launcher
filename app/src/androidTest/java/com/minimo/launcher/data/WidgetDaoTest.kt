@@ -50,6 +50,21 @@ class WidgetDaoTest {
     }
 
     @Test
+    fun aCompletedWidgetIsSavedWithTheWholeLayout() = runBlocking {
+        withDatabase { dao ->
+            dao.upsert(widget(1).copy(row = 4))
+            dao.upsert(widget(2).copy(isPending = true))
+            dao.upsertInLayout(
+                widget(2), listOf(GridWidget(1, 0, 0, 4, 2), GridWidget(2, 0, 2, 8, 3))
+            )
+            assertEquals(
+                listOf(widget(1), widget(2).copy(row = 2, columnSpan = 8, rowSpan = 3)),
+                dao.observeWidgets().first()
+            )
+        }
+    }
+
+    @Test
     fun upgradeFromVersion8KeepsAppsAndFolders() = runBlocking {
         val name = "widget-migration-test"
         context.deleteDatabase(name)

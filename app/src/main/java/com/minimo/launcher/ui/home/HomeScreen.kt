@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +54,7 @@ import com.minimo.launcher.ui.home.components.LaunchDelayDialog
 import com.minimo.launcher.ui.home.components.WeatherDetailSheet
 import com.minimo.launcher.ui.home.components.WhatsNewDialog
 import com.minimo.launcher.ui.home.components.WidgetEditBar
+import com.minimo.launcher.ui.settings.widgets.RemoveWidgetDialog
 import com.minimo.launcher.ui.settings.widgets.WidgetsViewModel
 import com.minimo.launcher.utils.lockScreen
 import com.minimo.launcher.utils.showNotificationDrawer
@@ -80,9 +80,9 @@ fun HomeScreen(
     val widgetsState by widgetsViewModel.state.collectAsStateWithLifecycle()
     val editingWidgets = widgetsState.editing
     val homeLazyListState = rememberLazyListState()
-    val widgetScrollState = rememberScrollState()
     var shortcutToDelete by remember { mutableStateOf<AppInfo?>(null) }
     var showWeatherSheet by rememberSaveable { mutableStateOf(false) }
+    var widgetIdToRemove by rememberSaveable { mutableStateOf<Int?>(null) }
 
     // The weather is checked each time Home is resumed, and fetched if due: no background work.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -110,15 +110,8 @@ fun HomeScreen(
 
     val nestedScrollConnection = rememberHomeSwipeConnection(
         drawerState = drawerState,
-        scrollState = homeLazyListState,
+        listState = homeLazyListState,
         // Home's folders are closed by the time the drawer is left again.
-        onDrawerOpen = viewModel::collapseAllFolders,
-        onShadeSwipe = context::showNotificationDrawer
-    )
-
-    val widgetSwipeConnection = rememberHomeSwipeConnection(
-        drawerState = drawerState,
-        scrollState = widgetScrollState,
         onDrawerOpen = viewModel::collapseAllFolders,
         onShadeSwipe = context::showNotificationDrawer
     )
@@ -212,8 +205,7 @@ fun HomeScreen(
                     onScreenTimeDetailsClick = onScreenTimeDetailsClick,
                     widgetsViewModel = widgetsViewModel,
                     widgetsState = widgetsState,
-                    widgetScrollState = widgetScrollState,
-                    widgetSwipeConnection = widgetSwipeConnection,
+                    onRemoveWidgetRequest = { widgetIdToRemove = it },
                     active = active
                 )
             }
@@ -227,13 +219,24 @@ fun HomeScreen(
                 selected = widgetsState.selected,
                 onAddClick = onAddWidgetClick,
                 onConfigureClick = { widgetsViewModel.onReconfigure(it.id) },
-                onRemoveClick = { widgetsViewModel.onRemove(it.id) },
+                onRemoveClick = { widgetIdToRemove = it.id },
                 onDoneClick = widgetsViewModel::stopEditing
             )
         }
     }
 
     if (!active) return
+
+    widgetsState.widgets.firstOrNull { it.id == widgetIdToRemove }?.let { widget ->
+        RemoveWidgetDialog(
+            widget = widget,
+            onConfirm = {
+                widgetIdToRemove = null
+                widgetsViewModel.onRemove(widget.id)
+            },
+            onDismiss = { widgetIdToRemove = null }
+        )
+    }
 
     FolderDialogs(
         state, viewModel, statusBarVisible, navigationBarVisible,

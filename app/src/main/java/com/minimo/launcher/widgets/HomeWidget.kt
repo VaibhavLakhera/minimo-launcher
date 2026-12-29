@@ -3,12 +3,12 @@
 package com.minimo.launcher.widgets
 
 import android.annotation.SuppressLint
-import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
-import android.graphics.Rect
 import android.os.Build
+import androidx.compose.ui.unit.dp
 import com.minimo.launcher.data.entities.WidgetEntity
+import com.minimo.launcher.ui.theme.Dimens
 import kotlin.math.roundToInt
 
 /** A widget added to Home. */
@@ -60,42 +60,56 @@ val AppWidgetProviderInfo.needsConfiguration: Boolean
             !(canReconfigure &&
                     hasFeature(AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL))
 
+/**
+ * Whether [other] describes the same widget in the same way. The system hands out a new object
+ * each time, and it does not compare by value.
+ */
+fun AppWidgetProviderInfo.isSameAs(other: AppWidgetProviderInfo): Boolean =
+    provider == other.provider && profile == other.profile && configure == other.configure &&
+            sizes() == other.sizes() && widgetCategory == other.widgetCategory &&
+            initialLayout == other.initialLayout && previewImage == other.previewImage &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
+                    widgetFeatures == other.widgetFeatures)
+
+private fun AppWidgetProviderInfo.sizes(): List<Int> = buildList {
+    addAll(listOf(minWidth, minHeight, minResizeWidth, minResizeHeight, resizeMode))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        addAll(listOf(maxResizeWidth, maxResizeHeight, targetCellWidth, targetCellHeight))
+    }
+}
+
 val AppWidgetProviderInfo.isListedInPickers: Boolean
     get() = widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 &&
             !hasFeature(AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER)
 
-/** The space Home leaves at each side of the widget grid. */
-const val GRID_HORIZONTAL_PADDING_DP = 16
+/**
+ * The space at each side of the grid. With the half gap inside its outer cells, widgets start and
+ * end where Home's apps do.
+ */
+val GRID_HORIZONTAL_PADDING = Dimens.APP_HORIZONTAL_SPACING - (WidgetGrid.GAP_DP / 2).dp
 
 /**
  * A column's width in portrait. Sizes are always worked out for it, whatever the rotation: both
  * orientations share one layout, and portrait has the narrower columns.
  */
 fun portraitColumnDp(context: Context): Float =
-    (context.resources.configuration.smallestScreenWidthDp - 2 * GRID_HORIZONTAL_PADDING_DP)
-        .toFloat() / WidgetGrid.COLUMNS
+    (context.resources.configuration.smallestScreenWidthDp - 2 * GRID_HORIZONTAL_PADDING.value) /
+            WidgetGrid.COLUMNS
 
-/** The space the system leaves around the widget inside its cells, in pixels. */
-fun AppWidgetProviderInfo.hostPadding(context: Context): Rect =
-    AppWidgetHostView.getDefaultPaddingForWidget(context, provider, null)
+/** The cells it takes to show a size in pixels, with the gap around it. */
+private fun cellsFor(sizePx: Int, density: Float, cellDp: Float): Float =
+    (sizePx / density + WidgetGrid.GAP_DP) / cellDp
 
-/**
- * The sizes the provider allows, for columns of [columnDp]. Its own sizes are in pixels, and do
- * not count the [padding] around it.
- */
-fun AppWidgetProviderInfo.spanLimits(
-    columnDp: Float,
-    density: Float,
-    padding: Rect
-): SpanLimits {
+/** The sizes the provider allows, for columns of [columnDp]. Its own sizes are in pixels. */
+fun AppWidgetProviderInfo.spanLimits(columnDp: Float, density: Float): SpanLimits {
     fun range(
-        minPx: Int, minResizePx: Int, maxResizePx: Int, paddingPx: Int, cellDp: Float, max: Int
+        minPx: Int, minResizePx: Int, maxResizePx: Int, cellDp: Float, max: Int
     ): IntRange {
         val smallest = if (minResizePx in 1 until minPx) minResizePx else minPx
-        val min = WidgetGrid.spanFor((smallest + paddingPx) / density, cellDp, max)
+        val min = WidgetGrid.spanFor(cellsFor(smallest, density, cellDp), max)
         // A maximum below the default size is a mistake of the provider, and ignored.
         val largest = if (maxResizePx > 0 && maxResizePx >= minPx) {
-            ((maxResizePx + paddingPx) / density / cellDp).roundToInt().coerceIn(min, max)
+            cellsFor(maxResizePx, density, cellDp).roundToInt().coerceIn(min, max)
         } else {
             max
         }
@@ -106,12 +120,11 @@ fun AppWidgetProviderInfo.spanLimits(
     return SpanLimits(
         columns = range(
             minWidth, minResizeWidth, if (hasMaximum) maxResizeWidth else 0,
-            padding.left + padding.right, columnDp, WidgetGrid.COLUMNS
+            columnDp, WidgetGrid.COLUMNS
         ),
         rows = range(
             minHeight, minResizeHeight, if (hasMaximum) maxResizeHeight else 0,
-            padding.top + padding.bottom, WidgetGrid.ROW_HEIGHT_DP.toFloat(),
-            WidgetGrid.MAX_ROW_SPAN
+            WidgetGrid.ROW_HEIGHT_DP.toFloat(), WidgetGrid.MAX_ROW_SPAN
         )
     )
 }
@@ -120,10 +133,9 @@ fun AppWidgetProviderInfo.spanLimits(
 fun AppWidgetProviderInfo.resizeLimits(
     current: GridWidget,
     columnDp: Float,
-    density: Float,
-    padding: Rect
+    density: Float
 ): SpanLimits {
-    val limits = spanLimits(columnDp, density, padding).including(current)
+    val limits = spanLimits(columnDp, density).including(current)
     return SpanLimits(
         columns = if (resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0) {
             limits.columns
@@ -141,15 +153,12 @@ fun AppWidgetProviderInfo.resizeLimits(
 /** The columns and rows it is added with. */
 fun AppWidgetProviderInfo.defaultSpans(
     columnDp: Float,
-    density: Float,
-    padding: Rect
+    density: Float
 ): Pair<Int, Int> {
-    var columns = WidgetGrid.spanFor(
-        (minWidth + padding.left + padding.right) / density, columnDp, WidgetGrid.COLUMNS
-    )
+    var columns =
+        WidgetGrid.spanFor(cellsFor(minWidth, density, columnDp), WidgetGrid.COLUMNS)
     var rows = WidgetGrid.spanFor(
-        (minHeight + padding.top + padding.bottom) / density,
-        WidgetGrid.ROW_HEIGHT_DP.toFloat(), WidgetGrid.MAX_ROW_SPAN
+        cellsFor(minHeight, density, WidgetGrid.ROW_HEIGHT_DP.toFloat()), WidgetGrid.MAX_ROW_SPAN
     )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         // Counted in the cells of a usual launcher grid, which are about two of Minimo's each way.

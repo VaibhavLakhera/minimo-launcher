@@ -347,6 +347,7 @@
     <string name="make_taller">Make taller</string>
     <string name="make_shorter">Make shorter</string>
     <!-- Columns, then rows -->
-    <string name="widget_size" translatable="false">%1$d × %2$d</string>
+    <!-- Columns first in right to left languages too, whatever text is around it. -->
+    <string name="widget_size" translatable="false">\u2066%1$d × %2$d\u2069</string>
     <string name="widget_app_and_size" translatable="false">%1$s · %2$s</string>
 </resources>

@@ -224,13 +224,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        widgetsViewModel.startListening()
+        widgetsViewModel.onStart()
         billingManager.checkUnconsumedPurchases()
     }
 
     override fun onStop() {
         super.onStop()
-        widgetsViewModel.stopListening()
+        widgetsViewModel.onStop()
         isStopped = true
     }
 
@@ -251,6 +251,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        widgetsViewModel.clearViews()
         appsManager.unregisterCallback()
         super.onDestroy()
     }
