@@ -331,31 +331,6 @@ interface AppInfoDao {
         userHandle: Int
     ): AppInfoEntity?
 
-    @Query(
-        """
-        UPDATE appInfoEntity
-        SET order_index = CASE
-            WHEN item_type = :app1ItemType AND target_id = :app1TargetId AND package_name = :app1PackageName AND user_handle = :app1UserHandle THEN :app2OrderIndex
-            WHEN item_type = :app2ItemType AND target_id = :app2TargetId AND package_name = :app2PackageName AND user_handle = :app2UserHandle THEN :app1OrderIndex
-            ELSE order_index
-        END
-        WHERE (item_type = :app1ItemType AND target_id = :app1TargetId AND package_name = :app1PackageName AND user_handle = :app1UserHandle)
-           OR (item_type = :app2ItemType AND target_id = :app2TargetId AND package_name = :app2PackageName AND user_handle = :app2UserHandle)
-        """
-    )
-    suspend fun swapOrderIndex(
-        app1ItemType: AppItemType,
-        app1TargetId: String,
-        app1PackageName: String,
-        app1UserHandle: Int,
-        app2ItemType: AppItemType,
-        app2TargetId: String,
-        app2PackageName: String,
-        app2UserHandle: Int,
-        app1OrderIndex: Int,
-        app2OrderIndex: Int
-    )
-
     @Transaction
     suspend fun updateAppOrder(updates: List<AppOrderUpdate>) {
         for (update in updates) {

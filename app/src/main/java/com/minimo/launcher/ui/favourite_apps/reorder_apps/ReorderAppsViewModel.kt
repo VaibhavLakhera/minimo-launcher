@@ -41,7 +41,7 @@ class ReorderAppsViewModel @Inject constructor(
                     if (!firstResultReceived) {
                         firstResultReceived = true
                         if (isCorrectOrderIndex(apps).not()) {
-                            fixOrderIndex(apps)
+                            saveOrder(apps)
                         }
                     }
                 }
@@ -57,61 +57,30 @@ class ReorderAppsViewModel @Inject constructor(
         return true
     }
 
-    private fun fixOrderIndex(apps: List<AppInfo>) {
-        val updates = mutableListOf<AppOrderUpdate>()
-        for (index in apps.indices) {
-            updates.add(
-                AppOrderUpdate(
-                    packageName = apps[index].packageName,
-                    itemType = apps[index].itemType,
-                    targetId = apps[index].targetId,
-                    userHandle = apps[index].userHandle,
-                    orderIndex = index + 1
-                )
+    /** Saves the order the apps were dragged into, given as their ids. */
+    fun onAppsReordered(ids: List<String>) {
+        val positions = ids.withIndex().associate { (index, id) -> id to index }
+        val current = _state.value.apps
+        // Apps may have been added or removed during the drag: new ones stay last.
+        val apps = current.sortedBy { positions[it.id] ?: Int.MAX_VALUE }
+            .mapIndexed { index, app -> app.copy(orderIndex = index + 1) }
+        if (apps == current) return
+        _state.update { it.copy(apps = apps) }
+        saveOrder(apps)
+    }
+
+    private fun saveOrder(apps: List<AppInfo>) {
+        val updates = apps.mapIndexed { index, app ->
+            AppOrderUpdate(
+                packageName = app.packageName,
+                itemType = app.itemType,
+                targetId = app.targetId,
+                userHandle = app.userHandle,
+                orderIndex = index + 1
             )
         }
         viewModelScope.launch {
             appInfoDao.updateAppOrder(updates)
-        }
-    }
-
-    fun onAppMoveUpClick(app: AppInfo) {
-        viewModelScope.launch {
-            val currentIndex = _state.value.apps.indexOfFirst { it.id == app.id }
-            if (currentIndex != -1 && currentIndex > 0) {
-                val newIndex = currentIndex - 1
-                val appAtNewIndex = _state.value.apps[newIndex]
-                swapAppOrderIndex(app, appAtNewIndex)
-            }
-        }
-    }
-
-    fun onAppMoveDownClick(app: AppInfo) {
-        viewModelScope.launch {
-            val currentIndex = _state.value.apps.indexOfFirst { it.id == app.id }
-            val lastIndex = _state.value.apps.lastIndex
-            if (currentIndex != -1 && currentIndex < lastIndex) {
-                val newIndex = currentIndex + 1
-                val appAtNewIndex = _state.value.apps[newIndex]
-                swapAppOrderIndex(app, appAtNewIndex)
-            }
-        }
-    }
-
-    private fun swapAppOrderIndex(app1: AppInfo, app2: AppInfo) {
-        viewModelScope.launch {
-            appInfoDao.swapOrderIndex(
-                app1.itemType,
-                app1.targetId,
-                app1.packageName,
-                app1.userHandle,
-                app2.itemType,
-                app2.targetId,
-                app2.packageName,
-                app2.userHandle,
-                app1.orderIndex,
-                app2.orderIndex
-            )
         }
     }
 }

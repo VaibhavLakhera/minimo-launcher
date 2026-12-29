@@ -29,7 +29,7 @@ import kotlin.math.abs
 // commits, and a slightly bouncy medium-low spring settles the rest.
 private const val SWIPE_DISTANCE_FRACTION = 0.5f
 private val VELOCITY_THRESHOLD = 125.dp
-private val POSITIONAL_THRESHOLD = 56.dp
+internal val POSITIONAL_THRESHOLD = 56.dp
 
 /**
  * Drives the Home to App Drawer transition. [progress] is 0 on Home and 1 in the drawer, and is

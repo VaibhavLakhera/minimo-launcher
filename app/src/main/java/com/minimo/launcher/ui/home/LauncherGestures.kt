@@ -2,7 +2,8 @@ package com.minimo.launcher.ui.home
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -13,13 +14,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 // Swipes on Home and the App Drawer. The screens only attach these: the connections to their
@@ -33,8 +40,10 @@ private const val TOUCH_GRACE_MILLIS = 150L
 private const val SHADE_DRAG_FRACTION = 0.8f
 private const val SHADE_FLING_VELOCITY = 1000f
 
-// A Home left or right swipe launches its app once dragged this fraction of the screen width.
-private const val HORIZONTAL_SWIPE_FRACTION = 0.15f
+// A Home left or right swipe launches its app once dragged as far as opens the drawer
+// (POSITIONAL_THRESHOLD), or flung faster than this, as between pages. The drawer's own fling speed
+// is too low here: nothing follows the finger, so a slight sideways drag would launch the app.
+private val HORIZONTAL_FLING_VELOCITY = 400.dp
 
 /**
  * Sees every touch on the launcher first, without consuming it: starts each one afresh for
@@ -106,18 +115,42 @@ fun rememberDrawerSwipeConnection(
  * Home's left and right swipes. [onSwipe] gets whether it went right; keep it stable (e.g. a
  * function reference), as a new one restarts the gesture detection.
  */
-fun Modifier.horizontalSwipes(windowWidthPx: Int, onSwipe: (toRight: Boolean) -> Unit): Modifier =
-    pointerInput(windowWidthPx, onSwipe) {
-        val thresholdPx = windowWidthPx * HORIZONTAL_SWIPE_FRACTION
-        var dragX = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { dragX = 0f },
-            onDragEnd = {
-                if (dragX > thresholdPx) onSwipe(true) else if (dragX < -thresholdPx) onSwipe(false)
-                dragX = 0f
-            },
-            onHorizontalDrag = { _, dragAmount -> dragX += dragAmount }
-        )
+fun Modifier.horizontalSwipes(onSwipe: (toRight: Boolean) -> Unit): Modifier =
+    pointerInput(onSwipe) {
+        val distancePx = POSITIONAL_THRESHOLD.toPx()
+        val flingPx = HORIZONTAL_FLING_VELOCITY.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val velocityTracker = VelocityTracker()
+            velocityTracker.addPointerInputChange(down)
+            var dragX = 0f
+            val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                velocityTracker.addPointerInputChange(change)
+                change.consume()
+                dragX = overSlop
+            } ?: return@awaitEachGesture
+            val lifted = horizontalDrag(start.id) { change ->
+                velocityTracker.addPointerInputChange(change)
+                dragX += change.positionChange().x
+                change.consume()
+            }
+            // Not when the touch was taken away, e.g. by the system's Back gesture.
+            if (!lifted) return@awaitEachGesture
+            // The lift itself counts too: a finger that rested before it did not fling.
+            currentEvent.changes.firstOrNull { it.changedToUpIgnoreConsumed() }
+                ?.let(velocityTracker::addPointerInputChange)
+
+            val toRight = dragX > 0
+            val velocityX = velocityTracker.calculateVelocity().x
+            val velocity = if (toRight) velocityX else -velocityX
+            val swiped = when {
+                velocity >= flingPx -> true
+                // Flung back to where it came from.
+                velocity <= -flingPx -> false
+                else -> abs(dragX) >= distancePx
+            }
+            if (swiped) onSwipe(toRight)
+        }
     }
 
 /** Lets a list's finger scrolls move the drawer: [drag] starts that, the rest follows the finger. */

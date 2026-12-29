@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
@@ -171,10 +170,7 @@ fun HomeScreen(
                                 }
                             )
                         }
-                        .horizontalSwipes(
-                            windowWidthPx = LocalWindowInfo.current.containerSize.width,
-                            onSwipe = viewModel::onHorizontalSwipe
-                        )
+                        .horizontalSwipes(onSwipe = viewModel::onHorizontalSwipe)
                 }
             )
     ) {
