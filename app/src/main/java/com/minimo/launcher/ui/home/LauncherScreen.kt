@@ -64,7 +64,7 @@ fun LauncherScreen(
         // Start from where the drawer is: it may still be springing open.
         val start = drawerState.progress.coerceIn(0f, 1f)
         try {
-            backEvents.collect { drawerState.snapTo(start * (1f - it.progress)) }
+            backEvents.collect { drawerState.previewBack(start * (1f - it.progress)) }
             drawerState.close()
         } catch (e: CancellationException) {
             drawerState.open()

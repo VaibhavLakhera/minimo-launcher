@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
@@ -32,7 +33,9 @@ private val POSITIONAL_THRESHOLD = 56.dp
 
 /**
  * Drives the Home to App Drawer transition. [progress] is 0 on Home and 1 in the drawer, and is
- * moved directly by the finger so the screens follow it, then settled by a spring on release.
+ * moved directly by the finger so the screens follow it, then settled by a spring on release. With
+ * animations turned off in Android's settings the screens stay still under the finger instead, and
+ * switch at once on release.
  *
  * Read [progress] only in draw or graphics-layer lambdas; composition should read the derived
  * flags, which change only a few times per gesture.
@@ -68,6 +71,9 @@ class LauncherDrawerState internal constructor(
 
     // Where the current drag started, to measure the positional threshold from.
     private var dragStartProgress = 0f
+
+    // Where the finger has pulled the drawer to. Equals progress, unless animations are off.
+    private var dragProgress = 0f
     private var dragging by mutableStateOf(false)
 
     // Set when Home or Back settles the drawer while a finger is still moving it. The rest of that
@@ -101,6 +107,11 @@ class LauncherDrawerState internal constructor(
      */
     internal var isTouching = false
 
+    // Read each time, as it can change while the launcher runs. The scope's value is the one that
+    // the settling spring follows.
+    private val animationsOff: Boolean
+        get() = scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f
+
     /** Called when any new touch starts, so an interrupted touch can never block the next one. */
     fun onNewGesture() {
         interrupted = false
@@ -114,9 +125,10 @@ class LauncherDrawerState internal constructor(
             animating = false
             dragging = true
             dragStartProgress = progressState.floatValue.coerceIn(0f, 1f)
+            dragProgress = dragStartProgress
         }
-        progressState.floatValue =
-            (progressState.floatValue - deltaPx / swipeDistancePx).coerceIn(0f, 1f)
+        dragProgress = (dragProgress - deltaPx / swipeDistancePx).coerceIn(0f, 1f)
+        if (!animationsOff) progressState.floatValue = dragProgress
     }
 
     /** Ends a drag with the vertical fling velocity: negative (up) opens it. */
@@ -127,7 +139,7 @@ class LauncherDrawerState internal constructor(
         }
         if (!dragging) return
         dragging = false
-        val current = progressState.floatValue
+        val current = dragProgress
         val opening = -velocityPxPerSec
         val dragPx = (current - dragStartProgress) * swipeDistancePx
         val open = when {
@@ -139,8 +151,12 @@ class LauncherDrawerState internal constructor(
         settleTo(if (open) 1f else 0f, opening / swipeDistancePx)
     }
 
-    /** Moves the drawer to a fraction directly, for the predictive Back preview. */
-    fun snapTo(value: Float) {
+    /** Follows the predictive Back gesture; like a drag, it moves nothing with animations off. */
+    fun previewBack(value: Float) {
+        if (!animationsOff) snapTo(value)
+    }
+
+    private fun snapTo(value: Float) {
         settleJob?.cancel()
         animating = false
         progressState.floatValue = value.coerceIn(0f, 1f)
