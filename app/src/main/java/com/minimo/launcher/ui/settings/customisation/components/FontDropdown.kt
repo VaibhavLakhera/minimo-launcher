@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -22,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minimo.launcher.R
 import com.minimo.launcher.data.CustomFont
+import com.minimo.launcher.ui.components.ConfirmDialog
 import com.minimo.launcher.ui.theme.AvailableFonts
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.ui.theme.rememberFontFamily
@@ -203,25 +201,15 @@ fun FontDropdown(
         }
 
         fontToDelete?.let { font ->
-            AlertDialog(
-                onDismissRequest = { fontToDelete = null },
-                title = { Text(stringResource(R.string.delete_font)) },
-                text = { Text(stringResource(R.string.delete_font_confirmation, font.name)) },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            fontToDelete = null
-                            onDeleteFont(font)
-                        }
-                    ) {
-                        Text(stringResource(R.string.delete))
-                    }
+            ConfirmDialog(
+                title = stringResource(R.string.delete_font),
+                text = stringResource(R.string.delete_font_confirmation, font.name),
+                confirmText = stringResource(R.string.delete),
+                onConfirm = {
+                    fontToDelete = null
+                    onDeleteFont(font)
                 },
-                dismissButton = {
-                    TextButton(onClick = { fontToDelete = null }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                }
+                onDismiss = { fontToDelete = null }
             )
         }
     }

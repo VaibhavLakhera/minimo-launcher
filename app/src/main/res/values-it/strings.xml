@@ -194,8 +194,6 @@
     <string name="delete_shortcut_confirmation">Questa operazione eliminerà la scorciatoia. Sei sicuro di volerla eliminare?</string>
     <string name="delete_shortcut">Elimina scorciatoia</string>
     <string name="failed_to_delete_shortcut">Impossibile eliminare la scorciatoia</string>
-    <string name="search">Cerca</string>
-    <string name="back_icon">Indietro</string>
     <string name="delete">Elimina</string>
     <string name="shortcut_pinned">Scorciatoia aggiunta</string>
     <string name="failed_to_pin_shortcut">Impossibile aggiungere la scorciatoia</string>

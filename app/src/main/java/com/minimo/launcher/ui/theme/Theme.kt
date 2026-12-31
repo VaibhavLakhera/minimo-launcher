@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.minimo.launcher.utils.AndroidUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 private val DarkColorScheme = darkColorScheme()
 
@@ -159,6 +160,6 @@ private fun updateWallpaper(context: Context, color: Color) {
 
         wallpaperManager.setBitmap(bitmap)
     } catch (e: Exception) {
-        e.printStackTrace()
+        Timber.w(e, "Unable to set the wallpaper")
     }
 }

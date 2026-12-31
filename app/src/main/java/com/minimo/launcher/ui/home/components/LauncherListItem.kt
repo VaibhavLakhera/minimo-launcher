@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.HomeViewModel
@@ -26,6 +27,11 @@ import com.minimo.launcher.utils.canUninstallApp
 import com.minimo.launcher.utils.findActivity
 import com.minimo.launcher.utils.launchAppInfo
 import com.minimo.launcher.utils.uninstallApp
+
+/** Changes when visible icons must load again. Lists without icons do not recompose for it. */
+@Composable
+internal fun iconCacheRevision(viewModel: HomeViewModel, showIcons: Boolean): Int =
+    if (showIcons) viewModel.iconCacheRevision.collectAsStateWithLifecycle().value else 0
 
 @Composable
 fun LauncherListItem(

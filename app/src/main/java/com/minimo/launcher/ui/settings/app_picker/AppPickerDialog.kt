@@ -33,8 +33,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
+import com.minimo.launcher.ui.app_list.AppSearchBar
 import com.minimo.launcher.ui.entities.AppInfo
-import com.minimo.launcher.ui.home.components.SearchItem
 import com.minimo.launcher.ui.theme.Dimens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +44,7 @@ fun AppPickerDialog(
     onDismissRequest: () -> Unit,
     onAppSelected: (AppInfo) -> Unit
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.apps.state.collectAsStateWithLifecycle()
 
     DisposableEffect(Unit) {
         onDispose {
@@ -79,19 +79,12 @@ fun AppPickerDialog(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                if (state.searchPreferencesLoaded) {
-                    SearchItem(
-                        modifier = Modifier.fillMaxWidth(),
-                        searchState = viewModel.searchState,
-                        searchBarBorderPercent = state.searchBarBorderPercent,
-                        searchBarBackground = state.searchBarBackground
-                    )
-                }
+                AppSearchBar(state.searchPreferences, viewModel.apps.searchState)
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(vertical = 20.dp)
                 ) {
-                    items(items = state.filteredApps, key = { it.id }) { appInfo ->
+                    items(items = state.shownApps, key = { it.id }) { appInfo ->
                         AppPickerItem(
                             modifier = Modifier.animateItem(),
                             appName = appInfo.name,

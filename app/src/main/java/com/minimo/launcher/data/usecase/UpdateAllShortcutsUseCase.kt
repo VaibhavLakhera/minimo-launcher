@@ -26,9 +26,11 @@ class UpdateAllShortcutsUseCase @Inject constructor(
                 dbShortcuts
             ) ?: return@withLock
 
-            appInfoDao.syncShortcutsTransaction(
-                syncResult.updates, syncResult.additions, syncResult.deletions
-            )
+            if (syncResult.hasChanges) {
+                appInfoDao.syncShortcutsTransaction(
+                    syncResult.updates, syncResult.additions, syncResult.deletions
+                )
+            }
         }
     }
 
@@ -45,7 +47,10 @@ internal data class ShortcutSyncResult(
     val additions: List<AppInfoEntity>,
     val updates: List<AppInfoEntity>,
     val deletions: List<AppInfoEntity>
-)
+) {
+    val hasChanges: Boolean
+        get() = updates.isNotEmpty() || additions.isNotEmpty() || deletions.isNotEmpty()
+}
 
 internal fun syncPinnedShortcuts(
     inventory: ShortcutInventory?,
@@ -66,7 +71,17 @@ internal fun syncPinnedShortcuts(
         if (installedShortcut == null) {
             deletions.add(dbShortcut)
         } else {
-            updates.add(dbShortcut.copy(appName = installedShortcut.appName))
+            // Any write makes every app list reload, so unchanged rows are left out. This is the
+            // same change AppInfoDao.updateItemLabel makes.
+            val updated = dbShortcut.copy(
+                appName = installedShortcut.appName,
+                alternateAppName = if (dbShortcut.alternateAppName == dbShortcut.appName) {
+                    ""
+                } else {
+                    dbShortcut.alternateAppName
+                }
+            )
+            if (updated != dbShortcut) updates.add(updated)
         }
     }
 

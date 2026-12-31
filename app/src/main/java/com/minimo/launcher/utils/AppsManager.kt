@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -49,6 +50,9 @@ class AppsManager @Inject constructor(
     // cancel one another. The lock only protects the job map from callback/coroutine races.
     private val packageChangeJobs = mutableMapOf<PackageProfile, Job>()
     private val packageChangeJobsLock = Any()
+
+    // Whether a shortcut sync is already waiting to run, and so will see any change made before it.
+    private val shortcutSyncPending = AtomicBoolean()
 
     // Only touched on the main thread, where the profile receiver runs.
     private var profileSyncJob: Job? = null
@@ -72,6 +76,9 @@ class AppsManager @Inject constructor(
 
     fun registerCallback() {
         launcherApps.registerCallback(this, Handler(Looper.getMainLooper()))
+        // A recreated activity cancels a sync that is still waiting, and only a new HomeViewModel
+        // syncs on its own, so catch up on what was missed until this callback was registered.
+        scheduleShortcutSync()
 
         val intentFilter = IntentFilter().apply {
             addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
@@ -116,6 +123,18 @@ class AppsManager @Inject constructor(
             appIconRepository.clear()
             // Launched on its own, so a later broadcast cannot cancel a sync that has started.
             syncAllApps()
+        }
+    }
+
+    // Apps such as messengers publish shortcuts often and in bursts. The first change starts the
+    // wait and the rest join it, so a steady stream of changes cannot put the sync off forever.
+    private fun scheduleShortcutSync() {
+        if (!shortcutSyncPending.compareAndSet(false, true)) return
+        coroutineScope.launch {
+            delay(SHORTCUT_CHANGE_DEBOUNCE_MILLIS.milliseconds)
+            // Reset before reading the shortcuts, so a change during the sync starts another one.
+            shortcutSyncPending.set(false)
+            updateAllShortcutsUseCase.invoke()
         }
     }
 
@@ -237,9 +256,7 @@ class AppsManager @Inject constructor(
         user: UserHandle
     ) {
         appIconRepository.removeIcon(packageName, user.hashCode())
-        coroutineScope.launch {
-            updateAllShortcutsUseCase.invoke()
-        }
+        scheduleShortcutSync()
     }
 
     fun unregisterCallback() {
@@ -297,5 +314,6 @@ class AppsManager @Inject constructor(
     companion object {
         private const val PACKAGE_CHANGE_DEBOUNCE_MILLIS = 500L
         private const val PROFILE_CHANGE_DEBOUNCE_MILLIS = 500L
+        private const val SHORTCUT_CHANGE_DEBOUNCE_MILLIS = 500L
     }
 }

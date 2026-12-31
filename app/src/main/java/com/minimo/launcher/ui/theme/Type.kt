@@ -64,27 +64,25 @@ val NunitoFontFamily by lazy {
 }
 
 fun getTypographyForFont(fontFamily: FontFamily?): Typography {
-    return if (fontFamily != null) {
-        Typography().copy(
-            displayLarge = Typography().displayLarge.copy(fontFamily = fontFamily),
-            displayMedium = Typography().displayMedium.copy(fontFamily = fontFamily),
-            displaySmall = Typography().displaySmall.copy(fontFamily = fontFamily),
-            headlineLarge = Typography().headlineLarge.copy(fontFamily = fontFamily),
-            headlineMedium = Typography().headlineMedium.copy(fontFamily = fontFamily),
-            headlineSmall = Typography().headlineSmall.copy(fontFamily = fontFamily),
-            titleLarge = Typography().titleLarge.copy(fontFamily = fontFamily),
-            titleMedium = Typography().titleMedium.copy(fontFamily = fontFamily),
-            titleSmall = Typography().titleSmall.copy(fontFamily = fontFamily),
-            bodyLarge = Typography().bodyLarge.copy(fontFamily = fontFamily),
-            bodyMedium = Typography().bodyMedium.copy(fontFamily = fontFamily),
-            bodySmall = Typography().bodySmall.copy(fontFamily = fontFamily),
-            labelLarge = Typography().labelLarge.copy(fontFamily = fontFamily),
-            labelMedium = Typography().labelMedium.copy(fontFamily = fontFamily),
-            labelSmall = Typography().labelSmall.copy(fontFamily = fontFamily),
-        )
-    } else {
-        Typography()
-    }
+    val base = Typography()
+    if (fontFamily == null) return base
+    return base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = fontFamily),
+        displayMedium = base.displayMedium.copy(fontFamily = fontFamily),
+        displaySmall = base.displaySmall.copy(fontFamily = fontFamily),
+        headlineLarge = base.headlineLarge.copy(fontFamily = fontFamily),
+        headlineMedium = base.headlineMedium.copy(fontFamily = fontFamily),
+        headlineSmall = base.headlineSmall.copy(fontFamily = fontFamily),
+        titleLarge = base.titleLarge.copy(fontFamily = fontFamily),
+        titleMedium = base.titleMedium.copy(fontFamily = fontFamily),
+        titleSmall = base.titleSmall.copy(fontFamily = fontFamily),
+        bodyLarge = base.bodyLarge.copy(fontFamily = fontFamily),
+        bodyMedium = base.bodyMedium.copy(fontFamily = fontFamily),
+        bodySmall = base.bodySmall.copy(fontFamily = fontFamily),
+        labelLarge = base.labelLarge.copy(fontFamily = fontFamily),
+        labelMedium = base.labelMedium.copy(fontFamily = fontFamily),
+        labelSmall = base.labelSmall.copy(fontFamily = fontFamily),
+    )
 }
 
 @Composable

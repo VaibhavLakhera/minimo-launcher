@@ -1,85 +1,34 @@
 package com.minimo.launcher.ui.favourite_apps
 
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.minimo.launcher.data.AppInfoDao
 import com.minimo.launcher.data.PreferenceHelper
+import com.minimo.launcher.ui.app_list.SearchableApps
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.utils.AppUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
 class FavouriteAppsViewModel @Inject constructor(
     private val appInfoDao: AppInfoDao,
-    private val appUtils: AppUtils,
-    private val preferenceHelper: PreferenceHelper
+    appUtils: AppUtils,
+    preferenceHelper: PreferenceHelper
 ) : ViewModel() {
-    private val _state = MutableStateFlow(FavouriteAppsState())
-    val state: StateFlow<FavouriteAppsState> = _state
-    val searchState = TextFieldState()
-
-    init {
-        viewModelScope.launch {
-            snapshotFlow { searchState.text.toString().trim() }.collect(::onSearchTextChange)
-        }
-
-        viewModelScope.launch {
-            preferenceHelper.getSearchPreferencesFlow()
-                .collect { prefs ->
-                    _state.update {
-                        it.copy(
-                            searchPreferencesLoaded = true,
-                            searchMode = prefs.searchMode,
-                            searchBarBackground = prefs.searchBarBackground,
-                            searchBarBorderPercent = prefs.searchBarBorderPercent,
-                            filteredAllApps = appUtils.getAppsWithSearch(
-                                searchText = it.searchText,
-                                apps = if (it.showFavouritesOnly) it.favouriteApps else it.allApps,
-                                searchMode = prefs.searchMode
-                            )
-                        )
-                    }
-                }
-        }
-
-        viewModelScope.launch {
-            appInfoDao.getAllNonHiddenAppsFlow()
-                .collect { appInfoList ->
-                    val allApps = withContext(Dispatchers.Default) {
-                        appUtils.mapToMainAppInfo(appInfoList)
-                    }
-                    val favouriteApps = allApps.filter { it.isFavourite }
-                    val showReorderButton = favouriteApps.size > 1
-                    val currentAllApps = if (_state.value.showFavouritesOnly) {
-                        favouriteApps
-                    } else {
-                        allApps
-                    }
-
-                    _state.update {
-                        it.copy(
-                            allApps = allApps,
-                            favouriteApps = favouriteApps,
-                            filteredAllApps = appUtils.getAppsWithSearch(
-                                searchText = it.searchText,
-                                apps = currentAllApps,
-                                searchMode = it.searchMode
-                            ),
-                            showReorderButton = showReorderButton
-                        )
-                    }
-                }
-        }
-    }
+    val apps = SearchableApps(
+        scope = viewModelScope,
+        apps = appInfoDao.getAllNonHiddenAppsFlow()
+            .map(appUtils::mapToMainAppInfo)
+            .flowOn(Dispatchers.Default),
+        preferenceHelper = preferenceHelper,
+        appUtils = appUtils,
+        isSelected = AppInfo::isFavourite
+    )
 
     fun onToggleFavouriteAppClick(appInfo: AppInfo) {
         viewModelScope.launch {
@@ -89,52 +38,6 @@ class FavouriteAppsViewModel @Inject constructor(
                 appInfo.packageName,
                 appInfo.userHandle,
                 isFavourite = !appInfo.isFavourite
-            )
-        }
-    }
-
-    private fun onSearchTextChange(searchText: String) {
-        val currentAllApps = if (_state.value.showFavouritesOnly) {
-            _state.value.favouriteApps
-        } else {
-            _state.value.allApps
-        }
-
-        _state.update {
-            it.copy(
-                searchText = searchText,
-                filteredAllApps = appUtils.getAppsWithSearch(
-                    searchText = searchText,
-                    apps = currentAllApps,
-                    searchMode = it.searchMode
-                )
-            )
-        }
-    }
-
-    fun onToggleAppBarMorePopup() {
-        _state.update {
-            it.copy(
-                showAppBarMorePopup = !it.showAppBarMorePopup
-            )
-        }
-    }
-
-    fun onToggleShowFavouritesOnly() {
-        val showFavouritesOnly = !_state.value.showFavouritesOnly
-        _state.update {
-            it.copy(
-                showAppBarMorePopup = false,
-                showFavouritesOnly = showFavouritesOnly,
-                filteredAllApps = appUtils.getAppsWithSearch(
-                    searchText = it.searchText,
-                    apps = if (showFavouritesOnly) {
-                        it.favouriteApps
-                    } else {
-                        it.allApps
-                    },
-                    searchMode = it.searchMode
-                )
             )
         }
     }

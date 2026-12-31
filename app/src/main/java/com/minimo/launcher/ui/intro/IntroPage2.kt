@@ -18,9 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
+import com.minimo.launcher.ui.app_list.AppSearchBar
 import com.minimo.launcher.ui.components.AppButton
 import com.minimo.launcher.ui.components.ToggleAppItem
-import com.minimo.launcher.ui.home.components.SearchItem
 import com.minimo.launcher.ui.home.components.badgeRes
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.Constants.INTRO_MINIMUM_FAVOURITE_COUNT
@@ -31,7 +31,9 @@ internal fun IntroPage2(
     viewModel: IntroViewModel,
     onContinueClick: () -> Unit
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.apps.state.collectAsStateWithLifecycle()
+
+    val minimumFavouriteAdded = state.selectedCount >= INTRO_MINIMUM_FAVOURITE_COUNT
 
     Column(modifier = Modifier.fillMaxSize()) {
         CenterAlignedTopAppBar(
@@ -40,19 +42,12 @@ internal fun IntroPage2(
             },
             windowInsets = WindowInsets(0, 0, 0, 0)
         )
-        if (state.searchPreferencesLoaded) {
-            SearchItem(
-                modifier = Modifier.fillMaxWidth(),
-                searchState = viewModel.searchState,
-                searchBarBorderPercent = state.searchBarBorderPercent,
-                searchBarBackground = state.searchBarBackground
-            )
-        }
+        AppSearchBar(state.searchPreferences, viewModel.apps.searchState)
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(vertical = 20.dp)
         ) {
-            items(items = state.filteredAllApps, key = { it.id }) { appInfo ->
+            items(items = state.shownApps, key = { it.id }) { appInfo ->
                 ToggleAppItem(
                     modifier = Modifier.animateItem(),
                     appName = appInfo.name,
@@ -66,13 +61,13 @@ internal fun IntroPage2(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Dimens.APP_HORIZONTAL_SPACING),
-            text = if (state.minimumFavouriteAdded) {
+            text = if (minimumFavouriteAdded) {
                 stringResource(R.string.btn_continue)
             } else {
                 stringResource(R.string.add_at_least_to_continue, INTRO_MINIMUM_FAVOURITE_COUNT)
             },
             onClick = onContinueClick,
-            enabled = state.minimumFavouriteAdded
+            enabled = minimumFavouriteAdded
         )
     }
 }

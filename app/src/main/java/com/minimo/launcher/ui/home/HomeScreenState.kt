@@ -3,16 +3,12 @@ package com.minimo.launcher.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import com.minimo.launcher.data.FolderError
+import com.minimo.launcher.data.HomePreferences
 import com.minimo.launcher.ui.entities.AppInfo
-import com.minimo.launcher.utils.AppIconAlignment
-import com.minimo.launcher.utils.Constants
-import com.minimo.launcher.utils.FastScrollerAlignment
-import com.minimo.launcher.utils.HomeClockMode
-import com.minimo.launcher.utils.HomeDateFormat
-import com.minimo.launcher.utils.HomeTimeFormat
-import com.minimo.launcher.utils.MinimoSettingsPosition
+import com.minimo.launcher.utils.HomeAppsAlignmentHorizontal
+import com.minimo.launcher.utils.HomeAppsAlignmentVertical
+import com.minimo.launcher.utils.HomeClockAlignment
 import com.minimo.launcher.utils.PrivateSpaceState
-import com.minimo.launcher.utils.SearchMode
 
 data class PendingAppLaunch(
     val app: AppInfo,
@@ -40,62 +36,22 @@ data class HomeScreenState(
     val launchDelayDialog: AppInfo? = null,
     val launchConfirmDialog: PendingAppLaunch? = null,
     val searchText: String = "",
-    val appsArrangementHorizontal: Arrangement.Horizontal = Arrangement.Start,
-    val drawerAppsArrangementHorizontal: Arrangement.Horizontal = Arrangement.Start,
-    val appsArrangementVertical: Arrangement.Vertical = Arrangement.Center,
-    val drawerAppsArrangementVertical: Arrangement.Vertical = Arrangement.Top,
-    val showHomeClock: Boolean = false,
-    val homeTimeTextSize: Int? = null,
-    val homeDateTextSize: Int? = null,
-    val homeTimeFont: String? = null,
-    val homeDateFormat: HomeDateFormat = HomeDateFormat.Default,
-    val homeClockAlignment: Alignment.Horizontal = Alignment.Start,
-    val homeTextSize: Int = Constants.DEFAULT_HOME_TEXT_SIZE,
-    val drawerTextSize: Int = Constants.DEFAULT_HOME_TEXT_SIZE,
-    val autoOpenKeyboardAllApps: Boolean = false,
-    val homeClockMode: HomeClockMode = HomeClockMode.Full,
-    val doubleTapToLock: Boolean = false,
-    val timeFormat: HomeTimeFormat = HomeTimeFormat.TwelveHour,
-    val showBatteryLevel: Boolean = false,
-    val showHiddenAppsInSearch: Boolean = true,
-    val drawerSearchBarAtBottom: Boolean = false,
-    val showAppIconInHome: Boolean = false,
-    val showAppIconInDrawer: Boolean = false,
-    val homeAppIconAlignment: AppIconAlignment = AppIconAlignment.Left,
-    val drawerAppIconAlignment: AppIconAlignment = AppIconAlignment.Left,
-    val homeAppIconSizePercent: Int = Constants.DEFAULT_APP_ICON_SIZE_PERCENT,
-    val drawerAppIconSizePercent: Int = Constants.DEFAULT_APP_ICON_SIZE_PERCENT,
-    val iconPack: String = "",
-    val autoOpenApp: Boolean = false,
-    val homeAppVerticalPadding: Int = Constants.DEFAULT_HOME_VERTICAL_PADDING,
-    val drawerAppVerticalPadding: Int = Constants.DEFAULT_HOME_VERTICAL_PADDING,
-    val ignoreSpecialCharacters: String = "",
-    val searchMode: SearchMode = SearchMode.Contains,
-    val searchBarBackground: Boolean = false,
+    val prefs: HomePreferences = HomePreferences.Default,
     val searchPreferencesLoaded: Boolean = false,
-    val searchBarBorderPercent: Int = Constants.DEFAULT_SEARCH_BAR_BORDER_PERCENT,
-    val hideAppDrawerSearch: Boolean = false,
-    val hideSettingsIcon: Boolean = false,
-    val showScreenTimeWidget: Boolean = false,
     // Today's screen time; null until counted.
-    val screenTimeMinutes: Long? = null,
-    val showWeatherWidget: Boolean = false,
-    val enableWallpaper: Boolean = false,
-    val enableWallpaperOnDrawer: Boolean = false,
-    val lightTextOnWallpaper: Boolean = true,
-    val clockAppPreference: String = "",
-    val batteryAppPreference: String = "",
-    val calendarAppPreference: String = "",
-    val screenTimeAppPreference: String = "",
-    val swipeLeftAppPreference: String = "",
-    val swipeRightAppPreference: String = "",
-    val minimoSettingsPosition: MinimoSettingsPosition = MinimoSettingsPosition.Auto,
-    val keyboardOpenDelay: Long = Constants.DEFAULT_KEYBOARD_OPEN_DELAY,
-    val enableFastScroller: Boolean = false,
-    val fastScrollerAlignment: FastScrollerAlignment = FastScrollerAlignment.Right,
-    val compactAppTouchArea: Boolean = false,
-    val keyboardDoneOpensFirstApp: Boolean = false
+    val screenTimeMinutes: Long? = null
 ) {
+    val appsArrangementHorizontal get() = prefs.homeAppsAlignmentHorizontal.toArrangement()
+    val drawerAppsArrangementHorizontal get() = prefs.drawerAppsAlignmentHorizontal.toArrangement()
+    val appsArrangementVertical get() = prefs.homeAppsAlignmentVertical.toArrangement()
+    val drawerAppsArrangementVertical get() = prefs.drawerAppsAlignmentVertical.toArrangement()
+    val homeClockAlignment: Alignment.Horizontal
+        get() = when (prefs.homeClockAlignment) {
+            HomeClockAlignment.Start -> Alignment.Start
+            HomeClockAlignment.Center -> Alignment.CenterHorizontally
+            HomeClockAlignment.End -> Alignment.End
+        }
+
     val homeRows: List<LauncherRow>
         get() = launcherRows(
             folders.filter { it.folder.isFavourite },
@@ -122,4 +78,16 @@ data class HomeScreenState(
                 canAddFiles = privateSpace.canAddFiles
             )
         }
+}
+
+private fun HomeAppsAlignmentHorizontal.toArrangement(): Arrangement.Horizontal = when (this) {
+    HomeAppsAlignmentHorizontal.Start -> Arrangement.Start
+    HomeAppsAlignmentHorizontal.Center -> Arrangement.Center
+    HomeAppsAlignmentHorizontal.End -> Arrangement.End
+}
+
+private fun HomeAppsAlignmentVertical.toArrangement(): Arrangement.Vertical = when (this) {
+    HomeAppsAlignmentVertical.Top -> Arrangement.Top
+    HomeAppsAlignmentVertical.Center -> Arrangement.Center
+    HomeAppsAlignmentVertical.Bottom -> Arrangement.Bottom
 }

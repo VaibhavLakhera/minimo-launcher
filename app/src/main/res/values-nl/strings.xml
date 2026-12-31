@@ -194,8 +194,6 @@
     <string name="delete_shortcut_confirmation">Hiermee wordt de snelkoppeling verwijderd. Weet je zeker dat je deze wilt verwijderen?</string>
     <string name="delete_shortcut">Snelkoppeling verwijderen</string>
     <string name="failed_to_delete_shortcut">Kan snelkoppeling niet verwijderen</string>
-    <string name="search">Zoeken</string>
-    <string name="back_icon">Terug</string>
     <string name="delete">Verwijderen</string>
     <string name="shortcut_pinned">Snelkoppeling vastgezet</string>
     <string name="failed_to_pin_shortcut">Kan snelkoppeling niet vastzetten</string>

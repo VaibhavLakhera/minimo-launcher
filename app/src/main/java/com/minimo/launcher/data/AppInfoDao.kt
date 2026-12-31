@@ -281,21 +281,7 @@ interface AppInfoDao {
     @Transaction
     suspend fun deleteAppsTransaction(apps: List<AppInfoEntity>) {
         for (app in apps) {
-            // From the input items, get the favourite item which needs to be deleted.
-            val deletedFavourite = getFavouriteApp(
-                app.itemType,
-                app.targetId,
-                app.packageName,
-                app.userHandle
-            )
-
-            // Delete only the exact app or shortcut identity, including its profile.
-            deleteApp(app.itemType, app.targetId, app.packageName, app.userHandle)
-
-            if (deletedFavourite != null) {
-                // Keep the remaining favourite order contiguous after each deleted item.
-                decreaseAllOrderIndex(deletedFavourite.orderIndex)
-            }
+            deleteAppTransaction(app.itemType, app.targetId, app.packageName, app.userHandle)
         }
     }
 
@@ -307,8 +293,10 @@ interface AppInfoDao {
         userHandle: Int
     ) {
         val deletedFavourite = getFavouriteApp(itemType, targetId, packageName, userHandle)
+        // Delete only the exact app or shortcut identity, including its profile.
         deleteApp(itemType, targetId, packageName, userHandle)
         if (deletedFavourite != null) {
+            // Keep the remaining favourite order contiguous.
             decreaseAllOrderIndex(deletedFavourite.orderIndex)
         }
     }

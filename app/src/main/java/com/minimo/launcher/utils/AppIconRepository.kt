@@ -240,7 +240,7 @@ class AppIconRepository @Inject constructor(
     }
 
     private fun profileFor(userHandle: Int): UserHandle? {
-        return userManager.userProfiles.firstOrNull { it.hashCode() == userHandle }
+        return userManager.userProfiles.findByHash(userHandle)
     }
 
     private fun requestedDensity(sizePx: Int): Int {

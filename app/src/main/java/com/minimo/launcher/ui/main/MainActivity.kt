@@ -37,7 +37,7 @@ import com.minimo.launcher.utils.BillingManager
 import com.minimo.launcher.utils.HomePressedNotifier
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -71,9 +71,8 @@ class MainActivity : ComponentActivity() {
         handleWidgetRequests()
 
         setContent {
-            val state by viewModel.state.collectAsState()
             // Keep the transparent window background until the saved appearance is available.
-            if (!state.initialLoaded) return@setContent
+            val prefs = viewModel.preferences.collectAsState().value ?: return@setContent
 
             val navController = rememberNavController()
 
@@ -90,11 +89,11 @@ class MainActivity : ComponentActivity() {
             val drawerInFront = isLauncherRoute && drawerState.showsDrawer
             val isHomeScreen = isLauncherRoute && !drawerInFront
             val enableWallpaperOnCurrentScreen = when (currentRoute) {
-                null, Routes.LAUNCH -> state.enableWallpaper
+                null, Routes.LAUNCH -> prefs.enableWallpaper
                 Routes.HOME -> if (drawerInFront) {
-                    state.enableWallpaperOnDrawer
+                    prefs.enableWallpaperOnDrawer
                 } else {
-                    state.enableWallpaper
+                    prefs.enableWallpaper
                 }
 
                 else -> false
@@ -108,22 +107,22 @@ class MainActivity : ComponentActivity() {
             )
 
             AppTheme(
-                themeMode = state.themeMode,
-                statusBarVisible = state.statusBarVisible,
-                navigationBarVisible = state.navigationBarVisible,
-                useDynamicTheme = state.useDynamicTheme,
-                blackTheme = state.blackTheme,
-                setWallpaperToThemeColor = state.setWallpaperToThemeColor,
+                themeMode = prefs.themeMode,
+                statusBarVisible = prefs.showStatusBar,
+                navigationBarVisible = prefs.showNavigationBar,
+                useDynamicTheme = prefs.dynamicTheme,
+                blackTheme = prefs.blackTheme,
+                setWallpaperToThemeColor = prefs.setWallpaperToThemeColor,
                 enableWallpaper = enableWallpaperOnCurrentScreen,
                 isHomeScreen = isHomeScreen,
-                lightTextOnWallpaper = state.lightTextOnWallpaper,
-                fontPreference = state.fontPreference
+                lightTextOnWallpaper = prefs.lightTextOnWallpaper,
+                fontPreference = prefs.fontPreference
             ) {
                 val surfaceColor = MaterialTheme.colorScheme.surface
                 fun screenBackground(wallpaper: Boolean) = when {
                     !wallpaper -> surfaceColor
-                    state.dimWallpaper -> Color.Black.copy(
-                        alpha = state.dimWallpaperPercentage / 100f
+                    prefs.dimWallpaper -> Color.Black.copy(
+                        alpha = prefs.dimWallpaperPercentage / 100f
                     )
 
                     else -> Color.Transparent
@@ -149,11 +148,11 @@ class MainActivity : ComponentActivity() {
                         homeViewModel = homeViewModel,
                         widgetsViewModel = widgetsViewModel,
                         drawerState = drawerState,
-                        enableWallpaper = state.enableWallpaper,
-                        homeBackground = screenBackground(state.enableWallpaper),
-                        drawerBackground = screenBackground(state.enableWallpaperOnDrawer),
-                        statusBarVisible = state.statusBarVisible,
-                        navigationBarVisible = state.navigationBarVisible,
+                        enableWallpaper = prefs.enableWallpaper,
+                        homeBackground = screenBackground(prefs.enableWallpaper),
+                        drawerBackground = screenBackground(prefs.enableWallpaperOnDrawer),
+                        statusBarVisible = prefs.showStatusBar,
+                        navigationBarVisible = prefs.showNavigationBar,
                         onBackPressed = {
                             onBackPressedDispatcher.onBackPressed()
                         }
@@ -165,8 +164,8 @@ class MainActivity : ComponentActivity() {
 
     private fun setupOrientationChangeListener() {
         lifecycleScope.launch {
-            viewModel.state
-                .filter { it.initialLoaded }
+            viewModel.preferences
+                .filterNotNull()
                 .map { it.screenOrientation.orientation }
                 .distinctUntilChanged()
                 .collect { orientation ->

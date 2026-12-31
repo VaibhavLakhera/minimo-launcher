@@ -21,6 +21,7 @@ import com.minimo.launcher.data.entities.WidgetEntity
 import com.minimo.launcher.utils.PrivateSpaceManager
 import com.minimo.launcher.utils.ProfileType
 import com.minimo.launcher.utils.backgroundStartOptions
+import com.minimo.launcher.utils.findByHash
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -292,7 +293,7 @@ class WidgetRepository @Inject constructor(
                 ?: latest.also { knownInfos[appWidgetId] = latest }
         }
         val packageName = ComponentName.unflattenFromString(provider)?.packageName.orEmpty()
-        val profile = userManager.userProfiles.firstOrNull { it.hashCode() == userHandle }
+        val profile = userManager.userProfiles.findByHash(userHandle)
         val appName = if (profile != null) appName(packageName, profile) else packageName
         return HomeWidget(
             entity = this,

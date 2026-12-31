@@ -1,6 +1,5 @@
 package com.minimo.launcher.ui.home
 
-import android.app.Activity
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,29 +32,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.minimo.launcher.R
-import com.minimo.launcher.ui.components.RenameDialog
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.AppDrawerFastScroller
 import com.minimo.launcher.ui.home.components.AppDrawerSearch
-import com.minimo.launcher.ui.home.components.AppLaunchConfirmationDialog
-import com.minimo.launcher.ui.home.components.FolderDialogs
-import com.minimo.launcher.ui.home.components.LaunchDelayDialog
+import com.minimo.launcher.ui.home.components.ApplySystemBarIconColor
+import com.minimo.launcher.ui.home.components.LauncherDialogs
 import com.minimo.launcher.ui.home.components.LauncherListItem
 import com.minimo.launcher.ui.home.components.MinimoSettingsItem
+import com.minimo.launcher.ui.home.components.iconCacheRevision
+import com.minimo.launcher.ui.home.components.launcherTextColor
+import com.minimo.launcher.ui.home.components.launcherTextShadow
 import com.minimo.launcher.ui.home.components.rememberLauncherItemStyle
+import com.minimo.launcher.ui.home.components.useDarkIconsOnSurface
+import com.minimo.launcher.ui.home.components.useDarkLauncherIcons
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -71,19 +66,20 @@ fun AppDrawerScreen(
     onSettingsClick: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
+    val iconCacheRevision =
+        iconCacheRevision(viewModel, showIcons = state.prefs.showAppIconInDrawer)
     val allAppsLazyListState = rememberLazyListState()
     var shortcutToDelete by remember { mutableStateOf<AppInfo?>(null) }
-    val searchVisible = state.searchPreferencesLoaded && !state.hideAppDrawerSearch
-    val bottomSearchVisible = searchVisible && state.drawerSearchBarAtBottom
+    val searchVisible = state.searchPreferencesLoaded && !state.prefs.hideAppDrawerSearch
+    val bottomSearchVisible = searchVisible && state.prefs.drawerSearchBarAtBottom
 
     val keyboard = rememberDrawerKeyboard(drawerState)
     AutoOpenDrawerKeyboard(
         keyboard = keyboard,
         drawerState = drawerState,
         searchVisible = searchVisible,
-        autoOpen = state.autoOpenKeyboardAllApps,
-        delayMillis = state.keyboardOpenDelay
+        autoOpen = state.prefs.autoOpenKeyboardAllApps,
+        delayMillis = state.prefs.keyboardOpenDelay
     )
 
     DisposableEffect(Unit) {
@@ -115,42 +111,19 @@ fun AppDrawerScreen(
             }
     }
 
-    val enableWallpaper = state.enableWallpaperOnDrawer
+    val enableWallpaper = state.prefs.enableWallpaperOnDrawer
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val useDarkIconsOnSurface = useDarkIconsOnColor(surfaceColor)
-    val useDarkSystemBarIcons = if (enableWallpaper) {
-        !state.lightTextOnWallpaper
-    } else {
-        useDarkIconsOnSurface
-    }
+    val useDarkIconsOnSurface = useDarkIconsOnSurface()
 
     if (active) {
-        ApplySystemBarIconColor(useDarkSystemBarIcons)
+        ApplySystemBarIconColor(
+            useDarkIcons = useDarkLauncherIcons(enableWallpaper, state.prefs.lightTextOnWallpaper),
+            navigationBarOnly = false
+        )
     }
 
-    val textColor = remember(
-        enableWallpaper,
-        state.lightTextOnWallpaper,
-        onSurfaceColor
-    ) {
-        if (enableWallpaper) {
-            if (state.lightTextOnWallpaper) Color.White else Color.Black
-        } else {
-            onSurfaceColor
-        }
-    }
-    val textShadow = remember(enableWallpaper, state.lightTextOnWallpaper) {
-        if (enableWallpaper && state.lightTextOnWallpaper) {
-            Shadow(
-                color = Color.Black.copy(alpha = 0.5f),
-                offset = Offset(2f, 2f),
-                blurRadius = 4f
-            )
-        } else {
-            null
-        }
-    }
+    val textColor = launcherTextColor(enableWallpaper, state.prefs.lightTextOnWallpaper)
+    val textShadow = launcherTextShadow(enableWallpaper, state.prefs.lightTextOnWallpaper)
     val wallpaperContentColor = if (enableWallpaper) textColor else null
 
     val onSettingsClickState = rememberUpdatedState {
@@ -183,9 +156,11 @@ fun AppDrawerScreen(
     // The letter scroller must skip folder headers, the private space and expanded members.
     val folderRowCount = drawerRows.size - state.filteredAllApps.size
     val showFastScroller =
-        state.enableFastScroller && state.searchText.isBlank() && state.filteredAllApps.isNotEmpty()
-    val fastScrollerContentPadding = if (state.enableFastScroller) 40.dp else 0.dp
-    val fastScrollerAtStart = state.fastScrollerAlignment == FastScrollerAlignment.Left
+        state.prefs.enableFastScroller &&
+                state.searchText.isBlank() &&
+                state.filteredAllApps.isNotEmpty()
+    val fastScrollerContentPadding = if (state.prefs.enableFastScroller) 40.dp else 0.dp
+    val fastScrollerAtStart = state.prefs.fastScrollerAlignment == FastScrollerAlignment.Left
     val startContentPadding = if (
         !fastScrollerAtStart && state.drawerAppsArrangementHorizontal == Arrangement.Start
     ) {
@@ -200,8 +175,8 @@ fun AppDrawerScreen(
     } else {
         fastScrollerContentPadding
     }
-    val showSettingsIcon = !state.hideSettingsIcon
-    val onKeyboardDone: (() -> Unit)? = if (state.keyboardDoneOpensFirstApp) {
+    val showSettingsIcon = !state.prefs.hideSettingsIcon
+    val onKeyboardDone: (() -> Unit)? = if (state.prefs.keyboardDoneOpensFirstApp) {
         {
             // With nothing to launch, the drawer stays with the keyboard hidden.
             keyboard.hideThenClearFocus()
@@ -256,12 +231,12 @@ fun AppDrawerScreen(
             // For blank space at the top of the drawer screen.
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (searchVisible && !state.drawerSearchBarAtBottom) {
+            if (searchVisible && !state.prefs.drawerSearchBarAtBottom) {
                 AppDrawerSearch(
                     focusRequester = keyboard.focusRequester,
                     searchState = viewModel.searchState,
-                    searchBarBorderPercent = state.searchBarBorderPercent,
-                    searchBarBackground = state.searchBarBackground,
+                    searchBarBorderPercent = state.prefs.searchBarBorderPercent,
+                    searchBarBackground = state.prefs.searchBarBackground,
                     onKeyboardDone = onKeyboardDone,
                     showSettingsIcon = showSettingsIcon,
                     onSettingsClick = onDrawerSettingsClick,
@@ -339,13 +314,9 @@ fun AppDrawerScreen(
                         onInteractionStart = keyboard::hideThenClearFocus,
                         textColor = textColor,
                         textShadow = textShadow,
-                        indicatorColor = if (enableWallpaper) {
-                            textColor
-                        } else {
-                            onSurfaceColor
-                        },
+                        indicatorColor = textColor,
                         indicatorTextColor = if (enableWallpaper) {
-                            if (state.lightTextOnWallpaper) Color.Black else Color.White
+                            if (state.prefs.lightTextOnWallpaper) Color.Black else Color.White
                         } else {
                             surfaceColor
                         }
@@ -360,8 +331,8 @@ fun AppDrawerScreen(
                         .padding(bottom = 8.dp),
                     focusRequester = keyboard.focusRequester,
                     searchState = viewModel.searchState,
-                    searchBarBorderPercent = state.searchBarBorderPercent,
-                    searchBarBackground = state.searchBarBackground,
+                    searchBarBorderPercent = state.prefs.searchBarBorderPercent,
+                    searchBarBackground = state.prefs.searchBarBackground,
                     onKeyboardDone = onKeyboardDone,
                     showSettingsIcon = showSettingsIcon,
                     onSettingsClick = onDrawerSettingsClick,
@@ -374,67 +345,14 @@ fun AppDrawerScreen(
 
     if (!active) return
 
-    FolderDialogs(
-        state, viewModel, statusBarVisible, navigationBarVisible,
-        useDarkIconsOnSurface, useDarkIconsOnSurface
+    LauncherDialogs(
+        state = state,
+        viewModel = viewModel,
+        shortcutToDelete = shortcutToDelete,
+        onDismissDeleteShortcut = { shortcutToDelete = null },
+        statusBarVisible = statusBarVisible,
+        navigationBarVisible = navigationBarVisible,
+        useDarkStatusBarIcons = useDarkIconsOnSurface,
+        useDarkNavigationBarIcons = useDarkIconsOnSurface
     )
-
-    if (state.renameAppDialog != null) {
-        val app = state.renameAppDialog!!
-        RenameDialog(
-            title = stringResource(
-                if (app.isShortcut) R.string.rename_shortcut else R.string.rename_app
-            ),
-            label = stringResource(
-                if (app.isShortcut) R.string.shortcut_name else R.string.app_name_label
-            ),
-            originalName = app.appName,
-            currentName = app.name,
-            onRenameClick = viewModel::onRenameApp,
-            onCancelClick = viewModel::onDismissRenameAppDialog
-        )
-    }
-
-    state.launchDelayDialog?.let { app ->
-        LaunchDelayDialog(
-            app = app,
-            onSave = viewModel::onUpdateLaunchDelay,
-            onDismiss = viewModel::onDismissLaunchDelayDialog
-        )
-    }
-
-    state.launchConfirmDialog?.let { pendingLaunch ->
-        AppLaunchConfirmationDialog(
-            app = pendingLaunch.app,
-            deadlineElapsedRealtimeMillis = pendingLaunch.deadlineElapsedRealtimeMillis,
-            onLaunch = viewModel::onConfirmAppLaunch,
-            onDismiss = viewModel::onDismissAppLaunch
-        )
-    }
-
-    shortcutToDelete?.let { shortcut ->
-        DeleteShortcutConfirmationDialog(
-            onConfirm = {
-                shortcutToDelete = null
-                viewModel.onConfirmDeleteShortcut(shortcut)
-            },
-            onDismiss = { shortcutToDelete = null }
-        )
-    }
 }
-
-@Composable
-private fun ApplySystemBarIconColor(useDarkSystemBarIcons: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(view, useDarkSystemBarIcons) {
-        if (!view.isInEditMode) {
-            val window = (view.context as Activity).window
-            val insetsController = WindowCompat.getInsetsController(window, view)
-            insetsController.isAppearanceLightStatusBars = useDarkSystemBarIcons
-            insetsController.isAppearanceLightNavigationBars = useDarkSystemBarIcons
-        }
-        onDispose { }
-    }
-}
-
-private fun useDarkIconsOnColor(color: Color): Boolean = color.luminance() > 0.5f

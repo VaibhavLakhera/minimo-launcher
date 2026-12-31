@@ -194,8 +194,6 @@
     <string name="delete_shortcut_confirmation">Esto eliminará el acceso directo. ¿Seguro que quieres eliminarlo?</string>
     <string name="delete_shortcut">Eliminar acceso directo</string>
     <string name="failed_to_delete_shortcut">No se pudo eliminar el acceso directo</string>
-    <string name="search">Buscar</string>
-    <string name="back_icon">Atrás</string>
     <string name="delete">Eliminar</string>
     <string name="shortcut_pinned">Acceso directo fijado</string>
     <string name="failed_to_pin_shortcut">No se pudo fijar el acceso directo</string>

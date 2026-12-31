@@ -194,8 +194,6 @@
     <string name="delete_shortcut_confirmation">Dit sal die kortpad uitvee. Is jy seker jy wil dit uitvee?</string>
     <string name="delete_shortcut">Vee kortpad uit</string>
     <string name="failed_to_delete_shortcut">Kon nie kortpad uitvee nie</string>
-    <string name="search">Soek</string>
-    <string name="back_icon">Terug</string>
     <string name="delete">Vee uit</string>
     <string name="shortcut_pinned">Kortpad vasgespeld</string>
     <string name="failed_to_pin_shortcut">Kon nie kortpad vasspeld nie</string>

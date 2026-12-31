@@ -48,23 +48,25 @@ fun rememberLauncherItemStyle(
     useDarkStatusBarIcons: Boolean,
     useDarkNavigationBarIcons: Boolean
 ): LauncherItemStyle {
-    val textSize = (if (home) state.homeTextSize else state.drawerTextSize).sp
+    val textSize = (if (home) state.prefs.homeTextSize else state.prefs.drawerTextSize).sp
     val verticalPadding =
-        (if (home) state.homeAppVerticalPadding else state.drawerAppVerticalPadding).dp
-    val showIcon = if (home) state.showAppIconInHome else state.showAppIconInDrawer
-    val iconAlignment = if (home) state.homeAppIconAlignment else state.drawerAppIconAlignment
+        (if (home) state.prefs.homeAppVerticalPadding else state.prefs.drawerAppVerticalPadding).dp
+    val showIcon = if (home) state.prefs.showAppIconInHome else state.prefs.showAppIconInDrawer
+    val iconAlignment =
+        if (home) state.prefs.homeAppIconAlignment else state.prefs.drawerAppIconAlignment
     val arrangement =
         if (home) state.appsArrangementHorizontal else state.drawerAppsArrangementHorizontal
     val iconScale =
-        (if (home) state.homeAppIconSizePercent else state.drawerAppIconSizePercent) / 100f
+        (if (home) state.prefs.homeAppIconSizePercent
+        else state.prefs.drawerAppIconSizePercent) / 100f
     val density = LocalDensity.current
     val iconSizePx = remember(density, textSize, iconScale) {
         with(density) { (textSize * iconScale).toDp().roundToPx() }
     }
     return remember(
         textSize, verticalPadding, showIcon, iconAlignment, arrangement, iconScale, iconSizePx,
-        state.iconPack, state.compactAppTouchArea, textColor, textShadow, statusBarVisible,
-        navigationBarVisible, useDarkStatusBarIcons, useDarkNavigationBarIcons
+        state.prefs.iconPack, state.prefs.compactAppTouchArea, textColor, textShadow,
+        statusBarVisible, navigationBarVisible, useDarkStatusBarIcons, useDarkNavigationBarIcons
     ) {
         LauncherItemStyle(
             textSize = textSize,
@@ -74,8 +76,8 @@ fun rememberLauncherItemStyle(
             arrangement = arrangement,
             iconScale = iconScale,
             iconSizePx = iconSizePx,
-            iconPack = state.iconPack,
-            compactTouchArea = state.compactAppTouchArea,
+            iconPack = state.prefs.iconPack,
+            compactTouchArea = state.prefs.compactAppTouchArea,
             textColor = textColor,
             textShadow = textShadow,
             statusBarVisible = statusBarVisible,

@@ -86,7 +86,7 @@ class ShortcutsUtils @Inject constructor(
 
     fun deleteShortcut(packageName: String, shortcutId: String, userHandle: Int): Boolean {
         return hasShortcutHostPermission() && try {
-            val targetUser = launcherApps.profiles.find { it.hashCode() == userHandle }
+            val targetUser = launcherApps.profiles.findByHash(userHandle)
                 ?: return false
             val query = LauncherApps.ShortcutQuery().apply {
                 setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
@@ -121,7 +121,7 @@ class ShortcutsUtils @Inject constructor(
         if (!hasShortcutHostPermission()) return null
 
         return try {
-            val targetUser = launcherApps.profiles.find { it.hashCode() == userHandle }
+            val targetUser = launcherApps.profiles.findByHash(userHandle)
                 ?: return null
             val query = LauncherApps.ShortcutQuery().apply {
                 setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)

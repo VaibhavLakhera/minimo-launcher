@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -22,9 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -95,7 +91,7 @@ fun HomeBody(
 ) {
     val context = LocalContext.current
     val editing = widgetsState.editing
-    val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
+    val iconCacheRevision = iconCacheRevision(viewModel, showIcons = state.prefs.showAppIconInHome)
     val hasWeatherData by viewModel.hasWeatherData.collectAsStateWithLifecycle()
 
     fun launchPreferredApp(preference: String, fallback: () -> Unit) {
@@ -104,28 +100,10 @@ fun HomeBody(
         }
     }
 
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-
     val textColor =
-        remember(state.enableWallpaper, state.lightTextOnWallpaper, onSurfaceColor) {
-            if (state.enableWallpaper) {
-                if (state.lightTextOnWallpaper) Color.White else Color.Black
-            } else {
-                onSurfaceColor
-            }
-        }
-
-    val textShadow = remember(state.enableWallpaper, state.lightTextOnWallpaper) {
-        if (state.enableWallpaper && state.lightTextOnWallpaper) {
-            Shadow(
-                color = Color.Black.copy(alpha = 0.5f),
-                offset = Offset(2f, 2f),
-                blurRadius = 4f
-            )
-        } else {
-            null
-        }
-    }
+        launcherTextColor(state.prefs.enableWallpaper, state.prefs.lightTextOnWallpaper)
+    val textShadow =
+        launcherTextShadow(state.prefs.enableWallpaper, state.prefs.lightTextOnWallpaper)
 
     val itemStyle = rememberLauncherItemStyle(
         state = state,
@@ -149,12 +127,12 @@ fun HomeBody(
             .fillMaxSize()
             .consumeWindowInsets(paddingValues)
     ) {
-        val showScreenTime = state.showScreenTimeWidget && state.screenTimeMinutes != null
-        val showWeather = state.showWeatherWidget && hasWeatherData
+        val showScreenTime = state.prefs.showScreenTimeWidget && state.screenTimeMinutes != null
+        val showWeather = state.prefs.showWeatherWidget && hasWeatherData
         if (
-            state.showHomeClock ||
-            state.showBatteryLevel ||
-            state.showScreenTimeWidget ||
+            state.prefs.showHomeClock ||
+            state.prefs.showBatteryLevel ||
+            state.prefs.showScreenTimeWidget ||
             // No empty header while the weather has not loaded yet.
             showWeather
         ) {
@@ -166,31 +144,31 @@ fun HomeBody(
                         vertical = 16.dp
                     )
             ) {
-                if (state.showHomeClock || state.showBatteryLevel) {
+                if (state.prefs.showHomeClock || state.prefs.showBatteryLevel) {
                     TimeAndDateView(
                         horizontalAlignment = state.homeClockAlignment,
-                        showHomeClock = state.showHomeClock,
-                        clockMode = state.homeClockMode,
-                        timeTextSize = state.homeTimeTextSize,
-                        dateTextSize = state.homeDateTextSize,
-                        timeFont = state.homeTimeFont,
-                        dateFormat = state.homeDateFormat,
-                        timeFormat = state.timeFormat,
-                        showBatteryLevel = state.showBatteryLevel,
+                        showHomeClock = state.prefs.showHomeClock,
+                        clockMode = state.prefs.homeClockMode,
+                        timeTextSize = state.prefs.homeTimeTextSize,
+                        dateTextSize = state.prefs.homeDateTextSize,
+                        timeFont = state.prefs.homeTimeFont,
+                        dateFormat = state.prefs.homeDateFormat,
+                        timeFormat = state.prefs.timeFormat,
+                        showBatteryLevel = state.prefs.showBatteryLevel,
                         textColor = textColor,
                         textShadow = textShadow,
                         onClockClick = {
-                            launchPreferredApp(state.clockAppPreference) {
+                            launchPreferredApp(state.prefs.clockAppPreference) {
                                 context.openDefaultClockApp()
                             }
                         },
                         onDateClick = {
-                            launchPreferredApp(state.calendarAppPreference) {
+                            launchPreferredApp(state.prefs.calendarAppPreference) {
                                 context.openDefaultCalendarApp()
                             }
                         },
                         onBatteryClick = {
-                            launchPreferredApp(state.batteryAppPreference) {
+                            launchPreferredApp(state.prefs.batteryAppPreference) {
                                 context.openPowerUsageSummary()
                             }
                         }
@@ -198,7 +176,7 @@ fun HomeBody(
                 }
 
                 if (showScreenTime || showWeather) {
-                    if (state.showHomeClock || state.showBatteryLevel) {
+                    if (state.prefs.showHomeClock || state.prefs.showBatteryLevel) {
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
@@ -206,13 +184,13 @@ fun HomeBody(
                         horizontalAlignment = state.homeClockAlignment,
                         screenTimeMinutes = state.screenTimeMinutes.takeIf { showScreenTime },
                         onScreenTimeClick = {
-                            if (state.screenTimeAppPreference ==
+                            if (state.prefs.screenTimeAppPreference ==
                                 Constants.SCREEN_TIME_DETAILS_TARGET
                             ) {
                                 onScreenTimeDetailsClick()
                             } else {
                                 // Without the chosen app or a Digital Wellbeing, Minimo's own.
-                                launchPreferredApp(state.screenTimeAppPreference) {
+                                launchPreferredApp(state.prefs.screenTimeAppPreference) {
                                     if (!context.openDigitalWellbeing()) onScreenTimeDetailsClick()
                                 }
                             }

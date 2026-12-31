@@ -18,9 +18,15 @@ android {
         applicationId = "com.minimo.launcher"
         minSdk = 26
         targetSdk = 37
-        versionCode = 185
+        versionCode = 186
         versionName = "1.40.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    androidResources {
+        // The languages Minimo is translated to. Without this the libraries' translations for every
+        // other language are packaged too. Add new languages here and in locales_config.xml.
+        localeFilters += listOf("af", "ar", "de", "en-rGB", "en-rUS", "es", "it", "nl", "ru")
     }
 
     buildFeatures {
@@ -69,7 +75,16 @@ android {
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/**/LICENSE*",
+                "/META-INF/*.version",
+                // Only read by Kotlin reflection and debuggers.
+                "/META-INF/**/*.kotlin_module",
+                "/kotlin/**",
+                "/DebugProbesKt.bin",
+                "/kotlin-tooling-metadata.json"
+            )
         }
     }
 }
@@ -85,8 +100,6 @@ dependencies {
 
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-graphics")
-
-    implementation("androidx.appcompat:appcompat:1.8.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.navigation:navigation-compose:2.10.2")
@@ -101,7 +114,6 @@ dependencies {
 
     implementation("androidx.room:room-runtime:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    implementation("androidx.room:room-ktx:2.8.5")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
 

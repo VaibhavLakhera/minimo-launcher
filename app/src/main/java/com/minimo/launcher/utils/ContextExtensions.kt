@@ -15,6 +15,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.os.UserHandle
 import android.os.UserManager
 import android.provider.AlarmClock
 import android.provider.CalendarContract
@@ -33,15 +34,19 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+/** The profile saved as [hash], the only form a UserHandle is stored in, or null if it is gone. */
+fun List<UserHandle>.findByHash(hash: Int): UserHandle? = firstOrNull { it.hashCode() == hash }
+
+private fun Context.profileOf(hash: Int): UserHandle? =
+    getSystemService(UserManager::class.java).userProfiles.findByHash(hash)
+
 /**
  * Starts the app in its own profile and returns false when it could not be started. A failed work
  * or private space app is never retried in the main profile, which would open the personal copy.
  */
 fun Context.launchApp(packageName: String, className: String, userHandleHashCode: Int): Boolean {
     return !(packageName.isBlank() || className.isBlank()) && try {
-        val userManager = getSystemService(Context.USER_SERVICE) as UserManager
-        val userHandle = userManager.userProfiles.find { it.hashCode() == userHandleHashCode }
-            ?: return false
+        val userHandle = profileOf(userHandleHashCode) ?: return false
         val launcher = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         launcher.startMainActivity(ComponentName(packageName, className), userHandle, null, null)
         true
@@ -58,9 +63,7 @@ fun Context.startShortcut(
 ): Boolean {
     if (packageName.isBlank() || shortcutId.isBlank()) return false
 
-    val userManager = getSystemService(Context.USER_SERVICE) as UserManager
-    val userHandle = userManager.userProfiles.find { it.hashCode() == userHandleHashCode }
-        ?: return false
+    val userHandle = profileOf(userHandleHashCode) ?: return false
 
     try {
         val launcher = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
@@ -75,9 +78,7 @@ fun Context.startShortcut(
 /** System apps cannot be removed, so Android only answers an uninstall request with a toast. */
 fun Context.canUninstallApp(appInfo: AppInfo): Boolean {
     return !appInfo.isShortcut && try {
-        val userManager = getSystemService(Context.USER_SERVICE) as UserManager
-        val userHandle = userManager.userProfiles.find { it.hashCode() == appInfo.userHandle }
-            ?: return false
+        val userHandle = profileOf(appInfo.userHandle) ?: return false
         val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val info: ApplicationInfo? =
             launcherApps.getApplicationInfo(appInfo.packageName, 0, userHandle)
@@ -91,9 +92,7 @@ fun Context.canUninstallApp(appInfo: AppInfo): Boolean {
 fun Context.uninstallApp(appInfo: AppInfo) {
     if (appInfo.isShortcut) return
     try {
-        val userManager = getSystemService(Context.USER_SERVICE) as UserManager
-        val targetUserHandle =
-            userManager.userProfiles.find { it.hashCode() == appInfo.userHandle } ?: return
+        val targetUserHandle = profileOf(appInfo.userHandle) ?: return
 
         val intent = Intent(Intent.ACTION_DELETE)
         intent.data = Uri.fromParts("package", appInfo.packageName, appInfo.targetId)
@@ -108,10 +107,8 @@ fun Context.launchAppInfo(appInfo: AppInfo) {
     if (appInfo.isShortcut) return
     try {
         val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-        val userManager = getSystemService(Context.USER_SERVICE) as UserManager
 
-        val targetUserHandle =
-            userManager.userProfiles.find { it.hashCode() == appInfo.userHandle } ?: return
+        val targetUserHandle = profileOf(appInfo.userHandle) ?: return
 
         // The saved launcher activity belongs to the app's own profile, unlike a launch intent
         // looked up in this one.

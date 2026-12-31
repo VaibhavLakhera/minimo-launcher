@@ -196,8 +196,6 @@
     <string name="delete_shortcut_confirmation">Ярлык будет удалён. Вы действительно хотите его удалить?</string>
     <string name="delete_shortcut">Удалить ярлык</string>
     <string name="failed_to_delete_shortcut">Не удалось удалить ярлык</string>
-    <string name="search">Поиск</string>
-    <string name="back_icon">Назад</string>
     <string name="delete">Удалить</string>
     <string name="shortcut_pinned">Ярлык закреплён</string>
     <string name="failed_to_pin_shortcut">Не удалось закрепить ярлык</string>

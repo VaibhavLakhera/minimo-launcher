@@ -1,5 +1,6 @@
 package com.minimo.launcher.data
 
+import androidx.datastore.preferences.core.emptyPreferences
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.AppIconAlignment
 import com.minimo.launcher.utils.FastScrollerAlignment
@@ -13,8 +14,8 @@ import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.ScreenOrientation
 import com.minimo.launcher.utils.SearchMode
 
-// Snapshots of the settings each screen reads. Defaults live in Prefs only, so these have none
-// and PreferenceHelper must map every field.
+// Snapshots of the settings each screen reads. Defaults live in Prefs only: each Default here is
+// what an empty store reads as, for a screen to start from until its settings are loaded.
 
 data class SearchPreferences(
     val searchMode: SearchMode,
@@ -36,7 +37,11 @@ data class MainPreferences(
     val dimWallpaper: Boolean,
     val dimWallpaperPercentage: Int,
     val lightTextOnWallpaper: Boolean
-)
+) {
+    companion object {
+        val Default = emptyPreferences().toMain()
+    }
+}
 
 data class HomePreferences(
     val homeAppsAlignmentHorizontal: HomeAppsAlignmentHorizontal,
@@ -91,11 +96,19 @@ data class HomePreferences(
     val fastScrollerAlignment: FastScrollerAlignment,
     val compactAppTouchArea: Boolean,
     val keyboardDoneOpensFirstApp: Boolean
-)
+) {
+    companion object {
+        val Default = emptyPreferences().toHome()
+    }
+}
 
 data class CustomisationPreferences(
     val main: MainPreferences,
     val home: HomePreferences,
     val notificationDot: Boolean,
     val weatherHasLocation: Boolean
-)
+) {
+    companion object {
+        val Default = emptyPreferences().toCustomisation()
+    }
+}

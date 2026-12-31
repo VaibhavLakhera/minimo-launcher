@@ -197,8 +197,6 @@
     <string name="delete_shortcut_confirmation">This will delete the shortcut. Are you sure you want to delete?</string>
     <string name="delete_shortcut">Delete Shortcut</string>
     <string name="failed_to_delete_shortcut">Failed to delete shortcut</string>
-    <string name="search">Search</string>
-    <string name="back_icon">Back</string>
     <string name="delete">Delete</string>
     <string name="shortcut_pinned">Shortcut pinned</string>
     <string name="failed_to_pin_shortcut">Failed to pin shortcut</string>

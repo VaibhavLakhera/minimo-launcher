@@ -1,6 +1,7 @@
 package com.minimo.launcher.utils
 
 import android.content.Context
+import android.util.LruCache
 import android.view.View
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.theme.ThemeMode
@@ -24,7 +25,7 @@ object StringUtils {
         if (query.isEmpty()) return { false }
 
         return { appName ->
-            val name = appName.removeAccents()
+            val name = appName.searchName()
             when (mode) {
                 SearchMode.Contains -> name.contains(query, ignoreCase = true)
                 SearchMode.StartsWith -> name.startsWith(query, ignoreCase = true)
@@ -32,9 +33,19 @@ object StringUtils {
         }
     }
 
+    // Normalizing is slow and the same app names are searched again on every key press.
+    private val searchNames = LruCache<String, String>(1000)
+
+    private fun String.searchName(): String {
+        if (isAscii()) return this
+        return searchNames.get(this) ?: removeAccents().also { searchNames.put(this, it) }
+    }
+
+    private fun String.isAscii(): Boolean = all { it.code < 0x80 }
+
     /** Makes search accent-insensitive, e.g. "MyŠkoda" becomes "myskoda". */
     private fun String.removeAccents(): String {
-        if (all { it.code < 0x80 }) return this
+        if (isAscii()) return this
 
         val stripped = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
             .replace(combiningDiacriticalMarks, "")

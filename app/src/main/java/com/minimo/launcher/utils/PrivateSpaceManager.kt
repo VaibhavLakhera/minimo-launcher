@@ -282,7 +282,7 @@ class PrivateSpaceManager @Inject constructor(
 
     private fun privateUser(): UserHandle? {
         val handle = currentState().userHandle ?: return null
-        return runCatching { userManager.userProfiles.firstOrNull { it.hashCode() == handle } }
+        return runCatching { userManager.userProfiles.findByHash(handle) }
             .getOrNull()
     }
 

@@ -14,7 +14,10 @@ internal data class ThemePreset(
     val accent: Color,
     val dark: Boolean
 ) {
-    val colorScheme: ColorScheme = presetColorScheme(background, foreground, accent, dark)
+    // Built on first use: every preset is created at startup, but at most two are ever shown.
+    val colorScheme: ColorScheme by lazy {
+        presetColorScheme(background, foreground, accent, dark)
+    }
 }
 
 private fun presetColorScheme(

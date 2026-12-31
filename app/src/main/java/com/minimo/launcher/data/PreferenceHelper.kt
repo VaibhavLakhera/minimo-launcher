@@ -82,14 +82,8 @@ class PreferenceHelper @Inject constructor(
         }
     }
 
-    fun getCustomisationPreferencesFlow(): Flow<CustomisationPreferences> = observe {
-        CustomisationPreferences(
-            main = it.toMain(),
-            home = it.toHome(),
-            notificationDot = it[Prefs.notificationDot],
-            weatherHasLocation = it.toWeatherSettings().hasLocation
-        )
-    }
+    fun getCustomisationPreferencesFlow(): Flow<CustomisationPreferences> =
+        observe { it.toCustomisation() }
 
     // Every flow skips emissions that leave its value unchanged, so writing one setting does not
     // wake screens that do not show it.
@@ -164,84 +158,104 @@ class PreferenceHelper @Inject constructor(
             if (it[Prefs.homeTimeFont] == font) Prefs.homeTimeFont.write(it, null)
         }
     }
-
-    private fun Preferences.toSearch() = SearchPreferences(
-        searchMode = this[Prefs.searchMode],
-        searchBarBackground = this[Prefs.searchBarBackground],
-        searchBarBorderPercent = this[Prefs.searchBarBorderPercent]
-    )
-
-    private fun Preferences.toMain() = MainPreferences(
-        themeMode = this[Prefs.themeMode],
-        fontPreference = this[Prefs.fontPreference],
-        screenOrientation = this[Prefs.screenOrientation],
-        showStatusBar = this[Prefs.showStatusBar],
-        showNavigationBar = this[Prefs.showNavigationBar],
-        dynamicTheme = this[Prefs.dynamicTheme],
-        blackTheme = this[Prefs.blackTheme],
-        setWallpaperToThemeColor = this[Prefs.setWallpaperToThemeColor],
-        enableWallpaper = this[Prefs.enableWallpaper],
-        enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
-        dimWallpaper = this[Prefs.dimWallpaper],
-        dimWallpaperPercentage = this[Prefs.dimWallpaperPercentage],
-        lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper]
-    )
-
-    private fun Preferences.toHome() = HomePreferences(
-        homeAppsAlignmentHorizontal = this[Prefs.homeAppsAlignmentHorizontal],
-        drawerAppsAlignmentHorizontal = this[Prefs.drawerAppsAlignmentHorizontal],
-        homeAppsAlignmentVertical = this[Prefs.homeAppsAlignmentVertical],
-        drawerAppsAlignmentVertical = this[Prefs.drawerAppsAlignmentVertical],
-        homeClockAlignment = this[Prefs.homeClockAlignment],
-        showHomeClock = this[Prefs.showHomeClock],
-        homeTimeTextSize = this[Prefs.homeTimeTextSize],
-        homeDateTextSize = this[Prefs.homeDateTextSize],
-        homeTimeFont = this[Prefs.homeTimeFont],
-        homeDateFormat = this[Prefs.homeDateFormat],
-        homeTextSize = this[Prefs.homeTextSize],
-        drawerTextSize = this[Prefs.drawerTextSize],
-        autoOpenKeyboardAllApps = this[Prefs.autoOpenKeyboardAllApps],
-        homeClockMode = this[Prefs.homeClockMode],
-        doubleTapToLock = this[Prefs.doubleTapToLock],
-        timeFormat = this[Prefs.timeFormat],
-        showBatteryLevel = this[Prefs.showBatteryLevel],
-        showHiddenAppsInSearch = this[Prefs.showHiddenAppsInSearch],
-        drawerSearchBarAtBottom = this[Prefs.drawerSearchBarAtBottom],
-        showAppIconInHome = this[Prefs.showAppIconInHome],
-        showAppIconInDrawer = this[Prefs.showAppIconInDrawer],
-        homeAppIconAlignment = this[Prefs.homeAppIconAlignment],
-        drawerAppIconAlignment = this[Prefs.drawerAppIconAlignment],
-        homeAppIconSizePercent = this[Prefs.homeAppIconSizePercent],
-        drawerAppIconSizePercent = this[Prefs.drawerAppIconSizePercent],
-        iconPack = this[Prefs.iconPack],
-        autoOpenApp = this[Prefs.autoOpenApp],
-        homeAppVerticalPadding = this[Prefs.homeAppVerticalPadding],
-        drawerAppVerticalPadding = this[Prefs.drawerAppVerticalPadding],
-        ignoreSpecialCharacters = this[Prefs.ignoreSpecialCharacters],
-        searchMode = this[Prefs.searchMode],
-        searchBarBorderPercent = this[Prefs.searchBarBorderPercent],
-        searchBarBackground = this[Prefs.searchBarBackground],
-        hideAppDrawerSearch = this[Prefs.hideAppDrawerSearch],
-        hideSettingsIcon = this[Prefs.hideSettingsIcon],
-        minimoSettingsPosition = this[Prefs.minimoSettingsPosition],
-        enableWallpaper = this[Prefs.enableWallpaper],
-        enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
-        showScreenTimeWidget = this[Prefs.showScreenTimeWidget],
-        showWeatherWidget = this[Prefs.showWeatherWidget],
-        lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper],
-        clockAppPreference = this[Prefs.clockApp],
-        batteryAppPreference = this[Prefs.batteryApp],
-        calendarAppPreference = this[Prefs.calendarApp],
-        screenTimeAppPreference = this[Prefs.screenTimeApp],
-        swipeLeftAppPreference = this[Prefs.swipeLeftApp],
-        swipeRightAppPreference = this[Prefs.swipeRightApp],
-        keyboardOpenDelay = this[Prefs.keyboardOpenDelay],
-        enableFastScroller = this[Prefs.enableFastScroller],
-        fastScrollerAlignment = this[Prefs.fastScrollerAlignment],
-        compactAppTouchArea = this[Prefs.compactAppTouchArea],
-        keyboardDoneOpensFirstApp = this[Prefs.keyboardDoneOpensFirstApp]
-    )
 }
+
+private fun Preferences.toSearch() = SearchPreferences(
+    searchMode = this[Prefs.searchMode],
+    searchBarBackground = this[Prefs.searchBarBackground],
+    searchBarBorderPercent = this[Prefs.searchBarBorderPercent]
+)
+
+internal fun Preferences.toMain() = MainPreferences(
+    themeMode = this[Prefs.themeMode],
+    fontPreference = this[Prefs.fontPreference],
+    screenOrientation = this[Prefs.screenOrientation],
+    showStatusBar = this[Prefs.showStatusBar],
+    showNavigationBar = this[Prefs.showNavigationBar],
+    dynamicTheme = this[Prefs.dynamicTheme],
+    blackTheme = this[Prefs.blackTheme],
+    setWallpaperToThemeColor = this[Prefs.setWallpaperToThemeColor],
+    enableWallpaper = this[Prefs.enableWallpaper],
+    enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
+    dimWallpaper = this[Prefs.dimWallpaper],
+    dimWallpaperPercentage = this[Prefs.dimWallpaperPercentage],
+    lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper]
+)
+
+internal fun Preferences.toHome() = HomePreferences(
+    homeAppsAlignmentHorizontal = this[Prefs.homeAppsAlignmentHorizontal],
+    drawerAppsAlignmentHorizontal = this[Prefs.drawerAppsAlignmentHorizontal],
+    homeAppsAlignmentVertical = this[Prefs.homeAppsAlignmentVertical],
+    drawerAppsAlignmentVertical = this[Prefs.drawerAppsAlignmentVertical],
+    homeClockAlignment = this[Prefs.homeClockAlignment],
+    showHomeClock = this[Prefs.showHomeClock],
+    homeTimeTextSize = this[Prefs.homeTimeTextSize],
+    homeDateTextSize = this[Prefs.homeDateTextSize],
+    homeTimeFont = this[Prefs.homeTimeFont],
+    homeDateFormat = this[Prefs.homeDateFormat],
+    homeTextSize = this[Prefs.homeTextSize],
+    drawerTextSize = this[Prefs.drawerTextSize],
+    autoOpenKeyboardAllApps = this[Prefs.autoOpenKeyboardAllApps],
+    homeClockMode = this[Prefs.homeClockMode],
+    doubleTapToLock = this[Prefs.doubleTapToLock],
+    timeFormat = this[Prefs.timeFormat],
+    showBatteryLevel = this[Prefs.showBatteryLevel],
+    showHiddenAppsInSearch = this[Prefs.showHiddenAppsInSearch],
+    drawerSearchBarAtBottom = this[Prefs.drawerSearchBarAtBottom],
+    showAppIconInHome = this[Prefs.showAppIconInHome],
+    showAppIconInDrawer = this[Prefs.showAppIconInDrawer],
+    homeAppIconAlignment = this[Prefs.homeAppIconAlignment],
+    drawerAppIconAlignment = this[Prefs.drawerAppIconAlignment],
+    homeAppIconSizePercent = this[Prefs.homeAppIconSizePercent],
+    drawerAppIconSizePercent = this[Prefs.drawerAppIconSizePercent],
+    iconPack = this[Prefs.iconPack],
+    autoOpenApp = this[Prefs.autoOpenApp],
+    homeAppVerticalPadding = this[Prefs.homeAppVerticalPadding],
+    drawerAppVerticalPadding = this[Prefs.drawerAppVerticalPadding],
+    ignoreSpecialCharacters = this[Prefs.ignoreSpecialCharacters],
+    searchMode = this[Prefs.searchMode],
+    searchBarBorderPercent = this[Prefs.searchBarBorderPercent],
+    searchBarBackground = this[Prefs.searchBarBackground],
+    hideAppDrawerSearch = this[Prefs.hideAppDrawerSearch],
+    hideSettingsIcon = this[Prefs.hideSettingsIcon],
+    minimoSettingsPosition = this[Prefs.minimoSettingsPosition],
+    enableWallpaper = this[Prefs.enableWallpaper],
+    enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
+    showScreenTimeWidget = this[Prefs.showScreenTimeWidget],
+    showWeatherWidget = this[Prefs.showWeatherWidget],
+    lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper],
+    clockAppPreference = this[Prefs.clockApp],
+    batteryAppPreference = this[Prefs.batteryApp],
+    calendarAppPreference = this[Prefs.calendarApp],
+    screenTimeAppPreference = this[Prefs.screenTimeApp],
+    swipeLeftAppPreference = this[Prefs.swipeLeftApp],
+    swipeRightAppPreference = this[Prefs.swipeRightApp],
+    keyboardOpenDelay = this[Prefs.keyboardOpenDelay],
+    enableFastScroller = this[Prefs.enableFastScroller],
+    fastScrollerAlignment = this[Prefs.fastScrollerAlignment],
+    compactAppTouchArea = this[Prefs.compactAppTouchArea],
+    keyboardDoneOpensFirstApp = this[Prefs.keyboardDoneOpensFirstApp]
+)
+
+internal fun Preferences.toCustomisation() = CustomisationPreferences(
+    main = toMain(),
+    home = toHome(),
+    notificationDot = this[Prefs.notificationDot],
+    weatherHasLocation = toWeatherSettings().hasLocation
+)
+
+private fun Preferences.toWeatherSettings() = WeatherSettings(
+    enabled = this[Prefs.showWeatherWidget],
+    latitude = this[Prefs.weatherLatitude]?.toDoubleOrNull(),
+    longitude = this[Prefs.weatherLongitude]?.toDoubleOrNull(),
+    useDeviceLocation = this[Prefs.weatherUseDeviceLocation],
+    // Saved when the weather is first turned on; the region's unit only stands in until then.
+    unit = this[Prefs.weatherUnit] ?: WeatherUnit.forCurrentLocale(),
+    // Only the offered intervals are valid; anything else falls back to the default.
+    refreshIntervalMinutes = this[Prefs.weatherRefreshIntervalMinutes]
+        .takeIf { it in WeatherSettings.REFRESH_INTERVAL_OPTIONS_MINUTES }
+        ?: WeatherSettings.DEFAULT_REFRESH_INTERVAL_MINUTES
+)
 
 /**
  * One stored setting: its DataStore key, its default, and how its value is stored. A stored value
@@ -278,19 +292,6 @@ private fun stringPref(name: String, default: String = "") =
 /** Unset by default; writing null removes the key. */
 private fun optionalIntPref(name: String): Pref<Int?, Int> =
     Pref(intPreferencesKey(name), null, { it }, { it })
-
-private fun Preferences.toWeatherSettings() = WeatherSettings(
-    enabled = this[Prefs.showWeatherWidget],
-    latitude = this[Prefs.weatherLatitude]?.toDoubleOrNull(),
-    longitude = this[Prefs.weatherLongitude]?.toDoubleOrNull(),
-    useDeviceLocation = this[Prefs.weatherUseDeviceLocation],
-    // Saved when the weather is first turned on; the region's unit only stands in until then.
-    unit = this[Prefs.weatherUnit] ?: WeatherUnit.forCurrentLocale(),
-    // Only the offered intervals are valid; anything else falls back to the default.
-    refreshIntervalMinutes = this[Prefs.weatherRefreshIntervalMinutes]
-        .takeIf { it in WeatherSettings.REFRESH_INTERVAL_OPTIONS_MINUTES }
-        ?: WeatherSettings.DEFAULT_REFRESH_INTERVAL_MINUTES
-)
 
 private fun optionalStringPref(name: String): Pref<String?, String> =
     Pref(stringPreferencesKey(name), null, { it }, { it })

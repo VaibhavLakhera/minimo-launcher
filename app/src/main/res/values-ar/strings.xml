@@ -198,8 +198,6 @@
     <string name="delete_shortcut_confirmation">سيؤدي هذا إلى حذف الاختصار. هل تريد حذفه بالتأكيد؟</string>
     <string name="delete_shortcut">حذف الاختصار</string>
     <string name="failed_to_delete_shortcut">تعذّر حذف الاختصار</string>
-    <string name="search">بحث</string>
-    <string name="back_icon">رجوع</string>
     <string name="delete">حذف</string>
     <string name="shortcut_pinned">تم تثبيت الاختصار</string>
     <string name="failed_to_pin_shortcut">تعذّر تثبيت الاختصار</string>

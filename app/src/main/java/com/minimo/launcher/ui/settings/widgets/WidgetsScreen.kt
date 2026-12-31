@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -20,7 +18,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.AppButton
 import com.minimo.launcher.ui.components.AppOutlinedButton
+import com.minimo.launcher.ui.components.ConfirmDialog
 import com.minimo.launcher.ui.components.EmptyScreenView
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.widgets.HomeWidget
@@ -223,14 +221,10 @@ fun RemoveWidgetDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = { Text(stringResource(R.string.remove_widget_confirmation, widget.label)) },
-        confirmButton = {
-            Button(onClick = onConfirm) { Text(stringResource(R.string.remove)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        }
+    ConfirmDialog(
+        text = stringResource(R.string.remove_widget_confirmation, widget.label),
+        confirmText = stringResource(R.string.remove),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
     )
 }

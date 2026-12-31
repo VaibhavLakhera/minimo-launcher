@@ -2,6 +2,7 @@ package com.minimo.launcher.utils
 
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.os.UserHandle
 import android.os.UserManager
 import com.minimo.launcher.data.entities.AppInfoEntity
 import com.minimo.launcher.data.entities.AppItemType
@@ -18,8 +19,6 @@ class AppUtils @Inject constructor(
         val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
 
-        val selfPackageName = context.packageName
-
         val installedApps = mutableListOf<InstalledApp>()
         // A locked private space cannot be listed reliably, so its saved apps are left as they are.
         val privateSpace = privateSpaceManager.refresh()
@@ -29,29 +28,7 @@ class AppUtils @Inject constructor(
         for (profile in userManager.userProfiles) {
             if (profile.hashCode() in skippedProfiles) continue
             listedProfiles += profile.hashCode()
-            val activities = launcherApps.getActivityList(null, profile)
-            for (activity in activities) {
-                val appName = activity.label.toString()
-                val appPackageName = activity.componentName.packageName
-                val appClassName = activity.componentName.className
-
-                /*
-                * Ignore the self package name.
-                * Add all user apps to the list.
-                * */
-                if (appPackageName.contains(selfPackageName, true).not() &&
-                    !isPrivateSpaceSystemApp(appPackageName, profile.hashCode(), privateSpace)
-                ) {
-                    installedApps.add(
-                        InstalledApp(
-                            appName = appName,
-                            packageName = appPackageName,
-                            className = appClassName,
-                            userHandle = profile.hashCode()
-                        )
-                    )
-                }
-            }
+            installedApps += launcherApps.installedApps(null, profile, privateSpace)
         }
 
         return InstalledApps(
@@ -69,38 +46,34 @@ class AppUtils @Inject constructor(
         val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         // Without hidden profile access a missing profile may still exist, so its rows are kept.
-        val profile = userManager.userProfiles.find { it.hashCode() == userHandle }
+        val profile = userManager.userProfiles.findByHash(userHandle)
             ?: return if (privateSpace.hasHiddenProfileAccess) emptyList() else null
 
-        val selfPackageName = context.packageName
+        return launcherApps.installedApps(packageName, profile, privateSpace)
+    }
 
-        val installedApps = mutableListOf<InstalledApp>()
-
-        val activities = launcherApps.getActivityList(packageName, profile)
-        for (activity in activities) {
-            val appName = activity.label.toString()
-            val appPackageName = activity.componentName.packageName
-            val appClassName = activity.componentName.className
-
-            /*
-            * Ignore the self package name.
-            * Add all user apps to the list.
-            * */
-            if (appPackageName.contains(selfPackageName, true).not() &&
-                !isPrivateSpaceSystemApp(appPackageName, userHandle, privateSpace)
+    /** The launcher activities of one app, or of every app when [packageName] is null. */
+    private fun LauncherApps.installedApps(
+        packageName: String?,
+        profile: UserHandle,
+        privateSpace: PrivateSpaceState
+    ): List<InstalledApp> {
+        val userHandle = profile.hashCode()
+        return getActivityList(packageName, profile).mapNotNull { activity ->
+            val component = activity.componentName
+            // Minimo does not list itself.
+            if (component.packageName.contains(context.packageName, ignoreCase = true) ||
+                isPrivateSpaceSystemApp(component.packageName, userHandle, privateSpace)
             ) {
-                installedApps.add(
-                    InstalledApp(
-                        appName = appName,
-                        packageName = appPackageName,
-                        className = appClassName,
-                        userHandle = profile.hashCode()
-                    )
-                )
+                return@mapNotNull null
             }
+            InstalledApp(
+                appName = activity.label.toString(),
+                packageName = component.packageName,
+                className = component.className,
+                userHandle = userHandle
+            )
         }
-
-        return installedApps
     }
 
     /**

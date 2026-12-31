@@ -30,8 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
@@ -77,6 +75,7 @@ import com.minimo.launcher.R
 import com.minimo.launcher.data.weather.WeatherCoordinates
 import com.minimo.launcher.data.weather.WeatherSettings
 import com.minimo.launcher.data.weather.WeatherUnit
+import com.minimo.launcher.ui.components.ConfirmDialog
 import com.minimo.launcher.ui.components.WeatherAttribution
 import com.minimo.launcher.ui.settings.customisation.components.SettingsDropdownRow
 import com.minimo.launcher.ui.settings.customisation.components.ToggleItem
@@ -266,56 +265,33 @@ fun WeatherSettingsScreen(
         }
 
         if (showLocationOffDialog) {
-            AlertDialog(
-                onDismissRequest = {
+            ConfirmDialog(
+                title = stringResource(R.string.location_off),
+                text = stringResource(R.string.location_off_description),
+                confirmText = stringResource(R.string.turn_on),
+                dismissText = stringResource(R.string.dismiss),
+                onConfirm = {
+                    showLocationOffDialog = false
+                    context.openLocationSettings()
+                },
+                onDismiss = {
                     showLocationOffDialog = false
                     actionAfterLocationOn = null
-                },
-                title = { Text(stringResource(R.string.location_off)) },
-                text = { Text(stringResource(R.string.location_off_description)) },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            showLocationOffDialog = false
-                            context.openLocationSettings()
-                        }
-                    ) {
-                        Text(stringResource(R.string.turn_on))
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            showLocationOffDialog = false
-                            actionAfterLocationOn = null
-                        }
-                    ) {
-                        Text(stringResource(R.string.dismiss))
-                    }
                 }
             )
         }
 
         if (showPermissionDialog) {
-            AlertDialog(
-                onDismissRequest = { showPermissionDialog = false },
-                title = { Text(stringResource(R.string.location_access)) },
-                text = { Text(stringResource(R.string.location_access_description)) },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            showPermissionDialog = false
-                            context.openAppDetailsSettings()
-                        }
-                    ) {
-                        Text(stringResource(R.string.open_settings))
-                    }
+            ConfirmDialog(
+                title = stringResource(R.string.location_access),
+                text = stringResource(R.string.location_access_description),
+                confirmText = stringResource(R.string.open_settings),
+                dismissText = stringResource(R.string.dismiss),
+                onConfirm = {
+                    showPermissionDialog = false
+                    context.openAppDetailsSettings()
                 },
-                dismissButton = {
-                    TextButton(onClick = { showPermissionDialog = false }) {
-                        Text(stringResource(R.string.dismiss))
-                    }
-                }
+                onDismiss = { showPermissionDialog = false }
             )
         }
     }

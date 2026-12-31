@@ -5,11 +5,9 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.minimo.launcher.BuildConfig
@@ -20,6 +18,7 @@ import com.minimo.launcher.data.FolderError
 import com.minimo.launcher.data.FolderOperationException
 import com.minimo.launcher.data.FolderRepository
 import com.minimo.launcher.data.FontUse
+import com.minimo.launcher.data.HomePreferences
 import com.minimo.launcher.data.PreferenceHelper
 import com.minimo.launcher.data.Prefs
 import com.minimo.launcher.data.entities.AppItemType
@@ -35,16 +34,12 @@ import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.utils.AppIconRepository
 import com.minimo.launcher.utils.AppUtils
 import com.minimo.launcher.utils.Constants
-import com.minimo.launcher.utils.HomeAppsAlignmentHorizontal
-import com.minimo.launcher.utils.HomeAppsAlignmentVertical
-import com.minimo.launcher.utils.HomeClockAlignment
 import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.NotificationDotsNotifier
 import com.minimo.launcher.utils.PrivateSpaceManager
 import com.minimo.launcher.utils.ProfileType
 import com.minimo.launcher.utils.ScreenTime
 import com.minimo.launcher.utils.ScreenTimeHelper
-import com.minimo.launcher.utils.SearchMode
 import com.minimo.launcher.utils.ShortcutsUtils
 import com.minimo.launcher.utils.StringUtils
 import com.minimo.launcher.utils.isAppUsagePermissionGranted
@@ -140,7 +135,7 @@ class HomeViewModel @Inject constructor(
         // Counts made elsewhere, such as on the details screen, so the two agree.
         viewModelScope.launch {
             screenTimeHelper.todayCounts.collect { screenTime ->
-                if (_state.value.showScreenTimeWidget && screenTime.isToday()) {
+                if (_state.value.prefs.showScreenTimeWidget && screenTime.isToday()) {
                     showScreenTime(screenTime)
                 }
             }
@@ -190,11 +185,7 @@ class HomeViewModel @Inject constructor(
                     scrollToPrivateSpaceOnUnlock = false
                 }
                 _state.update { state ->
-                    val allApps = getCombinedAllApps(
-                        dbApps = dbApps,
-                        hideAppDrawerSearch = state.hideAppDrawerSearch,
-                        minimoSettingsPosition = state.minimoSettingsPosition
-                    )
+                    val allApps = getCombinedAllApps(dbApps, state.prefs)
                     state.copy(
                         initialLoaded = true,
                         allApps = allApps,
@@ -211,10 +202,7 @@ class HomeViewModel @Inject constructor(
                                 (state.privateSpaceExpanded || expandPrivateSpace),
                         privateSpaceScrollPending = state.privateSpaceScrollPending ||
                                 scrollToPrivateSpace,
-                        filteredAllApps = filterDrawerApps(
-                            state.searchText, allApps, state.showHiddenAppsInSearch,
-                            state.ignoreSpecialCharacters, state.searchMode
-                        )
+                        filteredAllApps = filterDrawerApps(state.searchText, allApps, state.prefs)
                     )
                 }
             }
@@ -230,12 +218,13 @@ class HomeViewModel @Inject constructor(
                         searchState.clearText()
                     }
 
+                    val shownPrefs = _state.value.prefs
                     if (!prefs.showAppIconInHome &&
                         !prefs.showAppIconInDrawer &&
-                        (_state.value.showAppIconInHome || _state.value.showAppIconInDrawer)
+                        (shownPrefs.showAppIconInHome || shownPrefs.showAppIconInDrawer)
                     ) {
                         appIconRepository.release()
-                    } else if (prefs.iconPack != _state.value.iconPack) {
+                    } else if (prefs.iconPack != shownPrefs.iconPack) {
                         appIconRepository.onIconPackSelected(prefs.iconPack)
                     }
 
@@ -246,127 +235,44 @@ class HomeViewModel @Inject constructor(
                     }
 
                     _state.update { state ->
-                        val homeAppsArrangementHorizontal =
-                            when (prefs.homeAppsAlignmentHorizontal) {
-                                HomeAppsAlignmentHorizontal.Start -> Arrangement.Start
-                                HomeAppsAlignmentHorizontal.Center -> Arrangement.Center
-                                HomeAppsAlignmentHorizontal.End -> Arrangement.End
-                            }
+                        val old = state.prefs
+                        val settingsRowChanged =
+                            old.hideAppDrawerSearch != prefs.hideAppDrawerSearch ||
+                                    old.minimoSettingsPosition != prefs.minimoSettingsPosition
+                        val searchChanged =
+                            old.showHiddenAppsInSearch != prefs.showHiddenAppsInSearch ||
+                                    old.ignoreSpecialCharacters != prefs.ignoreSpecialCharacters ||
+                                    old.searchMode != prefs.searchMode
 
-                        val drawerAppsArrangementHorizontal =
-                            when (prefs.drawerAppsAlignmentHorizontal) {
-                                HomeAppsAlignmentHorizontal.Start -> Arrangement.Start
-                                HomeAppsAlignmentHorizontal.Center -> Arrangement.Center
-                                HomeAppsAlignmentHorizontal.End -> Arrangement.End
-                            }
-
-                        val homeAppsArrangementVertical =
-                            prefs.homeAppsAlignmentVertical.toArrangement()
-                        val drawerAppsArrangementVertical =
-                            prefs.drawerAppsAlignmentVertical.toArrangement()
-
-                        val homeClockAlignment = when (prefs.homeClockAlignment) {
-                            HomeClockAlignment.Start -> Alignment.Start
-                            HomeClockAlignment.Center -> Alignment.CenterHorizontally
-                            HomeClockAlignment.End -> Alignment.End
+                        val allApps = if (settingsRowChanged) {
+                            getCombinedAllApps(
+                                dbApps = state.allApps.filterNot {
+                                    it.packageName == Constants.MINIMO_SETTINGS_PACKAGE
+                                },
+                                prefs = prefs
+                            )
+                        } else {
+                            state.allApps
                         }
-
-                        var newAllApps = state.allApps
-                        var newFilteredApps = state.filteredAllApps
-                        var clearSearchText = state.searchText
-
-                        if (state.hideAppDrawerSearch != prefs.hideAppDrawerSearch || state.minimoSettingsPosition != prefs.minimoSettingsPosition) {
-                            val dbApps =
-                                state.allApps.filterNot { it.packageName == Constants.MINIMO_SETTINGS_PACKAGE }
-                            newAllApps = getCombinedAllApps(
-                                dbApps = dbApps,
-                                hideAppDrawerSearch = prefs.hideAppDrawerSearch,
-                                minimoSettingsPosition = prefs.minimoSettingsPosition
-                            )
-                            if (prefs.hideAppDrawerSearch) {
-                                clearSearchText = ""
-                            }
-                            newFilteredApps = filterDrawerApps(
-                                searchText = clearSearchText,
-                                apps = newAllApps,
-                                includeHiddenApps = prefs.showHiddenAppsInSearch,
-                                ignoreSpecialCharacters = prefs.ignoreSpecialCharacters,
-                                searchMode = prefs.searchMode
-                            )
-                        } else if (
-                            state.showHiddenAppsInSearch != prefs.showHiddenAppsInSearch ||
-                            state.ignoreSpecialCharacters != prefs.ignoreSpecialCharacters ||
-                            state.searchMode != prefs.searchMode
-                        ) {
-                            newFilteredApps = filterDrawerApps(
-                                searchText = clearSearchText,
-                                apps = newAllApps,
-                                includeHiddenApps = prefs.showHiddenAppsInSearch,
-                                ignoreSpecialCharacters = prefs.ignoreSpecialCharacters,
-                                searchMode = prefs.searchMode
-                            )
+                        val searchText = if (settingsRowChanged && prefs.hideAppDrawerSearch) {
+                            ""
+                        } else {
+                            state.searchText
                         }
 
                         state.copy(
+                            prefs = prefs,
                             searchPreferencesLoaded = true,
-                            appsArrangementHorizontal = homeAppsArrangementHorizontal,
-                            drawerAppsArrangementHorizontal = drawerAppsArrangementHorizontal,
-                            appsArrangementVertical = homeAppsArrangementVertical,
-                            drawerAppsArrangementVertical = drawerAppsArrangementVertical,
-                            homeClockAlignment = homeClockAlignment,
-                            showHomeClock = prefs.showHomeClock,
-                            homeTimeTextSize = prefs.homeTimeTextSize,
-                            homeDateTextSize = prefs.homeDateTextSize,
-                            homeTimeFont = prefs.homeTimeFont,
-                            homeDateFormat = prefs.homeDateFormat,
-                            homeTextSize = prefs.homeTextSize,
-                            drawerTextSize = prefs.drawerTextSize,
-                            autoOpenKeyboardAllApps = prefs.autoOpenKeyboardAllApps,
-                            homeClockMode = prefs.homeClockMode,
-                            doubleTapToLock = prefs.doubleTapToLock,
-                            timeFormat = prefs.timeFormat,
-                            showBatteryLevel = prefs.showBatteryLevel,
-                            showHiddenAppsInSearch = prefs.showHiddenAppsInSearch,
-                            drawerSearchBarAtBottom = prefs.drawerSearchBarAtBottom,
-                            showAppIconInHome = prefs.showAppIconInHome,
-                            showAppIconInDrawer = prefs.showAppIconInDrawer,
-                            homeAppIconAlignment = prefs.homeAppIconAlignment,
-                            drawerAppIconAlignment = prefs.drawerAppIconAlignment,
-                            homeAppIconSizePercent = prefs.homeAppIconSizePercent,
-                            drawerAppIconSizePercent = prefs.drawerAppIconSizePercent,
-                            iconPack = prefs.iconPack,
-                            autoOpenApp = prefs.autoOpenApp,
-                            homeAppVerticalPadding = prefs.homeAppVerticalPadding,
-                            drawerAppVerticalPadding = prefs.drawerAppVerticalPadding,
-                            ignoreSpecialCharacters = prefs.ignoreSpecialCharacters,
-                            searchMode = prefs.searchMode,
-                            searchBarBackground = prefs.searchBarBackground,
-                            searchBarBorderPercent = prefs.searchBarBorderPercent,
-                            hideAppDrawerSearch = prefs.hideAppDrawerSearch,
-                            hideSettingsIcon = prefs.hideSettingsIcon,
-                            minimoSettingsPosition = prefs.minimoSettingsPosition,
-                            enableWallpaper = prefs.enableWallpaper,
-                            enableWallpaperOnDrawer = prefs.enableWallpaperOnDrawer,
-                            showScreenTimeWidget = prefs.showScreenTimeWidget,
                             // Turned back on, it shows nothing until counted again.
                             screenTimeMinutes = state.screenTimeMinutes
                                 .takeIf { prefs.showScreenTimeWidget },
-                            showWeatherWidget = prefs.showWeatherWidget,
-                            lightTextOnWallpaper = prefs.lightTextOnWallpaper,
-                            clockAppPreference = prefs.clockAppPreference,
-                            batteryAppPreference = prefs.batteryAppPreference,
-                            calendarAppPreference = prefs.calendarAppPreference,
-                            screenTimeAppPreference = prefs.screenTimeAppPreference,
-                            swipeLeftAppPreference = prefs.swipeLeftAppPreference,
-                            swipeRightAppPreference = prefs.swipeRightAppPreference,
-                            keyboardOpenDelay = prefs.keyboardOpenDelay,
-                            enableFastScroller = prefs.enableFastScroller,
-                            fastScrollerAlignment = prefs.fastScrollerAlignment,
-                            compactAppTouchArea = prefs.compactAppTouchArea,
-                            keyboardDoneOpensFirstApp = prefs.keyboardDoneOpensFirstApp,
-                            allApps = newAllApps,
-                            filteredAllApps = newFilteredApps,
-                            searchText = clearSearchText
+                            allApps = allApps,
+                            filteredAllApps = if (settingsRowChanged || searchChanged) {
+                                filterDrawerApps(searchText, allApps, prefs)
+                            } else {
+                                state.filteredAllApps
+                            },
+                            searchText = searchText
                         )
                     }
                 }
@@ -540,10 +446,9 @@ class HomeViewModel @Inject constructor(
 
     private fun getCombinedAllApps(
         dbApps: List<AppInfo>,
-        hideAppDrawerSearch: Boolean,
-        minimoSettingsPosition: MinimoSettingsPosition
+        prefs: HomePreferences
     ): List<AppInfo> {
-        return if (hideAppDrawerSearch) {
+        return if (prefs.hideAppDrawerSearch) {
             val settingsAppInfo = AppInfo(
                 packageName = Constants.MINIMO_SETTINGS_PACKAGE,
                 itemType = AppItemType.APP,
@@ -557,7 +462,7 @@ class HomeViewModel @Inject constructor(
                 showNotificationDot = false,
                 orderIndex = 0
             )
-            when (minimoSettingsPosition) {
+            when (prefs.minimoSettingsPosition) {
                 MinimoSettingsPosition.Top -> listOf(settingsAppInfo) + dbApps
                 MinimoSettingsPosition.Bottom -> dbApps + listOf(settingsAppInfo)
                 MinimoSettingsPosition.Hidden -> dbApps
@@ -693,9 +598,9 @@ class HomeViewModel @Inject constructor(
 
     /** A left or right swipe on Home launches the app chosen for it. */
     fun onHorizontalSwipe(toRight: Boolean) {
-        val state = _state.value
+        val prefs = _state.value.prefs
         onPreferenceAppLaunchRequest(
-            if (toRight) state.swipeRightAppPreference else state.swipeLeftAppPreference
+            if (toRight) prefs.swipeRightAppPreference else prefs.swipeLeftAppPreference
         )
     }
 
@@ -782,7 +687,7 @@ class HomeViewModel @Inject constructor(
             it.copy(searchText = searchText, filteredAllApps = it.searchResults(searchText))
         }
         val results = state.filteredAllApps
-        if (state.autoOpenApp && searchText.isNotEmpty() && results.size == 1) {
+        if (state.prefs.autoOpenApp && searchText.isNotEmpty() && results.size == 1) {
             onAppLaunchRequest(results[0])
         }
     }
@@ -870,23 +775,13 @@ class HomeViewModel @Inject constructor(
 private val SCREEN_TIME_RETRY_DELAY = 2.seconds
 private val SCREEN_TIME_MIN_INTERVAL_MILLIS = TimeUnit.MINUTES.toMillis(1)
 
-private fun HomeAppsAlignmentVertical.toArrangement(): Arrangement.Vertical = when (this) {
-    HomeAppsAlignmentVertical.Top -> Arrangement.Top
-    HomeAppsAlignmentVertical.Center -> Arrangement.Center
-    HomeAppsAlignmentVertical.Bottom -> Arrangement.Bottom
-}
-
 private fun HomeScreenState.searchResults(searchText: String): List<AppInfo> =
-    filterDrawerApps(
-        searchText, allApps, showHiddenAppsInSearch, ignoreSpecialCharacters, searchMode
-    )
+    filterDrawerApps(searchText, allApps, prefs)
 
 private fun filterDrawerApps(
     searchText: String,
     apps: List<AppInfo>,
-    includeHiddenApps: Boolean,
-    ignoreSpecialCharacters: String,
-    searchMode: SearchMode
+    prefs: HomePreferences
 ): List<AppInfo> {
     // Outside search, folder members, private space apps and favourites stay in their own sections.
     if (searchText.isBlank()) {
@@ -894,9 +789,10 @@ private fun filterDrawerApps(
             it.isFavourite || it.isHidden || it.folderId != null || it.isPrivateSpace
         }
     }
-    val matchesSearch = StringUtils.appSearchMatcher(searchText, searchMode)
+    val matchesSearch = StringUtils.appSearchMatcher(searchText, prefs.searchMode)
+    val ignoreSpecialCharacters = prefs.ignoreSpecialCharacters
     return apps.filter {
-        (includeHiddenApps || !it.isHidden) && matchesSearch(
+        (prefs.showHiddenAppsInSearch || !it.isHidden) && matchesSearch(
             if (ignoreSpecialCharacters.isEmpty()) {
                 it.name
             } else {
