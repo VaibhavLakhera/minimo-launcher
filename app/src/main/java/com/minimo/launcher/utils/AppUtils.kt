@@ -136,7 +136,8 @@ class AppUtils @Inject constructor(
             showNotificationDot = showNotificationDot,
             orderIndex = orderIndex,
             launchDelaySeconds = launchDelaySeconds,
-            folderId = folderId
+            folderId = folderId,
+            customIcon = customIcon
         )
     }
 }

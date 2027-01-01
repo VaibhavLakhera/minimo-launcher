@@ -259,6 +259,10 @@ class CustomisationViewModel @Inject constructor(
 
     fun onToggleShowAppIconInHome() =
         save(Prefs.showAppIconInHome, !_state.value.home.showAppIconInHome)
+
+    fun onToggleHideAppLabelInHome() =
+        save(Prefs.hideAppLabelInHome, !_state.value.home.hideAppLabelInHome)
+
     fun onToggleShowAppIconInDrawer() =
         save(Prefs.showAppIconInDrawer, !_state.value.home.showAppIconInDrawer)
 

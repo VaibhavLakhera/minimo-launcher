@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <category title="All" />
+    <item drawable="pack_green" />
+    <item drawable="pack_missing" />
+    <item drawable="pack_blue" />
+    <item drawable="pack_green" />
+</resources>

@@ -18,6 +18,8 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
+import com.minimo.launcher.data.CustomIcon
+import com.minimo.launcher.data.CustomIconRepository
 import com.minimo.launcher.data.entities.AppItemType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +39,8 @@ import kotlin.math.roundToInt
 class AppIconRepository @Inject constructor(
     @ApplicationContext context: Context,
     private val shortcutsUtils: ShortcutsUtils,
-    private val iconPackRepository: IconPackRepository
+    private val iconPackRepository: IconPackRepository,
+    private val customIconRepository: CustomIconRepository
 ) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
@@ -54,8 +57,9 @@ class AppIconRepository @Inject constructor(
     val cacheRevision = _cacheRevision.asStateFlow()
     private val loadSemaphore = Semaphore(permits = 2)
 
-    // Reuses icons by item identity, user profile, icon pack, and rendered size. Entries are
-    // measured in KB so the cache stays within the memory-based limit returned by maxCacheSizeKb().
+    // Reuses icons by item identity, user profile, icon pack, custom icon, and rendered size.
+    // Entries are measured in KB so the cache stays within the memory-based limit returned by
+    // maxCacheSizeKb().
     private val iconCache = object : LruCache<AppIconKey, LoadedAppIcon>(maxCacheSizeKb()) {
         override fun sizeOf(key: AppIconKey, value: LoadedAppIcon): Int {
             val bitmap = value.bitmap
@@ -92,10 +96,12 @@ class AppIconRepository @Inject constructor(
         targetId: String,
         userHandle: Int,
         iconPack: String,
+        customIcon: String,
         sizePx: Int
     ): LoadedAppIcon? {
         if (sizePx <= 0) return null
-        val key = AppIconKey(packageName, itemType, targetId, userHandle, iconPack, sizePx)
+        val key =
+            AppIconKey(packageName, itemType, targetId, userHandle, iconPack, customIcon, sizePx)
         return iconCache.get(key)
     }
 
@@ -105,11 +111,13 @@ class AppIconRepository @Inject constructor(
         targetId: String,
         userHandle: Int,
         iconPack: String,
+        customIcon: String,
         sizePx: Int
     ): LoadedAppIcon? {
         if (sizePx <= 0) return null
 
-        val key = AppIconKey(packageName, itemType, targetId, userHandle, iconPack, sizePx)
+        val key =
+            AppIconKey(packageName, itemType, targetId, userHandle, iconPack, customIcon, sizePx)
         iconCache.get(key)?.let { return it }
 
         return loadSemaphore.withPermit {
@@ -117,14 +125,9 @@ class AppIconRepository @Inject constructor(
             val generation = cacheGeneration.get()
 
             withContext(Dispatchers.IO) {
-                val packIcon = if (itemType == AppItemType.APP) {
-                    loadPackIcon(iconPack, ComponentName(packageName, targetId), userHandle, sizePx)
-                } else {
-                    null
-                }
-                val icon = packIcon?.let { LoadedAppIcon(it, fromIconPack = true) }
-                    ?: LoadedAppIcon(
-                        loadDefaultIcon(packageName, itemType, targetId, userHandle, sizePx)
+                val icon = CustomIcon.parse(customIcon)?.let { loadCustomIcon(it, sizePx) }
+                    ?: loadStandardIcon(
+                        packageName, itemType, targetId, userHandle, iconPack, sizePx
                     )
 
                 ensureActive()
@@ -157,7 +160,9 @@ class AppIconRepository @Inject constructor(
         val packInvalidated = iconPackRepository.invalidate(packageNames)
         // Most package events are not about an icon pack in use. Those leave the cache alone, so
         // icons being loaded are not thrown away and the visible ones are not loaded again.
-        removeIcons(onlyIfMatched = !packInvalidated) { it.iconPack in packageNames }
+        removeIcons(onlyIfMatched = !packInvalidated) {
+            it.iconPack in packageNames || it.customIconPack in packageNames
+        }
     }
 
     /** Frees what was loaded for any other icon pack once [iconPack] is the selected one. */
@@ -175,6 +180,41 @@ class AppIconRepository @Inject constructor(
         val revision = cacheGeneration.incrementAndGet()
         keys.forEach(iconCache::remove)
         _cacheRevision.value = revision
+    }
+
+    /** Returns null when the icon's pack or file is gone, so the app's usual icon shows. */
+    private fun loadCustomIcon(icon: CustomIcon, sizePx: Int): LoadedAppIcon? = when (icon) {
+        is CustomIcon.FromPack -> loadPackIcon(icon.packageName, icon.drawable, sizePx)
+            ?.let { LoadedAppIcon(it, keepsOwnShape = true) }
+
+        is CustomIcon.Image -> customIconRepository.loadImage(icon, sizePx)
+            ?.let { LoadedAppIcon(it.bitmap.asImageBitmap(), keepsOwnShape = !it.isSolid) }
+    }
+
+    /** The icon called [name] in [iconPack]. Called on Dispatchers.IO; the result is not cached. */
+    fun loadPackIcon(iconPack: String, name: String, sizePx: Int): ImageBitmap? {
+        val drawable = iconPackRepository.drawable(iconPack, name, requestedDensity(sizePx))
+            ?: return null
+        return runCatching { drawable.renderPackIcon(sizePx) }
+            .onFailure { Timber.w(it, "Unable to render icon pack drawable %s", name) }
+            .getOrNull()
+    }
+
+    private suspend fun loadStandardIcon(
+        packageName: String,
+        itemType: AppItemType,
+        targetId: String,
+        userHandle: Int,
+        iconPack: String,
+        sizePx: Int
+    ): LoadedAppIcon {
+        val packIcon = if (itemType == AppItemType.APP) {
+            loadPackIcon(iconPack, ComponentName(packageName, targetId), userHandle, sizePx)
+        } else {
+            null
+        }
+        return packIcon?.let { LoadedAppIcon(it, keepsOwnShape = true) }
+            ?: LoadedAppIcon(loadDefaultIcon(packageName, itemType, targetId, userHandle, sizePx))
     }
 
     private suspend fun loadPackIcon(
@@ -355,8 +395,12 @@ class AppIconRepository @Inject constructor(
         val targetId: String,
         val userHandle: Int,
         val iconPack: String,
+        val customIcon: String,
         val sizePx: Int
-    )
+    ) {
+        val customIconPack: String?
+            get() = (CustomIcon.parse(customIcon) as? CustomIcon.FromPack)?.packageName
+    }
 
     private companion object {
         const val MAX_CACHE_SIZE_KB = 16 * 1024
@@ -374,5 +418,8 @@ class AppIconRepository @Inject constructor(
     }
 }
 
-/** Pack artwork keeps its own shape; default icons retain Minimo’s mask and shadow. */
-data class LoadedAppIcon(val bitmap: ImageBitmap, val fromIconPack: Boolean = false)
+/**
+ * Pack artwork and images with transparent parts keep their own shape; other icons get Minimo’s
+ * mask and shadow.
+ */
+data class LoadedAppIcon(val bitmap: ImageBitmap, val keepsOwnShape: Boolean = false)

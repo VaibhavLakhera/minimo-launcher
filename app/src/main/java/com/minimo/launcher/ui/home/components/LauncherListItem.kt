@@ -44,7 +44,8 @@ fun LauncherListItem(
     home: Boolean,
     iconCacheRevision: Int,
     onBeforeInteraction: () -> Unit = {},
-    onDeleteShortcut: (AppInfo) -> Unit
+    onDeleteShortcut: (AppInfo) -> Unit,
+    onChangeIcon: (AppInfo) -> Unit
 ) {
     val textSize = style.textSize
     val verticalPadding = style.verticalPadding
@@ -137,7 +138,9 @@ fun LauncherListItem(
                     if (showIcon) viewModel.cachedAppIcon(app, style.iconPack, iconSizePx) else null
                 )
             }
-            LaunchedEffect(showIcon, app.id, style.iconPack, iconSizePx, iconCacheRevision) {
+            LaunchedEffect(
+                showIcon, app.id, app.customIcon, style.iconPack, iconSizePx, iconCacheRevision
+            ) {
                 icon =
                     if (showIcon) viewModel.loadAppIcon(app, style.iconPack, iconSizePx) else null
             }
@@ -160,6 +163,7 @@ fun LauncherListItem(
                 showNotificationDot = app.showNotificationDot,
                 compactTouchArea = style.compactTouchArea,
                 showAppIcon = showIcon,
+                showLabel = style.showAppLabel,
                 appIcon = icon,
                 appIconSizeScale = iconScale,
                 appIconAlignment = iconAlignment,
@@ -174,6 +178,11 @@ fun LauncherListItem(
                 onLongClick = onBeforeInteraction,
                 onToggleFavouriteClick = { viewModel.onToggleFavouriteAppClick(app) },
                 onRenameClick = { viewModel.onRenameAppClick(app) },
+                onChangeIconClick = if (style.canChangeIcon) {
+                    { onChangeIcon(app) }
+                } else {
+                    null
+                },
                 onToggleHideClick = { viewModel.onToggleHideClick(app) },
                 onAppInfoClick = { context.launchAppInfo(app) },
                 onLaunchDelayClick = { viewModel.onLaunchDelayClick(app) },

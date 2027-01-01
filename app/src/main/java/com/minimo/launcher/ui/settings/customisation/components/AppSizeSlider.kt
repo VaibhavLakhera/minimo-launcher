@@ -39,6 +39,7 @@ fun AppSizeSlider(
     verticalPadding: Int,
     onVerticalPaddingChanged: (Int) -> Unit,
     showAppIcon: Boolean,
+    showLabel: Boolean = true,
     @StringRes iconSizeTitleRes: Int,
     iconSizePercent: Int,
     onIconSizePercentChanged: (Int) -> Unit,
@@ -91,23 +92,25 @@ fun AppSizeSlider(
             (textSize.sp * (iconSizePercent / 100f)).toDp()
         }
 
-        if (showAppIcon && appIconAlignment == AppIconAlignment.Left) {
+        if (showAppIcon && (appIconAlignment == AppIconAlignment.Left || !showLabel)) {
             SampleAppIcon(size = iconSize)
-            Spacer(modifier = Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
+            if (showLabel) Spacer(modifier = Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
         }
 
-        Text(
-            text = stringResource(R.string.sample_app),
-            modifier = if (showAppIcon && appIconAlignment == AppIconAlignment.Right) {
-                Modifier.weight(1f, fill = false)
-            } else {
-                Modifier
-            },
-            fontSize = textSize.sp,
-            lineHeight = textSize.sp
-        )
+        if (showLabel) {
+            Text(
+                text = stringResource(R.string.sample_app),
+                modifier = if (showAppIcon && appIconAlignment == AppIconAlignment.Right) {
+                    Modifier.weight(1f, fill = false)
+                } else {
+                    Modifier
+                },
+                fontSize = textSize.sp,
+                lineHeight = textSize.sp
+            )
+        }
 
-        if (showAppIcon && appIconAlignment == AppIconAlignment.Right) {
+        if (showAppIcon && showLabel && appIconAlignment == AppIconAlignment.Right) {
             Spacer(modifier = Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
             SampleAppIcon(size = iconSize)
         }

@@ -22,6 +22,8 @@ data class AppInfo(
     val orderIndex: Int,
     val launchDelaySeconds: Int = 0,
     val folderId: String? = null,
+    /** A CustomIcon value, or empty when none is set. */
+    val customIcon: String = ""
 ) {
     val name: String
         get() = alternateAppName.ifEmpty { appName }

@@ -63,7 +63,8 @@ fun AppDrawerScreen(
     active: Boolean,
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    onChangeIconClick: (AppInfo) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val iconCacheRevision =
@@ -292,7 +293,8 @@ fun AppDrawerScreen(
                                 home = false,
                                 iconCacheRevision = iconCacheRevision,
                                 onBeforeInteraction = hideKeyboardBeforeInteraction,
-                                onDeleteShortcut = { shortcutToDelete = it }
+                                onDeleteShortcut = { shortcutToDelete = it },
+                                onChangeIcon = onChangeIconClick
                             )
                         }
                     }

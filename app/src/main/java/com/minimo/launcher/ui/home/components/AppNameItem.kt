@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -53,12 +55,16 @@ fun AppNameItem(
     showNotificationDot: Boolean,
     compactTouchArea: Boolean = false,
     showAppIcon: Boolean = false,
+    // False shows only the icon, so it needs showAppIcon.
+    showLabel: Boolean = true,
     appIcon: LoadedAppIcon? = null,
     appIconSizeScale: Float = Constants.DEFAULT_APP_ICON_SIZE_PERCENT / 100f,
     appIconAlignment: AppIconAlignment = AppIconAlignment.Left,
     onClick: () -> Unit,
     onToggleFavouriteClick: () -> Unit,
     onRenameClick: () -> Unit,
+    // Null leaves it out of the menu.
+    onChangeIconClick: (() -> Unit)? = null,
     onToggleHideClick: () -> Unit,
     onAppInfoClick: () -> Unit,
     onLaunchDelayClick: () -> Unit,
@@ -113,6 +119,11 @@ fun AppNameItem(
     ) {
         Row(
             modifier = (if (compactTouchArea) Modifier else Modifier.fillMaxWidth())
+                // TalkBack still reads the name when it is not shown.
+                .then(
+                    if (showLabel) Modifier
+                    else Modifier.semantics { contentDescription = appName }
+                )
                 .combinedClickable(
                     enabled = clickEnabled,
                     onClick = onClick,
@@ -125,14 +136,14 @@ fun AppNameItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (compactTouchArea) Arrangement.Start else appsArrangement
         ) {
-            if (showAppIcon && appIconAlignment == AppIconAlignment.Left) {
+            if (showAppIcon && (appIconAlignment == AppIconAlignment.Left || !showLabel)) {
                 AppIcon(
                     image = appIcon,
                     size = appIconSizeFor(textSize, appIconSizeScale),
                     badgeRes = badgeRes,
                     showNotificationDot = showNotificationDot
                 )
-                Spacer(modifier = Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
+                if (showLabel) Spacer(modifier = Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
             } else if (!showAppIcon && badgeRes != null) {
                 ShadowedIcon(
                     iconRes = badgeRes,
@@ -143,22 +154,24 @@ fun AppNameItem(
                 )
             }
 
-            Text(
-                text = appName,
-                modifier = if (showAppIcon && appIconAlignment == AppIconAlignment.Right) {
-                    Modifier.weight(1f, fill = false)
-                } else {
-                    Modifier
-                },
-                color = textColor,
-                fontSize = textSize,
-                lineHeight = lineHeight,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = LocalTextStyle.current.copy(shadow = shadow)
-            )
+            if (showLabel) {
+                Text(
+                    text = appName,
+                    modifier = if (showAppIcon && appIconAlignment == AppIconAlignment.Right) {
+                        Modifier.weight(1f, fill = false)
+                    } else {
+                        Modifier
+                    },
+                    color = textColor,
+                    fontSize = textSize,
+                    lineHeight = lineHeight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = LocalTextStyle.current.copy(shadow = shadow)
+                )
+            }
 
-            if (showAppIcon && appIconAlignment == AppIconAlignment.Right) {
+            if (showAppIcon && showLabel && appIconAlignment == AppIconAlignment.Right) {
                 Spacer(modifier = Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
                 AppIcon(
                     image = appIcon,
@@ -229,6 +242,11 @@ fun AppNameItem(
             onRenameClick = {
                 appBottomSheetVisible = false
                 onRenameClick()
+            },
+            onChangeIconClick = onChangeIconClick?.let { action ->
+                {
+                    appBottomSheetVisible = false; action()
+                }
             },
             onToggleHideClick = {
                 appBottomSheetVisible = false

@@ -56,7 +56,11 @@ data class AppInfoEntity(
     val launchDelaySeconds: Int = 0,
 
     @ColumnInfo(name = "folder_id", defaultValue = "NULL")
-    val folderId: String? = null
+    val folderId: String? = null,
+
+    /** A CustomIcon value, or empty for the icon the app would show anyway. */
+    @ColumnInfo(name = "custom_icon", defaultValue = "")
+    val customIcon: String = ""
 ) {
     @get:Ignore
     val id: String

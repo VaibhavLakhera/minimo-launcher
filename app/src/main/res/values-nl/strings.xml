@@ -42,6 +42,7 @@
     <string name="remove_favourite">Verwijderen uit favorieten</string>
     <string name="add_favourite">Toevoegen aan favorieten</string>
     <string name="rename">Naam wijzigen</string>
+    <string name="change_icon">Icoon wijzigen</string>
     <string name="hide_app">App verbergen</string>
     <string name="unhide_app">App zichtbaar maken</string>
     <string name="app_info">App-info</string>
@@ -72,6 +73,8 @@
     <string name="home_app_size">App-grootte startscherm:</string>
     <string name="drawer_app_size">App-grootte app-lade:</string>
     <string name="app_icon_in_home">App-icoon op startscherm</string>
+    <string name="hide_app_label_in_home">App-naam verbergen op startscherm</string>
+    <string name="hide_app_label_in_home_description">Toon alleen het icoon van apps op het startscherm, ook van apps in mappen. Mapnamen blijven zichtbaar.</string>
     <string name="app_icon_in_drawer">App-icoon in app-lade</string>
     <string name="home_icon_alignment">Icoonuitlijning startscherm</string>
     <string name="drawer_icon_alignment">Icoonuitlijning app-lade</string>
@@ -232,6 +235,13 @@
     <string name="delete_folder_confirmation">“%1$s” verwijderen? Apps en hun favorietinstellingen blijven behouden.</string>
     <string name="icon_pack">Iconenpakket</string>
     <string name="icon_pack_description">Installeer een app met een iconenpakket om het hier te selecteren. Apps zonder bijpassende iconen behouden hun standaardicoon.</string>
+    <string name="remove_custom_icon">Aangepast icoon verwijderen</string>
+    <string name="choose_image">Afbeelding kiezen</string>
+    <string name="icon_image_failed">Deze afbeelding kan niet worden gebruikt. Kies een andere.</string>
+    <string name="icon_packs">Iconenpakketten</string>
+    <string name="no_icon_packs_description">Installeer een app met een iconenpakket om er iconen uit te kiezen.</string>
+    <string name="search_icons">Iconen zoeken</string>
+    <string name="no_icons_found">Geen iconen gevonden</string>
     <string name="private_space">Privéruimte</string>
     <string name="lock_private_space">Vergrendelen</string>
     <string name="unlock_private_space">Ontgrendelen</string>

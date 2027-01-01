@@ -1,15 +1,19 @@
 package com.minimo.launcher.ui.navigation
 
+import android.net.Uri
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.minimo.launcher.ui.change_icon.ChangeIconScreen
+import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.favourite_apps.FavouriteAppsScreen
 import com.minimo.launcher.ui.favourite_apps.reorder_apps.ReorderAppsScreen
 import com.minimo.launcher.ui.hidden_apps.HiddenAppsScreen
@@ -43,6 +47,10 @@ object Routes {
     const val SUPPORTER = "SUPPORTER"
     const val ABOUT_APP = "ABOUT_APP"
     const val SCREEN_TIME = "SCREEN_TIME"
+    const val CHANGE_ICON_TARGET = "target"
+    const val CHANGE_ICON = "CHANGE_ICON/{$CHANGE_ICON_TARGET}"
+
+    fun changeIcon(app: AppInfo) = "CHANGE_ICON/${Uri.encode(app.preferenceValue)}"
 }
 
 @Composable
@@ -70,6 +78,15 @@ fun AppNavGraph(
         widgetsViewModel.onPickerOpen()
         navController.navigate(Routes.SETTINGS_WIDGET_PICKER) {
             launchSingleTop = true
+        }
+    }
+
+    // One instance, so the app rows it is passed to can skip.
+    val openChangeIcon: (AppInfo) -> Unit = remember(navController) {
+        { app ->
+            navController.navigate(Routes.changeIcon(app)) {
+                launchSingleTop = true
+            }
         }
     }
 
@@ -133,7 +150,17 @@ fun AppNavGraph(
                     }
                 },
                 widgetsViewModel = widgetsViewModel,
-                onAddWidgetClick = openWidgetPicker
+                onAddWidgetClick = openWidgetPicker,
+                onChangeIconClick = openChangeIcon
+            )
+        }
+        composable(route = Routes.CHANGE_ICON) {
+            ChangeIconScreen(
+                viewModel = hiltViewModel(it),
+                onBackClick = onBackPressed,
+                onDone = {
+                    navController.popBackStack(Routes.CHANGE_ICON, inclusive = true)
+                }
             )
         }
         composable(route = Routes.SCREEN_TIME) {

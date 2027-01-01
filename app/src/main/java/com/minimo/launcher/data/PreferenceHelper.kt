@@ -203,6 +203,7 @@ internal fun Preferences.toHome() = HomePreferences(
     showHiddenAppsInSearch = this[Prefs.showHiddenAppsInSearch],
     drawerSearchBarAtBottom = this[Prefs.drawerSearchBarAtBottom],
     showAppIconInHome = this[Prefs.showAppIconInHome],
+    hideAppLabelInHome = this[Prefs.hideAppLabelInHome],
     showAppIconInDrawer = this[Prefs.showAppIconInDrawer],
     homeAppIconAlignment = this[Prefs.homeAppIconAlignment],
     drawerAppIconAlignment = this[Prefs.drawerAppIconAlignment],
@@ -358,6 +359,9 @@ object Prefs {
     val drawerAppVerticalPadding =
         intPref("KEY_DRAWER_APP_VERTICAL_PADDING", Constants.DEFAULT_HOME_VERTICAL_PADDING)
     val showAppIconInHome = boolPref("KEY_SHOW_APP_ICON_IN_HOME", false)
+
+    /** Only applies while [showAppIconInHome] is on; kept when that is turned off. */
+    val hideAppLabelInHome = boolPref("KEY_HIDE_APP_LABEL_IN_HOME", false)
     val showAppIconInDrawer = boolPref("KEY_SHOW_APP_ICON_IN_DRAWER", false)
     val homeAppIconAlignment = enumPref("KEY_HOME_APP_ICON_ALIGNMENT", AppIconAlignment.Left)
     val drawerAppIconAlignment = enumPref("KEY_DRAWER_APP_ICON_ALIGNMENT", AppIconAlignment.Left)

@@ -324,6 +324,13 @@ fun CustomisationScreen(
             )
 
             if (state.home.showAppIconInHome) {
+                ToggleItem(
+                    title = stringResource(R.string.hide_app_label_in_home),
+                    subtitle = stringResource(R.string.hide_app_label_in_home_description),
+                    isChecked = state.home.hideAppLabelInHome,
+                    onToggleClick = viewModel::onToggleHideAppLabelInHome
+                )
+
                 SettingsDropdownRow(
                     title = stringResource(R.string.home_icon_alignment),
                     selectedOption = state.home.homeAppIconAlignment,
@@ -343,6 +350,7 @@ fun CustomisationScreen(
                 verticalPadding = state.home.homeAppVerticalPadding,
                 onVerticalPaddingChanged = viewModel::onHomeVerticalPaddingChanged,
                 showAppIcon = state.home.showAppIconInHome,
+                showLabel = !state.home.showsOnlyIconsInHome,
                 iconSizeTitleRes = R.string.home_app_icon_size,
                 iconSizePercent = state.home.homeAppIconSizePercent,
                 onIconSizePercentChanged = viewModel::onHomeAppIconSizePercentChanged,

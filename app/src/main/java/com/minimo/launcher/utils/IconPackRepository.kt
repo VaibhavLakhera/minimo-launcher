@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.os.LocaleList
@@ -125,14 +126,67 @@ class IconPackRepository @Inject constructor(@ApplicationContext private val con
         val name = pack.items[component]
             ?: pack.appItems[component.packageName]?.takeIf { canUseAppEntry() }
             ?: return null
-        return try {
-            val resources = pack.resources ?: return null
-            val id = resources.getIdentifier(name, "drawable", iconPack)
-            if (id == 0) null else resources.getDrawableForDensity(id, density, null)
-        } catch (error: Exception) {
-            Timber.w(error, "Unable to load icon pack drawable %s/%s", iconPack, name)
-            null
+        return pack.resources?.drawable(iconPack, name, density)
+    }
+
+    /**
+     * Returns [iconPack]'s drawable called [name], or null when the pack is not installed or no
+     * longer has it. Does not read the pack's list of apps, so it is quick for any pack.
+     */
+    fun drawable(iconPack: String, name: String, density: Int): Drawable? = try {
+        val app = packageManager.getApplicationInfo(iconPack, 0)
+        if (!app.enabled) null
+        else packageManager.getResourcesForApplication(app).drawable(iconPack, name, density)
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun Resources.drawable(iconPack: String, name: String, density: Int): Drawable? = try {
+        val id = getIdentifier(name, "drawable", iconPack)
+        if (id == 0) null else getDrawableForDensity(id, density, null)
+    } catch (error: Exception) {
+        Timber.w(error, "Unable to load icon pack drawable %s/%s", iconPack, name)
+        null
+    }
+
+    /**
+     * The names of all icons [iconPack] offers to pick from, in the pack's own order. Those it
+     * made for [app] come first, starting with the one for that exact activity.
+     */
+    suspend fun iconNames(iconPack: String, app: ComponentName): List<String> =
+        withContext(Dispatchers.IO) {
+            // Not kept in memory: that place belongs to the pack all apps use.
+            val pack = cached?.takeIf { it.packageName == iconPack } ?: readPack(iconPack)
+            val resources = pack.resources ?: return@withContext emptyList()
+            val madeForApp = pack.items.filterKeys { it.packageName == app.packageName }
+            val names = LinkedHashSet<String>()
+            madeForApp[app]?.let(names::add)
+            names.addAll(madeForApp.values.sorted())
+            names.addAll(
+                readPickerList(resources, iconPack).ifEmpty { pack.items.values.sorted() }
+            )
+            // Lists can name icons the pack does not contain.
+            names.filter {
+                ensureActive()
+                resources.getIdentifier(it, "drawable", iconPack) != 0
+            }
         }
+
+    private fun readPickerList(resources: Resources, iconPack: String): Set<String> {
+        val names = LinkedHashSet<String>()
+        try {
+            resources.readPackFile(iconPack, PICKER_LIST) { parser ->
+                parser.forEachItem {
+                    parser.getAttributeValue(null, "drawable")
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let(names::add)
+                }
+            }
+        } catch (error: Exception) {
+            // Many packs do not have the file. Names read before a damaged line are still good.
+            Timber.w(error, "Icon pack %s has no complete picker list", iconPack)
+        }
+        return names
     }
 
     private fun load(packageName: String): Pack {
@@ -153,22 +207,7 @@ class IconPackRepository @Inject constructor(@ApplicationContext private val con
             val items = HashMap<ComponentName, String>()
             val appItems = HashMap<String, String>()
             try {
-                val xmlId = resources.getIdentifier(APPFILTER, "xml", packageName)
-                if (xmlId != 0) {
-                    resources.getXml(xmlId).use { parse(it, items, appItems) }
-                } else {
-                    val rawId = resources.getIdentifier(APPFILTER, "raw", packageName)
-                    val stream = if (rawId != 0) {
-                        resources.openRawResource(rawId)
-                    } else {
-                        resources.assets.open("$APPFILTER.xml")
-                    }
-                    stream.use {
-                        val parser = Xml.newPullParser()
-                        parser.setInput(it, null)
-                        parse(parser, items, appItems)
-                    }
-                }
+                resources.readPackFile(packageName, APPFILTER) { parse(it, items, appItems) }
             } catch (error: Exception) {
                 // Raw and asset appfilters are not checked when the pack is built. Keep the
                 // entries read before a damaged line instead of losing the whole pack.
@@ -182,6 +221,35 @@ class IconPackRepository @Inject constructor(@ApplicationContext private val con
         }
     }
 
+    /** Reads the pack's file called [name]. Throws when the pack does not have it. */
+    private fun Resources.readPackFile(
+        packageName: String,
+        name: String,
+        read: (XmlPullParser) -> Unit
+    ) {
+        val xmlId = getIdentifier(name, "xml", packageName)
+        if (xmlId != 0) {
+            getXml(xmlId).use(read)
+            return
+        }
+        val rawId = getIdentifier(name, "raw", packageName)
+        val stream = if (rawId != 0) openRawResource(rawId) else assets.open("$name.xml")
+        stream.use {
+            val parser = Xml.newPullParser()
+            parser.setInput(it, null)
+            read(parser)
+        }
+    }
+
+    /** Runs [action] at the start of each item element. */
+    private inline fun XmlPullParser.forEachItem(action: () -> Unit) {
+        var event = eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG && name == "item") action()
+            event = next()
+        }
+    }
+
     private fun parse(
         parser: XmlPullParser,
         items: MutableMap<ComponentName, String>,
@@ -189,28 +257,24 @@ class IconPackRepository @Inject constructor(@ApplicationContext private val con
     ) {
         // Apps the pack draws in more than one way, e.g. one icon per activity of a search app.
         val appsWithSeveralIcons = HashSet<String>()
-        var event = parser.eventType
-        while (event != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG && parser.name == "item") {
-                val raw = parser.getAttributeValue(null, "component")
-                val drawable = parser.getAttributeValue(null, "drawable")
-                val component = raw?.removePrefix("ComponentInfo{")?.removeSuffix("}")
-                    ?.let(ComponentName::unflattenFromString)
-                if (component != null && !drawable.isNullOrBlank()) {
-                    items[component] = drawable
-                    val app = component.packageName
-                    val appDrawable = appItems[app]
-                    when {
-                        app in appsWithSeveralIcons -> Unit
-                        appDrawable == null -> appItems[app] = drawable
-                        appDrawable != drawable -> {
-                            appItems.remove(app)
-                            appsWithSeveralIcons += app
-                        }
+        parser.forEachItem {
+            val raw = parser.getAttributeValue(null, "component")
+            val drawable = parser.getAttributeValue(null, "drawable")
+            val component = raw?.removePrefix("ComponentInfo{")?.removeSuffix("}")
+                ?.let(ComponentName::unflattenFromString)
+            if (component != null && !drawable.isNullOrBlank()) {
+                items[component] = drawable
+                val app = component.packageName
+                val appDrawable = appItems[app]
+                when {
+                    app in appsWithSeveralIcons -> Unit
+                    appDrawable == null -> appItems[app] = drawable
+                    appDrawable != drawable -> {
+                        appItems.remove(app)
+                        appsWithSeveralIcons += app
                     }
                 }
             }
-            event = parser.next()
         }
     }
 
@@ -228,6 +292,10 @@ class IconPackRepository @Inject constructor(@ApplicationContext private val con
         // resource or an asset, as lines of the form
         // <item component="ComponentInfo{package/activity}" drawable="drawable_name" />
         const val APPFILTER = "appfilter"
+
+        // The file in which a pack lists the icons to pick from by hand, including those made for
+        // no particular app, as lines of the form <item drawable="drawable_name" />. Optional.
+        const val PICKER_LIST = "drawable"
 
         // An icon pack has no API of its own. It is found by an activity it declares for one of
         // the launchers that started the format: ADW (two actions), GO Launcher and Nova.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?><!-- The test app acts as an icon pack for IconPackRepositoryTest. -->
+<resources>
+    <item
+        component="ComponentInfo{com.browser/com.browser.Main}"
+        drawable="pack_red" />
+    <item
+        component="ComponentInfo{com.browser/com.browser.Private}"
+        drawable="pack_blue" />
+    <item
+        component="ComponentInfo{com.other/com.other.Main}"
+        drawable="pack_only_mapped" />
+</resources>

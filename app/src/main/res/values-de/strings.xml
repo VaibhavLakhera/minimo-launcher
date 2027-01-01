@@ -44,6 +44,7 @@
     <string name="remove_favourite">Aus Favoriten entfernen</string>
     <string name="add_favourite">Zu Favoriten hinzufügen</string>
     <string name="rename">Umbenennen</string>
+    <string name="change_icon">Symbol ändern</string>
     <string name="hide_app">App ausblenden</string>
     <string name="unhide_app">App einblenden</string>
     <string name="app_info">App-Info</string>
@@ -74,6 +75,8 @@
     <string name="home_app_size">Größe der Start-Apps:</string>
     <string name="drawer_app_size">Größe der App-Drawer-Apps:</string>
     <string name="app_icon_in_home">App-Symbol auf dem Startbildschirm</string>
+    <string name="hide_app_label_in_home">App-Namen auf dem Startbildschirm ausblenden</string>
+    <string name="hide_app_label_in_home_description">Zeigt für Apps auf dem Startbildschirm nur das Symbol an, auch für Apps in Ordnern. Ordnernamen bleiben sichtbar.</string>
     <string name="app_icon_in_drawer">App-Symbol im App-Drawer</string>
     <string name="home_icon_alignment">Ausrichtung der Startbildschirm-Symbole</string>
     <string name="drawer_icon_alignment">Ausrichtung der App-Drawer-Symbole</string>
@@ -232,6 +235,13 @@
     <string name="delete_folder_confirmation">„%1$s“ löschen? Apps und ihre Favoriteneinstellungen bleiben erhalten.</string>
     <string name="icon_pack">Symbolpaket</string>
     <string name="icon_pack_description">Installiere eine Symbolpaket-App, um sie hier auszuwählen. Apps ohne passendes Symbol behalten ihre Standardsymbole.</string>
+    <string name="remove_custom_icon">Eigenes Symbol entfernen</string>
+    <string name="choose_image">Bild auswählen</string>
+    <string name="icon_image_failed">Dieses Bild kann nicht verwendet werden. Wähle ein anderes aus.</string>
+    <string name="icon_packs">Symbolpakete</string>
+    <string name="no_icon_packs_description">Installiere eine Symbolpaket-App, um Symbole daraus auszuwählen.</string>
+    <string name="search_icons">Symbole suchen</string>
+    <string name="no_icons_found">Keine Symbole gefunden</string>
     <string name="private_space">Privater Bereich</string>
     <string name="lock_private_space">Sperren</string>
     <string name="unlock_private_space">Entsperren</string>

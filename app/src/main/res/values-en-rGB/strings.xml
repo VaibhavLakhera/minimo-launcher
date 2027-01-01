@@ -42,6 +42,7 @@
     <string name="remove_favourite">Remove Favourite</string>
     <string name="add_favourite">Add Favourite</string>
     <string name="rename">Rename</string>
+    <string name="change_icon">Change Icon</string>
     <string name="hide_app">Hide App</string>
     <string name="unhide_app">Unhide App</string>
     <string name="app_info">App Info</string>
@@ -72,6 +73,8 @@
     <string name="home_app_size">Home App Size:</string>
     <string name="drawer_app_size">Drawer App Size:</string>
     <string name="app_icon_in_home">App Icon on Home</string>
+    <string name="hide_app_label_in_home">Hide App Label on Home</string>
+    <string name="hide_app_label_in_home_description">Show only the icon for apps on the home screen, including apps inside folders. Folder names stay visible.</string>
     <string name="app_icon_in_drawer">App Icon in Drawer</string>
     <string name="home_icon_alignment">Home Icon Alignment</string>
     <string name="drawer_icon_alignment">Drawer Icon Alignment</string>
@@ -232,6 +235,13 @@
     <string name="delete_folder_confirmation">Delete “%1$s”? Apps and their favourite settings will be kept.</string>
     <string name="icon_pack">Icon Pack</string>
     <string name="icon_pack_description">Install an icon pack app to select it here. Apps without matching icons keep their default icons.</string>
+    <string name="remove_custom_icon">Remove Custom Icon</string>
+    <string name="choose_image">Choose Image</string>
+    <string name="icon_image_failed">This image can\'t be used. Choose another one.</string>
+    <string name="icon_packs">Icon Packs</string>
+    <string name="no_icon_packs_description">Install an icon pack app to choose icons from it.</string>
+    <string name="search_icons">Search icons</string>
+    <string name="no_icons_found">No icons found</string>
     <string name="private_space">Private Space</string>
     <string name="lock_private_space">Lock</string>
     <string name="unlock_private_space">Unlock</string>

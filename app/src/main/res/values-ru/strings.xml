@@ -42,6 +42,7 @@
     <string name="remove_favourite">Удалить из избранного</string>
     <string name="add_favourite">Добавить в избранное</string>
     <string name="rename">Переименовать</string>
+    <string name="change_icon">Изменить значок</string>
     <string name="hide_app">Скрыть приложение</string>
     <string name="unhide_app">Показать приложение</string>
     <string name="app_info">О приложении</string>
@@ -74,6 +75,8 @@
     <string name="home_app_size">Размер приложений на главном экране:</string>
     <string name="drawer_app_size">Размер приложений в меню приложений:</string>
     <string name="app_icon_in_home">Значки приложений на главном экране</string>
+    <string name="hide_app_label_in_home">Скрыть названия приложений на главном экране</string>
+    <string name="hide_app_label_in_home_description">Показывать на главном экране только значки приложений, в том числе внутри папок. Названия папок остаются видимыми.</string>
     <string name="app_icon_in_drawer">Значки приложений в меню приложений</string>
     <string name="home_icon_alignment">Расположение значков на главном экране</string>
     <string name="drawer_icon_alignment">Расположение значков в меню приложений</string>
@@ -234,6 +237,13 @@
     <string name="delete_folder_confirmation">Удалить «%1$s»? Приложения и их настройки избранного сохранятся.</string>
     <string name="icon_pack">Набор значков</string>
     <string name="icon_pack_description">Установите приложение с набором значков, чтобы выбрать его здесь. Приложения без подходящих значков сохранят значки по умолчанию.</string>
+    <string name="remove_custom_icon">Удалить свой значок</string>
+    <string name="choose_image">Выбрать изображение</string>
+    <string name="icon_image_failed">Это изображение нельзя использовать. Выберите другое.</string>
+    <string name="icon_packs">Наборы значков</string>
+    <string name="no_icon_packs_description">Установите приложение с набором значков, чтобы выбирать из него значки.</string>
+    <string name="search_icons">Поиск значков</string>
+    <string name="no_icons_found">Значки не найдены</string>
     <string name="private_space">Частное пространство</string>
     <string name="lock_private_space">Заблокировать</string>
     <string name="unlock_private_space">Разблокировать</string>

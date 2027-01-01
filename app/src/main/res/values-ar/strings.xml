@@ -42,6 +42,7 @@
     <string name="remove_favourite">إزالة من المفضلة</string>
     <string name="add_favourite">إضافة إلى المفضلة</string>
     <string name="rename">إعادة تسمية</string>
+    <string name="change_icon">تغيير الرمز</string>
     <string name="hide_app">إخفاء التطبيق</string>
     <string name="unhide_app">إظهار التطبيق</string>
     <string name="app_info">معلومات التطبيق</string>
@@ -76,6 +77,8 @@
     <string name="home_app_size">حجم التطبيقات في الشاشة الرئيسية:</string>
     <string name="drawer_app_size">حجم التطبيقات في درج التطبيقات:</string>
     <string name="app_icon_in_home">رمز التطبيق في الشاشة الرئيسية</string>
+    <string name="hide_app_label_in_home">إخفاء اسم التطبيق في الشاشة الرئيسية</string>
+    <string name="hide_app_label_in_home_description">عرض الرمز فقط للتطبيقات في الشاشة الرئيسية، بما في ذلك التطبيقات داخل المجلدات. تبقى أسماء المجلدات ظاهرة.</string>
     <string name="app_icon_in_drawer">رمز التطبيق في درج التطبيقات</string>
     <string name="home_icon_alignment">محاذاة الرموز في الشاشة الرئيسية</string>
     <string name="drawer_icon_alignment">محاذاة الرموز في درج التطبيقات</string>
@@ -236,6 +239,13 @@
     <string name="delete_folder_confirmation">هل تريد حذف «%1$s»؟ سيتم الاحتفاظ بالتطبيقات وإعدادات المفضلة الخاصة بها.</string>
     <string name="icon_pack">حزمة الرموز</string>
     <string name="icon_pack_description">ثبّت تطبيق حزمة رموز لاختيارها هنا. تحتفظ التطبيقات التي لا تتوفر لها رموز مطابقة برموزها الافتراضية.</string>
+    <string name="remove_custom_icon">إزالة الرمز المخصص</string>
+    <string name="choose_image">اختيار صورة</string>
+    <string name="icon_image_failed">لا يمكن استخدام هذه الصورة. اختر صورة أخرى.</string>
+    <string name="icon_packs">حزم الرموز</string>
+    <string name="no_icon_packs_description">ثبّت تطبيق حزمة رموز لاختيار الرموز منها.</string>
+    <string name="search_icons">البحث في الرموز</string>
+    <string name="no_icons_found">لم يتم العثور على رموز</string>
     <string name="private_space">المساحة الخاصة</string>
     <string name="lock_private_space">قفل</string>
     <string name="unlock_private_space">فتح القفل</string>

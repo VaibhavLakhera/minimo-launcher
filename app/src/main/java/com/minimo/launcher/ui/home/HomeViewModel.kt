@@ -14,6 +14,7 @@ import com.minimo.launcher.BuildConfig
 import com.minimo.launcher.R
 import com.minimo.launcher.data.AppInfoDao
 import com.minimo.launcher.data.CustomFonts
+import com.minimo.launcher.data.CustomIconRepository
 import com.minimo.launcher.data.FolderError
 import com.minimo.launcher.data.FolderOperationException
 import com.minimo.launcher.data.FolderRepository
@@ -87,6 +88,7 @@ class HomeViewModel @Inject constructor(
     private val updateAllShortcutsUseCase: UpdateAllShortcutsUseCase,
     private val shortcutsUtils: ShortcutsUtils,
     private val appIconRepository: AppIconRepository,
+    private val customIconRepository: CustomIconRepository,
     private val privateSpaceManager: PrivateSpaceManager,
     private val weatherRepository: WeatherRepository
 ) : ViewModel() {
@@ -150,6 +152,8 @@ class HomeViewModel @Inject constructor(
 
         viewModelScope.launch {
             updateAllAppsUseCase.invoke()
+            // Apps uninstalled while Minimo was not running have just been removed.
+            customIconRepository.deleteUnusedImages()
         }
 
         viewModelScope.launch {
@@ -431,6 +435,7 @@ class HomeViewModel @Inject constructor(
         targetId = app.targetId,
         userHandle = app.userHandle,
         iconPack = iconPack,
+        customIcon = app.customIcon,
         sizePx = sizePx
     )
 
@@ -441,6 +446,7 @@ class HomeViewModel @Inject constructor(
         targetId = app.targetId,
         userHandle = app.userHandle,
             iconPack = iconPack,
+            customIcon = app.customIcon,
         sizePx = sizePx
     )
 

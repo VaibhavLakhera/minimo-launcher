@@ -23,6 +23,10 @@ data class LauncherItemStyle(
     val textSize: TextUnit,
     val verticalPadding: Dp,
     val showIcon: Boolean,
+    /** Without icons on Home or in the drawer, a changed icon would not be seen anywhere. */
+    val canChangeIcon: Boolean,
+    /** False shows apps as icons only. Folders always keep their name. */
+    val showAppLabel: Boolean,
     val iconAlignment: AppIconAlignment,
     val arrangement: Arrangement.Horizontal,
     val iconScale: Float,
@@ -52,6 +56,8 @@ fun rememberLauncherItemStyle(
     val verticalPadding =
         (if (home) state.prefs.homeAppVerticalPadding else state.prefs.drawerAppVerticalPadding).dp
     val showIcon = if (home) state.prefs.showAppIconInHome else state.prefs.showAppIconInDrawer
+    val canChangeIcon = state.prefs.showAppIconInHome || state.prefs.showAppIconInDrawer
+    val showAppLabel = !(home && state.prefs.showsOnlyIconsInHome)
     val iconAlignment =
         if (home) state.prefs.homeAppIconAlignment else state.prefs.drawerAppIconAlignment
     val arrangement =
@@ -64,14 +70,17 @@ fun rememberLauncherItemStyle(
         with(density) { (textSize * iconScale).toDp().roundToPx() }
     }
     return remember(
-        textSize, verticalPadding, showIcon, iconAlignment, arrangement, iconScale, iconSizePx,
-        state.prefs.iconPack, state.prefs.compactAppTouchArea, textColor, textShadow,
-        statusBarVisible, navigationBarVisible, useDarkStatusBarIcons, useDarkNavigationBarIcons
+        textSize, verticalPadding, showIcon, canChangeIcon, showAppLabel, iconAlignment,
+        arrangement, iconScale, iconSizePx, state.prefs.iconPack, state.prefs.compactAppTouchArea,
+        textColor, textShadow, statusBarVisible, navigationBarVisible, useDarkStatusBarIcons,
+        useDarkNavigationBarIcons
     ) {
         LauncherItemStyle(
             textSize = textSize,
             verticalPadding = verticalPadding,
             showIcon = showIcon,
+            canChangeIcon = canChangeIcon,
+            showAppLabel = showAppLabel,
             iconAlignment = iconAlignment,
             arrangement = arrangement,
             iconScale = iconScale,

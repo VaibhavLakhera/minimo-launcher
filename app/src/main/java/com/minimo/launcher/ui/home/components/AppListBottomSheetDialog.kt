@@ -28,6 +28,7 @@ fun AppListBottomSheetDialog(
     useDarkNavigationBarIcons: Boolean? = null,
     onToggleFavouriteClick: () -> Unit,
     onRenameClick: () -> Unit,
+    onChangeIconClick: (() -> Unit)? = null,
     onToggleHideClick: () -> Unit,
     onAppInfoClick: () -> Unit,
     onUninstallClick: () -> Unit,
@@ -70,6 +71,12 @@ fun AppListBottomSheetDialog(
                 text = stringResource(R.string.rename),
                 onClick = onRenameClick
             )
+            if (onChangeIconClick != null) {
+                AppBottomSheetText(
+                    text = stringResource(R.string.change_icon),
+                    onClick = onChangeIconClick
+                )
+            }
             AppBottomSheetText(
                 text = if (isHidden) stringResource(R.string.unhide_app) else stringResource(R.string.hide_app),
                 onClick = onToggleHideClick

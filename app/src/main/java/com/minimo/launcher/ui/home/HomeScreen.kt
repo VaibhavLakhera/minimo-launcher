@@ -62,7 +62,8 @@ fun HomeScreen(
     onWeatherSettingsClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit,
     widgetsViewModel: WidgetsViewModel,
-    onAddWidgetClick: () -> Unit
+    onAddWidgetClick: () -> Unit,
+    onChangeIconClick: (AppInfo) -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -175,6 +176,7 @@ fun HomeScreen(
                     useDarkBottomSheetStatusBarIcons = useDarkLauncherIcons,
                     useDarkBottomSheetNavigationBarIcons = useDarkIconsOnSurface,
                     onDeleteShortcutClick = { shortcutToDelete = it },
+                    onChangeIconClick = onChangeIconClick,
                     onWeatherClick = { showWeatherSheet = true },
                     onScreenTimeDetailsClick = onScreenTimeDetailsClick,
                     widgetsViewModel = widgetsViewModel,

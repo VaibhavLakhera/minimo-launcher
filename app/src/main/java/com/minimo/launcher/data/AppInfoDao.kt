@@ -44,6 +44,14 @@ interface AppInfoDao {
         userHandle: Int
     ): AppInfoEntity?
 
+    @Query("SELECT * FROM appInfoEntity WHERE item_type = :itemType AND target_id = :targetId AND package_name = :packageName AND user_handle = :userHandle")
+    fun getAppFlow(
+        itemType: AppItemType,
+        targetId: String,
+        packageName: String,
+        userHandle: Int
+    ): Flow<AppInfoEntity?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addApps(apps: List<AppInfoEntity>)
 
@@ -175,6 +183,18 @@ interface AppInfoDao {
         userHandle: Int,
         newName: String
     )
+
+    @Query("UPDATE appInfoEntity SET custom_icon = :customIcon WHERE item_type = :itemType AND target_id = :targetId AND package_name = :packageName AND user_handle = :userHandle")
+    suspend fun setCustomIcon(
+        itemType: AppItemType,
+        targetId: String,
+        packageName: String,
+        userHandle: Int,
+        customIcon: String
+    )
+
+    @Query("SELECT DISTINCT custom_icon FROM appInfoEntity WHERE custom_icon != ''")
+    suspend fun getCustomIcons(): List<String>
 
     @Query("UPDATE appInfoEntity SET launch_delay_seconds = :delaySeconds WHERE item_type = :itemType AND target_id = :targetId AND package_name = :packageName AND user_handle = :userHandle")
     suspend fun updateLaunchDelay(

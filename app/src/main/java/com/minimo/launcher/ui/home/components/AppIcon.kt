@@ -53,8 +53,8 @@ fun AppIcon(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    // An icon still loading has no shape to shade, and may turn out to be pack art.
-                    if (image == null || image.fromIconPack) Modifier else Modifier.shadow(
+                    // An icon still loading has no shape to shade, and may have one of its own.
+                    if (image == null || image.keepsOwnShape) Modifier else Modifier.shadow(
                         elevation = Dimens.APP_ICON_SHADOW_ELEVATION,
                         shape = shape
                     )

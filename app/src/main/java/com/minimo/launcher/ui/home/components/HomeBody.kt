@@ -82,6 +82,7 @@ fun HomeBody(
     useDarkBottomSheetStatusBarIcons: Boolean,
     useDarkBottomSheetNavigationBarIcons: Boolean,
     onDeleteShortcutClick: (AppInfo) -> Unit,
+    onChangeIconClick: (AppInfo) -> Unit,
     onWeatherClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit,
     widgetsViewModel: WidgetsViewModel,
@@ -288,7 +289,8 @@ fun HomeBody(
                     context = context,
                     home = true,
                     iconCacheRevision = iconCacheRevision,
-                    onDeleteShortcut = onDeleteShortcutClick
+                    onDeleteShortcut = onDeleteShortcutClick,
+                    onChangeIcon = onChangeIconClick
                 )
             }
 

@@ -64,6 +64,7 @@ data class HomePreferences(
     val showHiddenAppsInSearch: Boolean,
     val drawerSearchBarAtBottom: Boolean,
     val showAppIconInHome: Boolean,
+    val hideAppLabelInHome: Boolean,
     val showAppIconInDrawer: Boolean,
     val homeAppIconAlignment: AppIconAlignment,
     val drawerAppIconAlignment: AppIconAlignment,
@@ -97,6 +98,10 @@ data class HomePreferences(
     val compactAppTouchArea: Boolean,
     val keyboardDoneOpensFirstApp: Boolean
 ) {
+    /** Home shows apps as icons only. Without icons there would be nothing left to show. */
+    val showsOnlyIconsInHome: Boolean
+        get() = showAppIconInHome && hideAppLabelInHome
+
     companion object {
         val Default = emptyPreferences().toHome()
     }

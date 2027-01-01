@@ -99,6 +99,25 @@ class AppInfoDaoTest {
     }
 
     @Test
+    fun customIconBelongsToOneAppShortcutOrProfile() = runBlocking {
+        val app = entity(AppItemType.APP, "same-target", 10, "Browser")
+        val shortcut = entity(AppItemType.SHORTCUT, "same-target", 10, "Website")
+        val workApp = entity(AppItemType.APP, "same-target", 20, "Work Browser")
+        dao.addApps(listOf(app, shortcut, workApp))
+        assertEquals(emptyList<String>(), dao.getCustomIcons())
+
+        dao.setCustomIcon(AppItemType.APP, "same-target", PACKAGE, 20, "pack:com.icons/browser")
+
+        assertEquals("", dao.getApp(AppItemType.APP, "same-target", PACKAGE, 10)?.customIcon)
+        assertEquals("", dao.getApp(AppItemType.SHORTCUT, "same-target", PACKAGE, 10)?.customIcon)
+        assertEquals(
+            "pack:com.icons/browser",
+            dao.getApp(AppItemType.APP, "same-target", PACKAGE, 20)?.customIcon
+        )
+        assertEquals(listOf("pack:com.icons/browser"), dao.getCustomIcons())
+    }
+
+    @Test
     fun aliasReplacementKeepsOrderWhileRealRemovalCompactsIt() = runBlocking {
         val removedFavourite = entity(AppItemType.APP, "removed", 10, "Removed")
             .copy(isFavourite = true, orderIndex = 1)
@@ -143,7 +162,8 @@ class AppInfoDaoTest {
                 isFavourite = !hidden,
                 isHidden = hidden,
                 orderIndex = if (hidden) 0 else 1,
-                launchDelaySeconds = 7
+                launchDelaySeconds = 7,
+                customIcon = "pack:com.icons/browser"
             )
             dao.addApps(listOf(latest))
 
