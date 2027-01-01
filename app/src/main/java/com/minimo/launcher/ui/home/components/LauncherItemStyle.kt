@@ -32,6 +32,8 @@ data class LauncherItemStyle(
     val iconScale: Float,
     val iconSizePx: Int,
     val iconPack: String,
+    /** The icon of folders without one of their own, as a CustomIcon value. */
+    val folderIcon: String,
     val compactTouchArea: Boolean,
     val textColor: Color,
     val textShadow: Shadow?,
@@ -71,9 +73,9 @@ fun rememberLauncherItemStyle(
     }
     return remember(
         textSize, verticalPadding, showIcon, canChangeIcon, showAppLabel, iconAlignment,
-        arrangement, iconScale, iconSizePx, state.prefs.iconPack, state.prefs.compactAppTouchArea,
-        textColor, textShadow, statusBarVisible, navigationBarVisible, useDarkStatusBarIcons,
-        useDarkNavigationBarIcons
+        arrangement, iconScale, iconSizePx, state.prefs.iconPack, state.prefs.folderIcon,
+        state.prefs.compactAppTouchArea, textColor, textShadow, statusBarVisible,
+        navigationBarVisible, useDarkStatusBarIcons, useDarkNavigationBarIcons
     ) {
         LauncherItemStyle(
             textSize = textSize,
@@ -86,6 +88,7 @@ fun rememberLauncherItemStyle(
             iconScale = iconScale,
             iconSizePx = iconSizePx,
             iconPack = state.prefs.iconPack,
+            folderIcon = state.prefs.folderIcon,
             compactTouchArea = state.prefs.compactAppTouchArea,
             textColor = textColor,
             textShadow = textShadow,

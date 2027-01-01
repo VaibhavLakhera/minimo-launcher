@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import com.minimo.launcher.data.entities.AppItemType
 import com.minimo.launcher.data.entities.FolderEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface FolderDao {
@@ -13,6 +14,9 @@ interface FolderDao {
 
     @Query("SELECT * FROM folderEntity WHERE id = :id")
     suspend fun getFolder(id: String): FolderEntity?
+
+    @Query("SELECT * FROM folderEntity WHERE id = :id")
+    fun getFolderFlow(id: String): Flow<FolderEntity?>
 
     @Query("SELECT * FROM folderEntity WHERE normalized_name = :name")
     suspend fun getByNormalizedName(name: String): FolderEntity?
@@ -25,6 +29,12 @@ interface FolderDao {
 
     @Query("UPDATE folderEntity SET is_favourite = NOT is_favourite WHERE id = :id")
     suspend fun toggleFavourite(id: String)
+
+    @Query("UPDATE folderEntity SET custom_icon = :customIcon WHERE id = :id")
+    suspend fun setCustomIcon(id: String, customIcon: String)
+
+    @Query("SELECT DISTINCT custom_icon FROM folderEntity WHERE custom_icon != ''")
+    suspend fun getCustomIcons(): List<String>
 
     @Query("DELETE FROM folderEntity WHERE id = :id")
     suspend fun delete(id: String)

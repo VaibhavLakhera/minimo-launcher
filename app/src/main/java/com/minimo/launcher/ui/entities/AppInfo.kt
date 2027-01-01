@@ -40,13 +40,16 @@ data class AppInfo(
     val id: String
         get() = "${itemType.persistedValue}|$packageName|$targetId|$userHandle"
 
-    val preferenceValue: String
+    val preferenceTarget: AppPreferenceTarget
         get() = AppPreferenceTarget(
             itemType = itemType,
             packageName = packageName,
             targetId = targetId,
             userHandle = userHandle
-        ).preferenceValue
+        )
+
+    val preferenceValue: String
+        get() = preferenceTarget.preferenceValue
 }
 
 data class AppPreferenceTarget(

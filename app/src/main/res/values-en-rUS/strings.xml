@@ -76,7 +76,7 @@
     <string name="drawer_app_size">Drawer App Size:</string>
     <string name="app_icon_in_home">App Icon on Home</string>
     <string name="hide_app_label_in_home">Hide App Label on Home</string>
-    <string name="hide_app_label_in_home_description">Show only the icon for apps on the home screen, including apps inside folders. Folder names stay visible.</string>
+    <string name="hide_app_label_in_home_description">Show only app icons on the home screen</string>
     <string name="app_icon_in_drawer">App Icon in Drawer</string>
     <string name="home_icon_alignment">Home Icon Alignment</string>
     <string name="drawer_icon_alignment">Drawer Icon Alignment</string>
@@ -235,6 +235,7 @@
     <string name="delete_folder_confirmation">Delete “%1$s”? Apps and their favorite settings will be kept.</string>
     <string name="icon_pack">Icon Pack</string>
     <string name="icon_pack_description">Install an icon pack app to select it here. Apps without matching icons keep their default icons.</string>
+    <string name="default_folder_icon">Default Folder Icon</string>
     <string name="remove_custom_icon">Remove Custom Icon</string>
     <string name="choose_image">Choose Image</string>
     <string name="icon_image_failed">This image can\'t be used. Choose another one.</string>

@@ -17,6 +17,7 @@ import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.ui.theme.AvailableFonts
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.AppIconAlignment
+import com.minimo.launcher.utils.AppIconRepository
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import com.minimo.launcher.utils.HomeAppsAlignmentHorizontal
@@ -47,6 +48,7 @@ class CustomisationViewModel @Inject constructor(
     private val preferenceHelper: PreferenceHelper,
     private val appInfoDao: AppInfoDao,
     private val iconPackRepository: IconPackRepository,
+    private val appIconRepository: AppIconRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
     private val _state = MutableStateFlow(
@@ -55,6 +57,9 @@ class CustomisationViewModel @Inject constructor(
         }
     )
     val state: StateFlow<CustomisationState> = _state
+
+    /** Changes when the folder icon must load again. */
+    val iconCacheRevision = appIconRepository.cacheRevision
 
     private var iconPacksJob: Job? = null
     private var resolvedTargets: Set<String>? = null
@@ -139,6 +144,10 @@ class CustomisationViewModel @Inject constructor(
             }
         }
     }
+
+    /** The icon of folders without one of their own, which is what [folderIcon] sets. */
+    suspend fun loadFolderIcon(folderIcon: String, sizePx: Int) =
+        appIconRepository.loadFolderIcon(customIcon = "", folderIcon, sizePx)
 
     fun onIconPackChanged(packageName: String) = save(Prefs.iconPack, packageName)
     fun onScreenOrientationChanged(orientation: ScreenOrientation) =

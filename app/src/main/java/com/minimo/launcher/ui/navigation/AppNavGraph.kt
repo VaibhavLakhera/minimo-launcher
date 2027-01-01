@@ -12,8 +12,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.minimo.launcher.data.IconTarget
 import com.minimo.launcher.ui.change_icon.ChangeIconScreen
-import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.favourite_apps.FavouriteAppsScreen
 import com.minimo.launcher.ui.favourite_apps.reorder_apps.ReorderAppsScreen
 import com.minimo.launcher.ui.hidden_apps.HiddenAppsScreen
@@ -50,7 +50,7 @@ object Routes {
     const val CHANGE_ICON_TARGET = "target"
     const val CHANGE_ICON = "CHANGE_ICON/{$CHANGE_ICON_TARGET}"
 
-    fun changeIcon(app: AppInfo) = "CHANGE_ICON/${Uri.encode(app.preferenceValue)}"
+    fun changeIcon(target: IconTarget) = "CHANGE_ICON/${Uri.encode(target.value)}"
 }
 
 @Composable
@@ -82,9 +82,9 @@ fun AppNavGraph(
     }
 
     // One instance, so the app rows it is passed to can skip.
-    val openChangeIcon: (AppInfo) -> Unit = remember(navController) {
-        { app ->
-            navController.navigate(Routes.changeIcon(app)) {
+    val openChangeIcon: (IconTarget) -> Unit = remember(navController) {
+        { target ->
+            navController.navigate(Routes.changeIcon(target)) {
                 launchSingleTop = true
             }
         }
@@ -227,7 +227,8 @@ fun AppNavGraph(
             CustomisationScreen(
                 viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed,
-                onWeatherSettingsClick = openWeatherSettings
+                onWeatherSettingsClick = openWeatherSettings,
+                onFolderIconClick = { openChangeIcon(IconTarget.AllFolders) }
             )
         }
         composable(route = Routes.SETTINGS_WEATHER) {

@@ -1,6 +1,5 @@
 package com.minimo.launcher.ui.home.components
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -8,13 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,12 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +39,7 @@ import com.minimo.launcher.ui.components.ShadowedIcon
 import com.minimo.launcher.ui.home.FolderInfo
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.AppIconAlignment
+import com.minimo.launcher.utils.LoadedAppIcon
 
 @Composable
 fun FolderNameItem(
@@ -55,6 +50,7 @@ fun FolderNameItem(
     verticalPadding: Dp,
     compactTouchArea: Boolean,
     showIcon: Boolean,
+    icon: LoadedAppIcon?,
     iconAlignment: AppIconAlignment,
     iconSizeScale: Float,
     textColor: Color,
@@ -67,6 +63,8 @@ fun FolderNameItem(
     onLongClick: () -> Unit,
     onToggleFavourite: () -> Unit,
     onRename: () -> Unit,
+    // Null leaves it out of the menu.
+    onChangeIcon: (() -> Unit)?,
     onDelete: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -78,7 +76,14 @@ fun FolderNameItem(
         modifier = modifier,
         label = info.folder.name,
         stateDescriptionText = expandedDescription,
-        iconRes = R.drawable.folder_24px,
+        icon = { size ->
+            AppIcon(
+                image = icon,
+                size = size,
+                badgeRes = null,
+                showNotificationDot = info.showNotificationDot
+            )
+        },
         showNotificationDot = info.showNotificationDot,
         appsArrangement = appsArrangement,
         textSize = textSize,
@@ -111,6 +116,11 @@ fun FolderNameItem(
             AppBottomSheetText(stringResource(R.string.rename_folder)) {
                 showMenu = false; onRename()
             }
+            if (onChangeIcon != null) {
+                AppBottomSheetText(stringResource(R.string.change_icon)) {
+                    showMenu = false; onChangeIcon()
+                }
+            }
             AppBottomSheetText(stringResource(R.string.delete_folder)) {
                 showMenu = false; onDelete()
             }
@@ -120,14 +130,15 @@ fun FolderNameItem(
 
 /**
  * The row layout shared by folders and the private space, so text size, padding, alignment, icons,
- * compact touch area and wallpaper text colours always match. [trailing] fills the 24dp end slot.
+ * compact touch area and wallpaper text colours always match. [icon] also draws the notification
+ * dot; the row draws it only without icons. [trailing] fills the 24dp end slot.
  */
 @Composable
 internal fun FolderStyleRow(
     modifier: Modifier,
     label: String,
     stateDescriptionText: String,
-    @DrawableRes iconRes: Int,
+    icon: @Composable (size: Dp) -> Unit,
     showNotificationDot: Boolean,
     appsArrangement: Arrangement.Horizontal,
     textSize: TextUnit,
@@ -168,7 +179,7 @@ internal fun FolderStyleRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (showIcon && iconAlignment == AppIconAlignment.Left) {
-                    FolderStyleIcon(iconSize, iconRes, showNotificationDot)
+                    icon(iconSize)
                     Spacer(Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
                 }
                 Text(
@@ -183,7 +194,7 @@ internal fun FolderStyleRow(
                 )
                 if (showIcon && iconAlignment == AppIconAlignment.Right) {
                     Spacer(Modifier.width(Dimens.APP_ICON_LABEL_SPACING))
-                    FolderStyleIcon(iconSize, iconRes, showNotificationDot)
+                    icon(iconSize)
                 }
                 if (!showIcon && showNotificationDot) {
                     Spacer(Modifier.width(11.dp))
@@ -212,29 +223,4 @@ internal fun FolderChevron(
         shadow = textShadow,
         modifier = Modifier.graphicsLayer { rotationZ = rotation() }
     )
-}
-
-/** A white circle with a dark glyph, matching app icons when drawer icons are on. */
-@Composable
-private fun FolderStyleIcon(size: Dp, @DrawableRes iconRes: Int, showDot: Boolean) {
-    Box(Modifier.size(size)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .shadow(Dimens.APP_ICON_SHADOW_ELEVATION, CircleShape, clip = false)
-                .clip(CircleShape)
-                .background(Color.White),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = Color(0xFF202124),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(size * 0.12f)
-            )
-        }
-        if (showDot) NotificationDot(size)
-    }
 }

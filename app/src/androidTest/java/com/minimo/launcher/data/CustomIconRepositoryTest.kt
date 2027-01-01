@@ -8,12 +8,19 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
 import androidx.core.graphics.createBitmap
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.minimo.launcher.data.entities.AppInfoEntity
 import com.minimo.launcher.data.entities.AppItemType
+import com.minimo.launcher.data.entities.FolderEntity
 import com.minimo.launcher.ui.entities.AppPreferenceTarget
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,10 +37,15 @@ import java.io.File
 class CustomIconRepositoryTest {
     private lateinit var directory: File
     private lateinit var database: AppDatabase
+    private lateinit var preferenceHelper: PreferenceHelper
     private lateinit var repository: CustomIconRepository
+    private val preferencesScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private val first = AppPreferenceTarget(AppItemType.APP, "com.first", "main", 0)
-    private val second = AppPreferenceTarget(AppItemType.APP, "com.second", "main", 0)
+    private val first =
+        IconTarget.App(AppPreferenceTarget(AppItemType.APP, "com.first", "main", 0))
+    private val second =
+        IconTarget.App(AppPreferenceTarget(AppItemType.APP, "com.second", "main", 0))
+    private val folder = IconTarget.Folder("folder-id")
 
     @Before
     fun setUp() = runBlocking {
@@ -42,18 +54,27 @@ class CustomIconRepositoryTest {
         directory =
             File(context.cacheDir, "custom-icon-test").apply { deleteRecursively(); mkdirs() }
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        preferenceHelper = PreferenceHelper(
+            PreferenceDataStoreFactory.create(scope = preferencesScope) {
+                File(directory, "test.preferences_pb")
+            }
+        )
         repository = CustomIconRepository(
             object : ContextWrapper(context) {
                 override fun getFilesDir() = directory
             },
-            database.appInfoDao()
+            database.appInfoDao(),
+            database.folderDao(),
+            preferenceHelper
         )
-        database.appInfoDao().addApps(listOf(first, second).map(::entity))
+        database.appInfoDao().addApps(listOf(first.app, second.app).map(::entity))
+        database.folderDao().insert(FolderEntity(folder.id, "Work", "work"))
     }
 
     @After
     fun tearDown() {
         database.close()
+        preferencesScope.cancel()
         directory.deleteRecursively()
     }
 
@@ -130,6 +151,48 @@ class CustomIconRepositoryTest {
     }
 
     @Test
+    fun folderIconAndItsDefaultAreSavedApart() = runBlocking {
+        repository.setPackIcon(IconTarget.AllFolders, "com.icons", "default")
+        assertEquals("", customIcon(folder))
+
+        repository.setPackIcon(folder, "com.icons", "work")
+        assertEquals("pack:com.icons/work", customIcon(folder))
+        assertEquals("pack:com.icons/default", customIcon(IconTarget.AllFolders))
+
+        repository.remove(folder)
+        assertEquals("", customIcon(folder))
+        assertEquals("pack:com.icons/default", customIcon(IconTarget.AllFolders))
+
+        repository.remove(IconTarget.AllFolders)
+        assertEquals("", customIcon(IconTarget.AllFolders))
+    }
+
+    @Test
+    fun imageStaysWhileAFolderOrTheDefaultUsesIt() = runBlocking {
+        val uri = save(bitmap(64, 64) { canvas, _ -> canvas.drawColor(Color.RED) })
+        listOf(first, folder, IconTarget.AllFolders).forEach { repository.setImage(it, uri) }
+        assertEquals(1, savedImages().size)
+
+        repository.remove(first)
+        assertEquals(1, savedImages().size)
+
+        database.folderDao().delete(folder.id)
+        repository.deleteUnusedImages()
+        assertEquals(1, savedImages().size)
+
+        repository.remove(IconTarget.AllFolders)
+        assertEquals(0, savedImages().size)
+    }
+
+    @Test
+    fun targetIsReadBackFromItsValue() {
+        listOf(first, folder, IconTarget.AllFolders).forEach {
+            assertEquals(it, IconTarget.parse(it.value))
+        }
+        assertNull(IconTarget.parse(""))
+    }
+
+    @Test
     fun cleanUpDeletesTheImagesOfUninstalledApps() = runBlocking {
         val uri = save(bitmap(64, 64) { canvas, _ -> canvas.drawColor(Color.RED) })
         repository.setImage(first, uri)
@@ -138,7 +201,9 @@ class CustomIconRepositoryTest {
         assertNotNull(repository.loadImage(image, SIZE))
 
         database.appInfoDao()
-            .deleteAppTransaction(first.itemType, first.targetId, first.packageName, 0)
+            .deleteAppTransaction(
+                first.app.itemType, first.app.targetId, first.app.packageName, 0
+            )
         repository.deleteUnusedImages()
         assertEquals(0, savedImages().size)
         assertNull(repository.loadImage(image, SIZE))
@@ -178,14 +243,20 @@ class CustomIconRepositoryTest {
 
     private fun savedImages() = File(directory, "icons").list().orEmpty().toList()
 
-    private suspend fun customIcon(app: AppPreferenceTarget) = database.appInfoDao()
-        .getApp(app.itemType, app.targetId, app.packageName, app.userHandle)?.customIcon
+    private suspend fun customIcon(target: IconTarget) = when (target) {
+        is IconTarget.App -> with(target.app) {
+            database.appInfoDao().getApp(itemType, targetId, packageName, userHandle)?.customIcon
+        }
 
-    private suspend fun image(app: AppPreferenceTarget) =
-        CustomIcon.parse(customIcon(app).orEmpty()) as CustomIcon.Image
+        is IconTarget.Folder -> database.folderDao().getFolder(target.id)?.customIcon
+        IconTarget.AllFolders -> preferenceHelper.observe(Prefs.folderIcon).first()
+    }
 
-    private suspend fun load(app: AppPreferenceTarget): CustomIconImage {
-        val icon = repository.loadImage(image(app), SIZE)
+    private suspend fun image(target: IconTarget) =
+        CustomIcon.parse(customIcon(target).orEmpty()) as CustomIcon.Image
+
+    private suspend fun load(target: IconTarget): CustomIconImage {
+        val icon = repository.loadImage(image(target), SIZE)
         assertNotNull(icon)
         return icon!!
     }

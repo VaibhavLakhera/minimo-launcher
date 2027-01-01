@@ -67,10 +67,12 @@ import com.minimo.launcher.ui.components.ConfirmDialog
 import com.minimo.launcher.ui.settings.app_picker.AppPickerDialog
 import com.minimo.launcher.ui.settings.customisation.components.AppSizeSlider
 import com.minimo.launcher.ui.settings.customisation.components.DateFormatDropdown
+import com.minimo.launcher.ui.settings.customisation.components.FolderIconItem
 import com.minimo.launcher.ui.settings.customisation.components.FontDropdown
 import com.minimo.launcher.ui.settings.customisation.components.HomeTextSizeSlider
 import com.minimo.launcher.ui.settings.customisation.components.IconPackDropdown
 import com.minimo.launcher.ui.settings.customisation.components.IgnoreSpecialCharacters
+import com.minimo.launcher.ui.settings.customisation.components.SampleAppItem
 import com.minimo.launcher.ui.settings.customisation.components.SearchBarBorderSlider
 import com.minimo.launcher.ui.settings.customisation.components.SettingsDropdownRow
 import com.minimo.launcher.ui.settings.customisation.components.SettingsItem
@@ -106,10 +108,12 @@ import kotlinx.coroutines.android.awaitFrame
 fun CustomisationScreen(
     viewModel: CustomisationViewModel,
     onBackClick: () -> Unit,
-    onWeatherSettingsClick: () -> Unit
+    onWeatherSettingsClick: () -> Unit,
+    onFolderIconClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
 
     var importingTimeFont by rememberSaveable { mutableStateOf(false) }
     val fontPicker =
@@ -222,6 +226,13 @@ fun CustomisationScreen(
                 packs = state.iconPacks,
                 loading = state.loadingIconPacks,
                 onPackSelected = viewModel::onIconPackChanged
+            )
+
+            FolderIconItem(
+                folderIcon = state.home.folderIcon,
+                iconCacheRevision = iconCacheRevision,
+                loadIcon = viewModel::loadFolderIcon,
+                onClick = onFolderIconClick
             )
 
             FontDropdown(
@@ -350,10 +361,38 @@ fun CustomisationScreen(
                 verticalPadding = state.home.homeAppVerticalPadding,
                 onVerticalPaddingChanged = viewModel::onHomeVerticalPaddingChanged,
                 showAppIcon = state.home.showAppIconInHome,
-                showLabel = !state.home.showsOnlyIconsInHome,
                 iconSizeTitleRes = R.string.home_app_icon_size,
                 iconSizePercent = state.home.homeAppIconSizePercent,
-                onIconSizePercentChanged = viewModel::onHomeAppIconSizePercentChanged,
+                onIconSizePercentChanged = viewModel::onHomeAppIconSizePercentChanged
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            SettingsDropdownRow(
+                title = stringResource(R.string.home_apps_alignment_horizontal),
+                selectedOption = state.home.homeAppsAlignmentHorizontal,
+                options = HomeAppsAlignmentHorizontal.entries,
+                onOptionSelected = viewModel::onHomeAppsAlignmentHorizontalChanged,
+                optionLabel = { StringUtils.homeAppsAlignmentHorizontalText(context, it) }
+            )
+
+            SettingsDropdownRow(
+                title = stringResource(R.string.home_apps_alignment_vertical),
+                selectedOption = state.home.homeAppsAlignmentVertical,
+                options = HomeAppsAlignmentVertical.entries,
+                onOptionSelected = viewModel::onHomeAppsAlignmentVerticalChanged,
+                optionLabel = { StringUtils.homeAppsAlignmentVerticalText(context, it) }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            SampleAppItem(
+                textSize = state.home.homeTextSize,
+                verticalPadding = state.home.homeAppVerticalPadding,
+                alignment = state.home.homeAppsAlignmentHorizontal,
+                showAppIcon = state.home.showAppIconInHome,
+                showLabel = !state.home.showsOnlyIconsInHome,
+                iconSizePercent = state.home.homeAppIconSizePercent,
                 appIconAlignment = state.home.homeAppIconAlignment
             )
 
@@ -389,29 +428,10 @@ fun CustomisationScreen(
                 showAppIcon = state.home.showAppIconInDrawer,
                 iconSizeTitleRes = R.string.drawer_app_icon_size,
                 iconSizePercent = state.home.drawerAppIconSizePercent,
-                onIconSizePercentChanged = viewModel::onDrawerAppIconSizePercentChanged,
-                appIconAlignment = state.home.drawerAppIconAlignment
+                onIconSizePercentChanged = viewModel::onDrawerAppIconSizePercentChanged
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            SettingsDropdownRow(
-                title = stringResource(R.string.home_apps_alignment_horizontal),
-                selectedOption = state.home.homeAppsAlignmentHorizontal,
-                options = HomeAppsAlignmentHorizontal.entries,
-                onOptionSelected = viewModel::onHomeAppsAlignmentHorizontalChanged,
-                optionLabel = { StringUtils.homeAppsAlignmentHorizontalText(context, it) }
-            )
-
-            SettingsDropdownRow(
-                title = stringResource(R.string.home_apps_alignment_vertical),
-                selectedOption = state.home.homeAppsAlignmentVertical,
-                options = HomeAppsAlignmentVertical.entries,
-                onOptionSelected = viewModel::onHomeAppsAlignmentVerticalChanged,
-                optionLabel = { StringUtils.homeAppsAlignmentVerticalText(context, it) }
-            )
+            Spacer(modifier = Modifier.height(4.dp))
 
             SettingsDropdownRow(
                 title = stringResource(R.string.drawer_apps_alignment_horizontal),
@@ -428,6 +448,19 @@ fun CustomisationScreen(
                 onOptionSelected = viewModel::onDrawerAppsAlignmentVerticalChanged,
                 optionLabel = { StringUtils.homeAppsAlignmentVerticalText(context, it) }
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            SampleAppItem(
+                textSize = state.home.drawerTextSize,
+                verticalPadding = state.home.drawerAppVerticalPadding,
+                alignment = state.home.drawerAppsAlignmentHorizontal,
+                showAppIcon = state.home.showAppIconInDrawer,
+                iconSizePercent = state.home.drawerAppIconSizePercent,
+                appIconAlignment = state.home.drawerAppIconAlignment
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 

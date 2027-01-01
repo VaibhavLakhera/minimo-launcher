@@ -18,6 +18,7 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
+import com.minimo.launcher.R
 import com.minimo.launcher.data.CustomIcon
 import com.minimo.launcher.data.CustomIconRepository
 import com.minimo.launcher.data.entities.AppItemType
@@ -37,7 +38,7 @@ import kotlin.math.roundToInt
 
 @Singleton
 class AppIconRepository @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     private val shortcutsUtils: ShortcutsUtils,
     private val iconPackRepository: IconPackRepository,
     private val customIconRepository: CustomIconRepository
@@ -57,11 +58,10 @@ class AppIconRepository @Inject constructor(
     val cacheRevision = _cacheRevision.asStateFlow()
     private val loadSemaphore = Semaphore(permits = 2)
 
-    // Reuses icons by item identity, user profile, icon pack, custom icon, and rendered size.
-    // Entries are measured in KB so the cache stays within the memory-based limit returned by
-    // maxCacheSizeKb().
-    private val iconCache = object : LruCache<AppIconKey, LoadedAppIcon>(maxCacheSizeKb()) {
-        override fun sizeOf(key: AppIconKey, value: LoadedAppIcon): Int {
+    // Reuses icons by everything that decides how they look, see IconKey. Entries are measured in
+    // KB so the cache stays within the memory-based limit returned by maxCacheSizeKb().
+    private val iconCache = object : LruCache<IconKey, LoadedAppIcon>(maxCacheSizeKb()) {
+        override fun sizeOf(key: IconKey, value: LoadedAppIcon): Int {
             val bitmap = value.bitmap
             return (bitmap.width * bitmap.height * BYTES_PER_PIXEL / 1024).coerceAtLeast(1)
         }
@@ -115,9 +115,40 @@ class AppIconRepository @Inject constructor(
         sizePx: Int
     ): LoadedAppIcon? {
         if (sizePx <= 0) return null
-
         val key =
             AppIconKey(packageName, itemType, targetId, userHandle, iconPack, customIcon, sizePx)
+        return loadCached(key) {
+            loadCustomIcon(customIcon, sizePx) ?: loadStandardIcon(
+                packageName, itemType, targetId, userHandle, iconPack, sizePx
+            )
+        }
+    }
+
+    /** Like [cachedIcon], for what [loadFolderIcon] returns. */
+    fun cachedFolderIcon(customIcon: String, folderIcon: String, sizePx: Int): LoadedAppIcon? =
+        if (sizePx <= 0) null else iconCache.get(FolderIconKey(customIcon, folderIcon, sizePx))
+
+    /**
+     * A folder's own [customIcon], else the [folderIcon] set for all folders, else Minimo's. An
+     * icon whose pack or file is gone counts as not set.
+     */
+    suspend fun loadFolderIcon(
+        customIcon: String,
+        folderIcon: String,
+        sizePx: Int
+    ): LoadedAppIcon? {
+        if (sizePx <= 0) return null
+        return loadCached(FolderIconKey(customIcon, folderIcon, sizePx)) {
+            loadCustomIcon(customIcon, sizePx)
+                ?: loadCustomIcon(folderIcon, sizePx)
+                ?: LoadedAppIcon(createDefaultFolderIcon(sizePx))
+        }
+    }
+
+    private suspend fun loadCached(
+        key: IconKey,
+        load: suspend () -> LoadedAppIcon
+    ): LoadedAppIcon {
         iconCache.get(key)?.let { return it }
 
         return loadSemaphore.withPermit {
@@ -125,10 +156,7 @@ class AppIconRepository @Inject constructor(
             val generation = cacheGeneration.get()
 
             withContext(Dispatchers.IO) {
-                val icon = CustomIcon.parse(customIcon)?.let { loadCustomIcon(it, sizePx) }
-                    ?: loadStandardIcon(
-                        packageName, itemType, targetId, userHandle, iconPack, sizePx
-                    )
+                val icon = load()
 
                 ensureActive()
                 synchronized(cacheLock) {
@@ -152,7 +180,7 @@ class AppIconRepository @Inject constructor(
     }
 
     fun removeIcon(packageName: String, userHandle: Int) = removeIcons {
-        it.packageName == packageName && it.userHandle == userHandle
+        it is AppIconKey && it.packageName == packageName && it.userHandle == userHandle
     }
 
     /** Any installed, updated or removed package may be an icon pack; drop its artwork. */
@@ -161,19 +189,19 @@ class AppIconRepository @Inject constructor(
         // Most package events are not about an icon pack in use. Those leave the cache alone, so
         // icons being loaded are not thrown away and the visible ones are not loaded again.
         removeIcons(onlyIfMatched = !packInvalidated) {
-            it.iconPack in packageNames || it.customIconPack in packageNames
+            it.iconPacks.any(packageNames::contains)
         }
     }
 
     /** Frees what was loaded for any other icon pack once [iconPack] is the selected one. */
     fun onIconPackSelected(iconPack: String) {
         iconPackRepository.retainOnly(iconPack)
-        removeIcons(onlyIfMatched = true) { it.iconPack != iconPack }
+        removeIcons(onlyIfMatched = true) { it is AppIconKey && it.iconPack != iconPack }
     }
 
     private fun removeIcons(
         onlyIfMatched: Boolean = false,
-        predicate: (AppIconKey) -> Boolean
+        predicate: (IconKey) -> Boolean
     ) = synchronized(cacheLock) {
         val keys = iconCache.snapshot().keys.filter(predicate)
         if (onlyIfMatched && keys.isEmpty()) return@synchronized
@@ -182,14 +210,17 @@ class AppIconRepository @Inject constructor(
         _cacheRevision.value = revision
     }
 
-    /** Returns null when the icon's pack or file is gone, so the app's usual icon shows. */
-    private fun loadCustomIcon(icon: CustomIcon, sizePx: Int): LoadedAppIcon? = when (icon) {
-        is CustomIcon.FromPack -> loadPackIcon(icon.packageName, icon.drawable, sizePx)
-            ?.let { LoadedAppIcon(it, keepsOwnShape = true) }
+    /** Returns null without a custom icon, and when its pack or file is gone. */
+    private fun loadCustomIcon(customIcon: String, sizePx: Int): LoadedAppIcon? =
+        when (val icon = CustomIcon.parse(customIcon)) {
+            null -> null
 
-        is CustomIcon.Image -> customIconRepository.loadImage(icon, sizePx)
-            ?.let { LoadedAppIcon(it.bitmap.asImageBitmap(), keepsOwnShape = !it.isSolid) }
-    }
+            is CustomIcon.FromPack -> loadPackIcon(icon.packageName, icon.drawable, sizePx)
+                ?.let { LoadedAppIcon(it, keepsOwnShape = true) }
+
+            is CustomIcon.Image -> customIconRepository.loadImage(icon, sizePx)
+                ?.let { LoadedAppIcon(it.bitmap.asImageBitmap(), keepsOwnShape = !it.isSolid) }
+        }
 
     /** The icon called [name] in [iconPack]. Called on Dispatchers.IO; the result is not cached. */
     fun loadPackIcon(iconPack: String, name: String, sizePx: Int): ImageBitmap? {
@@ -389,6 +420,24 @@ class AppIconRepository @Inject constructor(
         }.asImageBitmap()
     }
 
+    /** A dark folder on white, as the private space row draws its lock. */
+    private fun createDefaultFolderIcon(sizePx: Int): ImageBitmap {
+        return createBitmap(sizePx, sizePx).apply {
+            eraseColor(Color.WHITE)
+            val inset = (sizePx * FOLDER_GLYPH_INSET).roundToInt()
+            context.getDrawable(R.drawable.folder_24px)?.mutate()?.run {
+                setTint(FOLDER_GLYPH_COLOR)
+                setBounds(inset, inset, sizePx - inset, sizePx - inset)
+                draw(Canvas(this@apply))
+            }
+        }.asImageBitmap()
+    }
+
+    private sealed interface IconKey {
+        /** The packages of the icon packs the icon may come from. */
+        val iconPacks: List<String>
+    }
+
     private data class AppIconKey(
         val packageName: String,
         val itemType: AppItemType,
@@ -397,9 +446,18 @@ class AppIconRepository @Inject constructor(
         val iconPack: String,
         val customIcon: String,
         val sizePx: Int
-    ) {
-        val customIconPack: String?
-            get() = (CustomIcon.parse(customIcon) as? CustomIcon.FromPack)?.packageName
+    ) : IconKey {
+        override val iconPacks get() = listOfNotNull(iconPack, customIconPack(customIcon))
+    }
+
+    /** Folders without an icon of their own share one entry. */
+    private data class FolderIconKey(
+        val customIcon: String,
+        val folderIcon: String,
+        val sizePx: Int
+    ) : IconKey {
+        override val iconPacks
+            get() = listOfNotNull(customIconPack(customIcon), customIconPack(folderIcon))
     }
 
     private companion object {
@@ -408,6 +466,11 @@ class AppIconRepository @Inject constructor(
         const val BYTES_PER_PIXEL = 4
         const val DEFAULT_ICON_SIZE_DP = 48
         const val LEGACY_ICON_SCALE = 0.7f
+        const val FOLDER_GLYPH_INSET = 0.12f
+        const val FOLDER_GLYPH_COLOR = 0xFF202124.toInt()
+
+        fun customIconPack(customIcon: String): String? =
+            (CustomIcon.parse(customIcon) as? CustomIcon.FromPack)?.packageName
 
         fun maxCacheSizeKb(): Int {
             val memoryFractionKb = Runtime.getRuntime().maxMemory() / 16 / 1024

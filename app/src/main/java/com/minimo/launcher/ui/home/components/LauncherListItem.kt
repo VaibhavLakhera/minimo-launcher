@@ -18,11 +18,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
+import com.minimo.launcher.data.IconTarget
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.home.LauncherRow
 import com.minimo.launcher.ui.home.PRIVATE_SPACE_ROW_ID
 import com.minimo.launcher.ui.theme.Dimens
+import com.minimo.launcher.utils.LoadedAppIcon
 import com.minimo.launcher.utils.canUninstallApp
 import com.minimo.launcher.utils.findActivity
 import com.minimo.launcher.utils.launchAppInfo
@@ -32,6 +34,21 @@ import com.minimo.launcher.utils.uninstallApp
 @Composable
 internal fun iconCacheRevision(viewModel: HomeViewModel, showIcons: Boolean): Int =
     if (showIcons) viewModel.iconCacheRevision.collectAsStateWithLifecycle().value else 0
+
+/** The icon of a row, loaded again when one of [keys] changes. Null without icons. */
+@Composable
+private fun rememberRowIcon(
+    showIcon: Boolean,
+    vararg keys: Any?,
+    cached: () -> LoadedAppIcon?,
+    load: suspend () -> LoadedAppIcon?
+): LoadedAppIcon? {
+    // Start from the cache so a row scrolling into view shows its icon in the first frame, not an
+    // empty placeholder.
+    var icon by remember { mutableStateOf(if (showIcon) cached() else null) }
+    LaunchedEffect(showIcon, *keys) { icon = if (showIcon) load() else null }
+    return icon
+}
 
 @Composable
 fun LauncherListItem(
@@ -45,7 +62,7 @@ fun LauncherListItem(
     iconCacheRevision: Int,
     onBeforeInteraction: () -> Unit = {},
     onDeleteShortcut: (AppInfo) -> Unit,
-    onChangeIcon: (AppInfo) -> Unit
+    onChangeIcon: (IconTarget) -> Unit
 ) {
     val textSize = style.textSize
     val verticalPadding = style.verticalPadding
@@ -59,29 +76,46 @@ fun LauncherListItem(
     val navigationBarVisible = style.navigationBarVisible
     val useDarkStatusBarIcons = style.useDarkStatusBarIcons
     val useDarkNavigationBarIcons = style.useDarkNavigationBarIcons
+    val iconSizePx = style.iconSizePx
     when (row) {
-        is LauncherRow.Folder -> FolderNameItem(
-            modifier = modifier,
-            info = row.info,
-            appsArrangement = arrangement,
-            textSize = textSize,
-            verticalPadding = verticalPadding,
-            compactTouchArea = style.compactTouchArea,
-            showIcon = showIcon,
-            iconAlignment = iconAlignment,
-            iconSizeScale = iconScale,
-            textColor = textColor,
-            textShadow = textShadow,
-            statusBarVisible = statusBarVisible,
-            navigationBarVisible = navigationBarVisible,
-            useDarkStatusBarIcons = useDarkStatusBarIcons,
-            useDarkNavigationBarIcons = useDarkNavigationBarIcons,
-            onToggleExpanded = { onBeforeInteraction(); viewModel.toggleFolderExpanded(row.info.folder.id) },
-            onLongClick = onBeforeInteraction,
-            onToggleFavourite = { viewModel.toggleFolderFavourite(row.info.folder.id) },
-            onRename = { viewModel.showRenameFolder(row.info.folder) },
-            onDelete = { viewModel.showDeleteFolder(row.info.folder) }
-        )
+        is LauncherRow.Folder -> {
+            val folder = row.info.folder
+            val icon = rememberRowIcon(
+                showIcon, folder.customIcon, style.folderIcon, iconSizePx, iconCacheRevision,
+                cached = { viewModel.cachedFolderIcon(folder, style.folderIcon, iconSizePx) },
+                load = { viewModel.loadFolderIcon(folder, style.folderIcon, iconSizePx) }
+            )
+            FolderNameItem(
+                modifier = modifier,
+                info = row.info,
+                appsArrangement = arrangement,
+                textSize = textSize,
+                verticalPadding = verticalPadding,
+                compactTouchArea = style.compactTouchArea,
+                showIcon = showIcon,
+                icon = icon,
+                iconAlignment = iconAlignment,
+                iconSizeScale = iconScale,
+                textColor = textColor,
+                textShadow = textShadow,
+                statusBarVisible = statusBarVisible,
+                navigationBarVisible = navigationBarVisible,
+                useDarkStatusBarIcons = useDarkStatusBarIcons,
+                useDarkNavigationBarIcons = useDarkNavigationBarIcons,
+                onToggleExpanded = {
+                    onBeforeInteraction(); viewModel.toggleFolderExpanded(folder.id)
+                },
+                onLongClick = onBeforeInteraction,
+                onToggleFavourite = { viewModel.toggleFolderFavourite(folder.id) },
+                onRename = { viewModel.showRenameFolder(folder) },
+                onChangeIcon = if (style.canChangeIcon) {
+                    { onChangeIcon(IconTarget.Folder(folder.id)) }
+                } else {
+                    null
+                },
+                onDelete = { viewModel.showDeleteFolder(folder) }
+            )
+        }
 
         is LauncherRow.PrivateSpace -> {
             val activity = context.findActivity()
@@ -130,20 +164,11 @@ fun LauncherListItem(
 
         is LauncherRow.App -> {
             val app = row.app
-            val iconSizePx = style.iconSizePx
-            // Start from the cache so a row scrolling into view shows its icon in the first frame,
-            // not an empty placeholder.
-            var icon by remember {
-                mutableStateOf(
-                    if (showIcon) viewModel.cachedAppIcon(app, style.iconPack, iconSizePx) else null
-                )
-            }
-            LaunchedEffect(
-                showIcon, app.id, app.customIcon, style.iconPack, iconSizePx, iconCacheRevision
-            ) {
-                icon =
-                    if (showIcon) viewModel.loadAppIcon(app, style.iconPack, iconSizePx) else null
-            }
+            val icon = rememberRowIcon(
+                showIcon, app.id, app.customIcon, style.iconPack, iconSizePx, iconCacheRevision,
+                cached = { viewModel.cachedAppIcon(app, style.iconPack, iconSizePx) },
+                load = { viewModel.loadAppIcon(app, style.iconPack, iconSizePx) }
+            )
             AppNameItem(
                 modifier = modifier.padding(horizontal = if (row.parentFolderId != null) 16.dp else 0.dp),
                 appName = app.name,
@@ -179,7 +204,7 @@ fun LauncherListItem(
                 onToggleFavouriteClick = { viewModel.onToggleFavouriteAppClick(app) },
                 onRenameClick = { viewModel.onRenameAppClick(app) },
                 onChangeIconClick = if (style.canChangeIcon) {
-                    { onChangeIcon(app) }
+                    { onChangeIcon(IconTarget.App(app.preferenceTarget)) }
                 } else {
                     null
                 },

@@ -4,8 +4,9 @@ private const val PACK_PREFIX = "pack:"
 private const val IMAGE_PREFIX = "image:"
 
 /**
- * An icon the user chose for one app. [value] is what AppInfoEntity.customIcon stores, so its
- * format must not change without a migration. An empty stored value means no custom icon.
+ * An icon the user chose for an [IconTarget]. [value] is what AppInfoEntity.customIcon,
+ * FolderEntity.customIcon and Prefs.folderIcon store, so its format must not change without a
+ * migration. An empty stored value means no custom icon.
  */
 sealed interface CustomIcon {
     val value: String

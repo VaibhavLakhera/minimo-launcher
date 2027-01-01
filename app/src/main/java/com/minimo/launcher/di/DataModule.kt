@@ -48,6 +48,10 @@ class DataModule {
 
     @Singleton
     @Provides
+    fun providesFolderDao(db: AppDatabase) = db.folderDao()
+
+    @Singleton
+    @Provides
     fun providesWidgetDao(db: AppDatabase) = db.widgetDao()
 
     @Singleton

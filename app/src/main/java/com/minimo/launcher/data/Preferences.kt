@@ -71,6 +71,7 @@ data class HomePreferences(
     val homeAppIconSizePercent: Int,
     val drawerAppIconSizePercent: Int,
     val iconPack: String,
+    val folderIcon: String,
     val autoOpenApp: Boolean,
     val homeAppVerticalPadding: Int,
     val drawerAppVerticalPadding: Int,

@@ -38,6 +38,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.minimo.launcher.data.IconTarget
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.AppDrawerFastScroller
 import com.minimo.launcher.ui.home.components.AppDrawerSearch
@@ -64,7 +65,7 @@ fun AppDrawerScreen(
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
     onSettingsClick: () -> Unit,
-    onChangeIconClick: (AppInfo) -> Unit
+    onChangeIconClick: (IconTarget) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val iconCacheRevision =

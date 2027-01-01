@@ -74,7 +74,7 @@
     <string name="drawer_app_size">Tamaño de apps en el cajón:</string>
     <string name="app_icon_in_home">Icono de app en Inicio</string>
     <string name="hide_app_label_in_home">Ocultar nombre de app en Inicio</string>
-    <string name="hide_app_label_in_home_description">Muestra solo el icono de las aplicaciones en la pantalla de inicio, también dentro de las carpetas. Los nombres de las carpetas siguen visibles.</string>
+    <string name="hide_app_label_in_home_description">Muestra solo los iconos de las aplicaciones en la pantalla de inicio</string>
     <string name="app_icon_in_drawer">Icono de app en el cajón</string>
     <string name="home_icon_alignment">Alineación de iconos en Inicio</string>
     <string name="drawer_icon_alignment">Alineación de iconos en el cajón</string>
@@ -235,6 +235,7 @@
     <string name="delete_folder_confirmation">¿Eliminar «%1$s»? Se conservarán las aplicaciones y sus ajustes de favoritos.</string>
     <string name="icon_pack">Paquete de iconos</string>
     <string name="icon_pack_description">Instala una aplicación de paquete de iconos para seleccionarla aquí. Las aplicaciones sin un icono correspondiente conservan sus iconos predeterminados.</string>
+    <string name="default_folder_icon">Icono de carpeta predeterminado</string>
     <string name="remove_custom_icon">Quitar icono personalizado</string>
     <string name="choose_image">Elegir imagen</string>
     <string name="icon_image_failed">No se puede usar esta imagen. Elige otra.</string>

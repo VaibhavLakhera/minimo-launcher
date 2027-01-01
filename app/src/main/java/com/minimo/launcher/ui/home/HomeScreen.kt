@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.minimo.launcher.data.IconTarget
 import com.minimo.launcher.ui.components.rememberCurrentDateTime
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.ApplySystemBarIconColor
@@ -63,7 +64,7 @@ fun HomeScreen(
     onScreenTimeDetailsClick: () -> Unit,
     widgetsViewModel: WidgetsViewModel,
     onAddWidgetClick: () -> Unit,
-    onChangeIconClick: (AppInfo) -> Unit
+    onChangeIconClick: (IconTarget) -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()

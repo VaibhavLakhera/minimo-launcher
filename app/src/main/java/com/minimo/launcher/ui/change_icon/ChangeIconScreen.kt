@@ -58,7 +58,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.EmptyScreenView
-import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.AppIcon
 import com.minimo.launcher.ui.home.components.SearchItem
 import com.minimo.launcher.ui.home.components.badgeRes
@@ -70,7 +69,7 @@ import com.minimo.launcher.utils.LoadedAppIcon
 private val CURRENT_ICON_SIZE = 56.dp
 private val PACK_ICON_SIZE = 48.dp
 
-/** Changes the icon of one app, to one from an icon pack or to an image of the user. */
+/** Changes the icon of an app or of folders, to one from an icon pack or an image of the user. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangeIconScreen(
@@ -85,7 +84,7 @@ fun ChangeIconScreen(
     // Picks up packs installed or removed while the user was away from this screen.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refreshPacks() }
 
-    val done = saveState.saved || state?.let { it.app == null } == true
+    val done = saveState.saved || state?.let { it.owner == null } == true
     LaunchedEffect(done) {
         if (done) onDone()
     }
@@ -128,7 +127,7 @@ fun ChangeIconScreen(
     ) { paddingValues ->
         // Loaded so quickly that a loader would only flicker.
         val screen = state ?: return@Scaffold
-        val app = screen.app ?: return@Scaffold
+        val owner = screen.owner ?: return@Scaffold
 
         if (openPack != null) {
             IconPackPage(
@@ -141,7 +140,7 @@ fun ChangeIconScreen(
             IconSourcesPage(
                 modifier = Modifier.padding(paddingValues),
                 viewModel = viewModel,
-                app = app,
+                owner = owner,
                 state = screen,
                 saving = saveState.saving,
                 onChooseImageClick = {
@@ -162,7 +161,7 @@ fun ChangeIconScreen(
 private fun IconSourcesPage(
     modifier: Modifier,
     viewModel: ChangeIconViewModel,
-    app: AppInfo,
+    owner: IconOwner,
     state: ChangeIconState,
     saving: Boolean,
     onChooseImageClick: () -> Unit
@@ -173,9 +172,14 @@ private fun IconSourcesPage(
             .verticalScroll(rememberScrollState())
             .padding(vertical = 16.dp)
     ) {
-        CurrentIcon(viewModel = viewModel, app = app, iconPack = state.iconPack, saving = saving)
+        CurrentIcon(
+            viewModel = viewModel,
+            owner = owner,
+            iconPack = state.iconPack,
+            saving = saving
+        )
 
-        if (app.customIcon.isNotEmpty()) {
+        if (owner.customIcon.isNotEmpty()) {
             SettingsItem(
                 name = stringResource(R.string.remove_custom_icon),
                 onClick = viewModel::onRemoveClick
@@ -212,15 +216,15 @@ private fun IconSourcesPage(
 @Composable
 private fun CurrentIcon(
     viewModel: ChangeIconViewModel,
-    app: AppInfo,
+    owner: IconOwner,
     iconPack: String,
     saving: Boolean
 ) {
     val sizePx = with(LocalDensity.current) { CURRENT_ICON_SIZE.roundToPx() }
     val cacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
     var icon by remember { mutableStateOf<LoadedAppIcon?>(null) }
-    LaunchedEffect(app.id, app.customIcon, iconPack, sizePx, cacheRevision) {
-        icon = viewModel.loadAppIcon(app, iconPack, sizePx)
+    LaunchedEffect(owner, iconPack, sizePx, cacheRevision) {
+        icon = viewModel.loadCurrentIcon(owner, iconPack, sizePx)
     }
 
     Row(
@@ -232,11 +236,15 @@ private fun CurrentIcon(
         AppIcon(
             image = icon,
             size = CURRENT_ICON_SIZE,
-            badgeRes = app.profileType.badgeRes,
+            badgeRes = (owner as? IconOwner.App)?.app?.profileType?.badgeRes,
             showNotificationDot = false
         )
         Text(
-            text = app.name,
+            text = when (owner) {
+                is IconOwner.App -> owner.app.name
+                is IconOwner.Folder -> owner.folder.name
+                is IconOwner.AllFolders -> stringResource(R.string.default_folder_icon)
+            },
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = Dimens.APP_ICON_LABEL_SPACING),

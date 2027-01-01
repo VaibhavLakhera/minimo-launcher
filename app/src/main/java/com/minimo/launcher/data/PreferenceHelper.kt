@@ -210,6 +210,7 @@ internal fun Preferences.toHome() = HomePreferences(
     homeAppIconSizePercent = this[Prefs.homeAppIconSizePercent],
     drawerAppIconSizePercent = this[Prefs.drawerAppIconSizePercent],
     iconPack = this[Prefs.iconPack],
+    folderIcon = this[Prefs.folderIcon],
     autoOpenApp = this[Prefs.autoOpenApp],
     homeAppVerticalPadding = this[Prefs.homeAppVerticalPadding],
     drawerAppVerticalPadding = this[Prefs.drawerAppVerticalPadding],
@@ -370,6 +371,9 @@ object Prefs {
     val drawerAppIconSizePercent =
         intPref("KEY_DRAWER_APP_ICON_SIZE_PERCENT", Constants.DEFAULT_APP_ICON_SIZE_PERCENT)
     val iconPack = stringPref("KEY_ICON_PACK")
+
+    /** A CustomIcon value for folders without an icon of their own, or empty for Minimo's. */
+    val folderIcon = stringPref("KEY_FOLDER_ICON")
     val compactAppTouchArea = boolPref("KEY_COMPACT_APP_TOUCH_AREA", false)
     val notificationDot = boolPref("KEY_NOTIFICATION_DOT", false)
     val minimoSettingsPosition =

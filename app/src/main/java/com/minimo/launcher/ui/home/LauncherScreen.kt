@@ -19,8 +19,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.minimo.launcher.data.IconTarget
 import com.minimo.launcher.ui.components.LocalBottomSheetsEnabled
-import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.settings.widgets.WidgetsViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -49,7 +49,7 @@ fun LauncherScreen(
     onScreenTimeDetailsClick: () -> Unit,
     widgetsViewModel: WidgetsViewModel,
     onAddWidgetClick: () -> Unit,
-    onChangeIconClick: (AppInfo) -> Unit
+    onChangeIconClick: (IconTarget) -> Unit
 ) {
     val showsDrawer = drawerState.showsDrawer
 

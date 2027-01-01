@@ -81,7 +81,9 @@ class WidgetDaoTest {
         // No destructive fallback here, so a failed migration throws.
         val database = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
         try {
-            assertEquals("Work", database.folderDao().getFolders().single().name)
+            val folder = database.folderDao().getFolders().single()
+            assertEquals("Work", folder.name)
+            assertEquals("", folder.customIcon)
             assertEquals("App", database.appInfoDao().getAllAppsFlow().first().single().appName)
             assertTrue(database.widgetDao().getAll().isEmpty())
         } finally {

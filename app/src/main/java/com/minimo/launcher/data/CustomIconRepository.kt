@@ -16,9 +16,9 @@ import android.net.Uri
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.createBitmap
-import com.minimo.launcher.ui.entities.AppPreferenceTarget
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -31,37 +31,46 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToInt
 
-/** Saves the icon chosen for one app, and keeps the files of the images used as icons. */
+/** Saves the icon chosen for an app or for folders, and keeps the files of the images used. */
 @Singleton
 class CustomIconRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val appInfoDao: AppInfoDao
+    private val appInfoDao: AppInfoDao,
+    private val folderDao: FolderDao,
+    private val preferenceHelper: PreferenceHelper
 ) {
-    // Saving a file and pointing an app at it are two steps. Under one lock, the clean-up of
+    // Saving a file and pointing a target at it are two steps. Under one lock, the clean-up of
     // unused files cannot run between them and delete the new one.
     private val mutex = Mutex()
 
     private val directory get() = File(context.filesDir, "icons")
 
-    suspend fun setPackIcon(app: AppPreferenceTarget, packageName: String, drawable: String) =
-        save(app) { CustomIcon.FromPack(packageName, drawable).value }
+    suspend fun setPackIcon(target: IconTarget, packageName: String, drawable: String) =
+        save(target) { CustomIcon.FromPack(packageName, drawable).value }
 
     /** Copies the image, so the icon does not depend on the original. Throws if unreadable. */
-    suspend fun setImage(app: AppPreferenceTarget, uri: Uri) = save(app) { importImage(uri).value }
+    suspend fun setImage(target: IconTarget, uri: Uri) = save(target) { importImage(uri).value }
 
-    suspend fun remove(app: AppPreferenceTarget) = save(app) { "" }
+    suspend fun remove(target: IconTarget) = save(target) { "" }
 
-    private suspend fun save(app: AppPreferenceTarget, customIcon: () -> String) =
+    private suspend fun save(target: IconTarget, customIcon: () -> String) =
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                appInfoDao.setCustomIcon(
-                    app.itemType, app.targetId, app.packageName, app.userHandle, customIcon()
-                )
+                when (target) {
+                    is IconTarget.App -> with(target.app) {
+                        appInfoDao.setCustomIcon(
+                            itemType, targetId, packageName, userHandle, customIcon()
+                        )
+                    }
+
+                    is IconTarget.Folder -> folderDao.setCustomIcon(target.id, customIcon())
+                    IconTarget.AllFolders -> preferenceHelper.set(Prefs.folderIcon, customIcon())
+                }
                 deleteUnused()
             }
         }
 
-    /** Deletes the images of apps that are gone; uninstalling an app only removes its row. */
+    /** Deletes the images of apps and folders that are gone; removing those only drops a row. */
     suspend fun deleteUnusedImages() = withContext(Dispatchers.IO) {
         mutex.withLock { deleteUnused() }
     }
@@ -69,7 +78,9 @@ class CustomIconRepository @Inject constructor(
     private suspend fun deleteUnused() {
         val files = directory.listFiles().orEmpty()
         if (files.isEmpty()) return
-        val used = appInfoDao.getCustomIcons()
+        val icons = appInfoDao.getCustomIcons() + folderDao.getCustomIcons() +
+                preferenceHelper.observe(Prefs.folderIcon).first()
+        val used = icons
             .mapNotNullTo(HashSet()) { (CustomIcon.parse(it) as? CustomIcon.Image)?.fileName }
         files.filterNot { it.name in used }.forEach { it.delete() }
     }
@@ -106,7 +117,7 @@ class CustomIconRepository @Inject constructor(
             }
             it.toByteArray()
         }
-        // Named after its contents, so apps given the same image share one file.
+        // Named after its contents, so everything given the same image shares one file.
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it) }
         val file = File(directory, hash + if (isSolid) SOLID_SUFFIX else SHAPED_SUFFIX)

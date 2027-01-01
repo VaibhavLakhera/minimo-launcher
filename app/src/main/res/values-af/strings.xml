@@ -74,7 +74,7 @@
     <string name="drawer_app_size">Appgrootte in applaai:</string>
     <string name="app_icon_in_home">App-ikoon op tuisskerm</string>
     <string name="hide_app_label_in_home">Versteek appnaam op tuisskerm</string>
-    <string name="hide_app_label_in_home_description">Wys net die ikoon vir apps op die tuisskerm, ook vir apps binne vouers. Vouername bly sigbaar.</string>
+    <string name="hide_app_label_in_home_description">Wys net app-ikone op die tuisskerm</string>
     <string name="app_icon_in_drawer">App-ikoon in applaai</string>
     <string name="home_icon_alignment">Ikoonbelyning op tuisskerm</string>
     <string name="drawer_icon_alignment">Ikoonbelyning in applaai</string>
@@ -235,6 +235,7 @@
     <string name="delete_folder_confirmation">Vee “%1$s” uit? Apps en hul gunstelinginstellings word behou.</string>
     <string name="icon_pack">Ikoonpak</string>
     <string name="icon_pack_description">Installeer \'n ikoonpak-app om dit hier te kies. Apps sonder bypassende ikone behou hul verstekikone.</string>
+    <string name="default_folder_icon">Verstek-vouerikoon</string>
     <string name="remove_custom_icon">Verwyder pasgemaakte ikoon</string>
     <string name="choose_image">Kies prent</string>
     <string name="icon_image_failed">Hierdie prent kan nie gebruik word nie. Kies \'n ander een.</string>

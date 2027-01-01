@@ -151,17 +151,19 @@ class IconPackRepository @Inject constructor(@ApplicationContext private val con
 
     /**
      * The names of all icons [iconPack] offers to pick from, in the pack's own order. Those it
-     * made for [app] come first, starting with the one for that exact activity.
+     * made for [app], if any, come first, starting with the one for that exact activity.
      */
-    suspend fun iconNames(iconPack: String, app: ComponentName): List<String> =
+    suspend fun iconNames(iconPack: String, app: ComponentName?): List<String> =
         withContext(Dispatchers.IO) {
             // Not kept in memory: that place belongs to the pack all apps use.
             val pack = cached?.takeIf { it.packageName == iconPack } ?: readPack(iconPack)
             val resources = pack.resources ?: return@withContext emptyList()
-            val madeForApp = pack.items.filterKeys { it.packageName == app.packageName }
             val names = LinkedHashSet<String>()
-            madeForApp[app]?.let(names::add)
-            names.addAll(madeForApp.values.sorted())
+            if (app != null) {
+                val madeForApp = pack.items.filterKeys { it.packageName == app.packageName }
+                madeForApp[app]?.let(names::add)
+                names.addAll(madeForApp.values.sorted())
+            }
             names.addAll(
                 readPickerList(resources, iconPack).ifEmpty { pack.items.values.sorted() }
             )

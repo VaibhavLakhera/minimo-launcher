@@ -80,7 +80,7 @@ data class HomeScreenState(
         }
 }
 
-private fun HomeAppsAlignmentHorizontal.toArrangement(): Arrangement.Horizontal = when (this) {
+internal fun HomeAppsAlignmentHorizontal.toArrangement(): Arrangement.Horizontal = when (this) {
     HomeAppsAlignmentHorizontal.Start -> Arrangement.Start
     HomeAppsAlignmentHorizontal.Center -> Arrangement.Center
     HomeAppsAlignmentHorizontal.End -> Arrangement.End

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.minimo.launcher.data.IconTarget
 import com.minimo.launcher.ui.components.TimeAndDateView
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.HomeScreenState
@@ -82,7 +83,7 @@ fun HomeBody(
     useDarkBottomSheetStatusBarIcons: Boolean,
     useDarkBottomSheetNavigationBarIcons: Boolean,
     onDeleteShortcutClick: (AppInfo) -> Unit,
-    onChangeIconClick: (AppInfo) -> Unit,
+    onChangeIconClick: (IconTarget) -> Unit,
     onWeatherClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit,
     widgetsViewModel: WidgetsViewModel,

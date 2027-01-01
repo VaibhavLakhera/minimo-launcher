@@ -32,6 +32,8 @@ class IconPackRepositoryTest {
             listOf("pack_green", "pack_blue"),
             repository.iconNames(pack, ComponentName("com.unknown", "com.unknown.Main"))
         )
+        // Folders have no app to look for.
+        assertEquals(listOf("pack_green", "pack_blue"), repository.iconNames(pack, null))
     }
 
     @Test

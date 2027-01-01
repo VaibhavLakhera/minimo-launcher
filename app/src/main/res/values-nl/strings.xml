@@ -74,7 +74,7 @@
     <string name="drawer_app_size">App-grootte app-lade:</string>
     <string name="app_icon_in_home">App-icoon op startscherm</string>
     <string name="hide_app_label_in_home">App-naam verbergen op startscherm</string>
-    <string name="hide_app_label_in_home_description">Toon alleen het icoon van apps op het startscherm, ook van apps in mappen. Mapnamen blijven zichtbaar.</string>
+    <string name="hide_app_label_in_home_description">Toon alleen app-iconen op het startscherm</string>
     <string name="app_icon_in_drawer">App-icoon in app-lade</string>
     <string name="home_icon_alignment">Icoonuitlijning startscherm</string>
     <string name="drawer_icon_alignment">Icoonuitlijning app-lade</string>
@@ -235,6 +235,7 @@
     <string name="delete_folder_confirmation">“%1$s” verwijderen? Apps en hun favorietinstellingen blijven behouden.</string>
     <string name="icon_pack">Iconenpakket</string>
     <string name="icon_pack_description">Installeer een app met een iconenpakket om het hier te selecteren. Apps zonder bijpassende iconen behouden hun standaardicoon.</string>
+    <string name="default_folder_icon">Standaard mapicoon</string>
     <string name="remove_custom_icon">Aangepast icoon verwijderen</string>
     <string name="choose_image">Afbeelding kiezen</string>
     <string name="icon_image_failed">Deze afbeelding kan niet worden gebruikt. Kies een andere.</string>

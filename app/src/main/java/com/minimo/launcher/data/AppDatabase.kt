@@ -11,11 +11,12 @@ import com.minimo.launcher.data.entities.WidgetEntity
 
 @Database(
     entities = [AppInfoEntity::class, FolderEntity::class, WidgetEntity::class],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 8, to = 9),
-        AutoMigration(from = 9, to = 10)
+        AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11)
     ]
 )
 @TypeConverters(AppItemTypeConverter::class)

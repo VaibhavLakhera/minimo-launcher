@@ -450,6 +450,12 @@ class HomeViewModel @Inject constructor(
         sizePx = sizePx
     )
 
+    fun cachedFolderIcon(folder: FolderEntity, folderIcon: String, sizePx: Int) =
+        appIconRepository.cachedFolderIcon(folder.customIcon, folderIcon, sizePx)
+
+    suspend fun loadFolderIcon(folder: FolderEntity, folderIcon: String, sizePx: Int) =
+        appIconRepository.loadFolderIcon(folder.customIcon, folderIcon, sizePx)
+
     private fun getCombinedAllApps(
         dbApps: List<AppInfo>,
         prefs: HomePreferences

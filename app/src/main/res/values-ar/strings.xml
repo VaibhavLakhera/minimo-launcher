@@ -78,7 +78,7 @@
     <string name="drawer_app_size">حجم التطبيقات في درج التطبيقات:</string>
     <string name="app_icon_in_home">رمز التطبيق في الشاشة الرئيسية</string>
     <string name="hide_app_label_in_home">إخفاء اسم التطبيق في الشاشة الرئيسية</string>
-    <string name="hide_app_label_in_home_description">عرض الرمز فقط للتطبيقات في الشاشة الرئيسية، بما في ذلك التطبيقات داخل المجلدات. تبقى أسماء المجلدات ظاهرة.</string>
+    <string name="hide_app_label_in_home_description">عرض رموز التطبيقات فقط في الشاشة الرئيسية</string>
     <string name="app_icon_in_drawer">رمز التطبيق في درج التطبيقات</string>
     <string name="home_icon_alignment">محاذاة الرموز في الشاشة الرئيسية</string>
     <string name="drawer_icon_alignment">محاذاة الرموز في درج التطبيقات</string>
@@ -239,6 +239,7 @@
     <string name="delete_folder_confirmation">هل تريد حذف «%1$s»؟ سيتم الاحتفاظ بالتطبيقات وإعدادات المفضلة الخاصة بها.</string>
     <string name="icon_pack">حزمة الرموز</string>
     <string name="icon_pack_description">ثبّت تطبيق حزمة رموز لاختيارها هنا. تحتفظ التطبيقات التي لا تتوفر لها رموز مطابقة برموزها الافتراضية.</string>
+    <string name="default_folder_icon">رمز المجلد الافتراضي</string>
     <string name="remove_custom_icon">إزالة الرمز المخصص</string>
     <string name="choose_image">اختيار صورة</string>
     <string name="icon_image_failed">لا يمكن استخدام هذه الصورة. اختر صورة أخرى.</string>

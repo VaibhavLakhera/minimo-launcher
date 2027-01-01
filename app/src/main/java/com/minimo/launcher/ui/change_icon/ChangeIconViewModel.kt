@@ -13,12 +13,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.minimo.launcher.data.AppInfoDao
 import com.minimo.launcher.data.CustomIconRepository
+import com.minimo.launcher.data.FolderDao
+import com.minimo.launcher.data.IconTarget
 import com.minimo.launcher.data.PreferenceHelper
 import com.minimo.launcher.data.Prefs
 import com.minimo.launcher.data.SearchPreferences
+import com.minimo.launcher.data.entities.FolderEntity
 import com.minimo.launcher.ui.entities.AppInfo
-import com.minimo.launcher.ui.entities.AppPreferenceTarget
-import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.ui.navigation.Routes
 import com.minimo.launcher.utils.AppIconRepository
 import com.minimo.launcher.utils.AppUtils
@@ -44,6 +45,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,9 +53,26 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
+/** Whose icon is changed, as it is now. */
+sealed interface IconOwner {
+    /** The icon that can be removed: a CustomIcon value, or empty when none is set. */
+    val customIcon: String
+
+    data class App(val app: AppInfo) : IconOwner {
+        override val customIcon get() = app.customIcon
+    }
+
+    /** Without an icon of its own it shows [folderIcon], the one set for all folders. */
+    data class Folder(val folder: FolderEntity, val folderIcon: String) : IconOwner {
+        override val customIcon get() = folder.customIcon
+    }
+
+    data class AllFolders(override val customIcon: String) : IconOwner
+}
+
 data class ChangeIconState(
-    /** Null once the app is uninstalled, or locked away with the private space. */
-    val app: AppInfo?,
+    /** Null once the app or folder is gone, or the app is locked away with the private space. */
+    val owner: IconOwner?,
     /** The icon pack selected for all apps. */
     val iconPack: String,
     /** Null until the icon packs are listed. */
@@ -81,15 +100,16 @@ data class ChangeIconSaveState(
 class ChangeIconViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val appInfoDao: AppInfoDao,
+    private val folderDao: FolderDao,
     private val appUtils: AppUtils,
     private val privateSpaceManager: PrivateSpaceManager,
     private val customIconRepository: CustomIconRepository,
     private val iconPackRepository: IconPackRepository,
     private val appIconRepository: AppIconRepository,
-    preferenceHelper: PreferenceHelper
+    private val preferenceHelper: PreferenceHelper
 ) : ViewModel() {
     private val target =
-        savedStateHandle.get<String>(Routes.CHANGE_ICON_TARGET)?.toAppPreferenceTarget()
+        savedStateHandle.get<String>(Routes.CHANGE_ICON_TARGET)?.let(IconTarget::parse)
 
     val searchState = TextFieldState()
 
@@ -104,9 +124,9 @@ class ChangeIconViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { pack -> if (pack == null) flowOf(null) else openPackFlow(pack) }
 
-    /** Null until the app is loaded. */
+    /** Null until the owner is loaded. */
     val state: StateFlow<ChangeIconState?> = combine(
-        appFlow(),
+        ownerFlow(),
         preferenceHelper.observe(Prefs.iconPack),
         packs,
         openPack,
@@ -118,7 +138,7 @@ class ChangeIconViewModel @Inject constructor(
     private val _saveState = MutableStateFlow(ChangeIconSaveState())
     val saveState = _saveState.asStateFlow()
 
-    /** Changes when the app's icon must load again. */
+    /** Changes when the current icon must load again. */
     val iconCacheRevision = appIconRepository.cacheRevision
 
     // The pack's icons have a cache of their own. A pack can have thousands, and scrolling through
@@ -131,17 +151,27 @@ class ChangeIconViewModel @Inject constructor(
     // Fast scrolling asks for many icons at once, which must not take over the shared IO threads.
     private val packIconDispatcher = Dispatchers.IO.limitedParallelism(4)
 
-    private fun appFlow(): Flow<AppInfo?> {
-        if (target == null) return flowOf(null)
-        return combine(
-            appInfoDao.getAppFlow(
-                target.itemType, target.targetId, target.packageName, target.userHandle
-            ),
+    private fun ownerFlow(): Flow<IconOwner?> = when (target) {
+        null -> flowOf(null)
+
+        is IconTarget.App -> combine(
+            with(target.app) {
+                appInfoDao.getAppFlow(itemType, targetId, packageName, userHandle)
+            },
             privateSpaceManager.loadedState
         ) { entity, privateSpace ->
             appUtils.mapToAppInfo(listOfNotNull(entity), privateSpaceState = privateSpace)
                 .firstOrNull { !it.isPrivateSpace || privateSpace.isUnlocked }
+                ?.let(IconOwner::App)
         }
+
+        is IconTarget.Folder -> combine(
+            folderDao.getFolderFlow(target.id),
+            preferenceHelper.observe(Prefs.folderIcon)
+        ) { folder, folderIcon -> folder?.let { IconOwner.Folder(it, folderIcon) } }
+
+        IconTarget.AllFolders ->
+            preferenceHelper.observe(Prefs.folderIcon).map(IconOwner::AllFolders)
     }
 
     private fun openPackFlow(pack: IconPackOption): Flow<OpenIconPack> = combine(
@@ -155,10 +185,10 @@ class ChangeIconViewModel @Inject constructor(
     }
 
     private suspend fun loadIconNames(pack: IconPackOption): List<String> {
-        val app = target ?: return emptyList()
+        val app = (target as? IconTarget.App)?.app
         return try {
             iconPackRepository.iconNames(
-                pack.packageName, ComponentName(app.packageName, app.targetId)
+                pack.packageName, app?.let { ComponentName(it.packageName, it.targetId) }
             )
         } catch (error: CancellationException) {
             throw error
@@ -200,35 +230,43 @@ class ChangeIconViewModel @Inject constructor(
 
     fun onFailureShown() = _saveState.update { it.copy(failed = false) }
 
-    private fun save(action: suspend (AppPreferenceTarget) -> Unit) {
-        val app = target ?: return
+    private fun save(action: suspend (IconTarget) -> Unit) {
+        val target = target ?: return
         // A second tap while the first icon is being saved would only replace it.
         if (_saveState.value.saving || _saveState.value.saved) return
         _saveState.value = ChangeIconSaveState(saving = true)
         viewModelScope.launch {
             _saveState.value = try {
-                action(app)
+                action(target)
                 ChangeIconSaveState(saved = true)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 // The image comes from another app, which can fail in any way.
-                Timber.w(error, "Unable to change the icon of %s", app.packageName)
+                Timber.w(error, "Unable to change the icon of %s", target)
                 ChangeIconSaveState(failed = true)
             }
         }
     }
 
-    suspend fun loadAppIcon(app: AppInfo, iconPack: String, sizePx: Int): LoadedAppIcon? =
-        appIconRepository.loadIcon(
-            packageName = app.packageName,
-            itemType = app.itemType,
-            targetId = app.targetId,
-            userHandle = app.userHandle,
-            iconPack = iconPack,
-            customIcon = app.customIcon,
-            sizePx = sizePx
-        )
+    suspend fun loadCurrentIcon(owner: IconOwner, iconPack: String, sizePx: Int): LoadedAppIcon? =
+        when (owner) {
+            is IconOwner.App -> appIconRepository.loadIcon(
+                packageName = owner.app.packageName,
+                itemType = owner.app.itemType,
+                targetId = owner.app.targetId,
+                userHandle = owner.app.userHandle,
+                iconPack = iconPack,
+                customIcon = owner.customIcon,
+                sizePx = sizePx
+            )
+
+            is IconOwner.Folder ->
+                appIconRepository.loadFolderIcon(owner.customIcon, owner.folderIcon, sizePx)
+
+            is IconOwner.AllFolders ->
+                appIconRepository.loadFolderIcon(customIcon = "", owner.customIcon, sizePx)
+        }
 
     fun cachedPackIcon(pack: IconPackOption, name: String, sizePx: Int): ImageBitmap? =
         packIconCache.get(PackIconKey(pack.packageName, pack.updatedAt, name, sizePx))
